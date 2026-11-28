@@ -12,8 +12,56 @@ import {
   personHasProperty,
   createWitnessCheck,
 } from "./helpers.js";
+import { sameFloor } from "../../model/sectors.js";
+
+// The positions of a target that count for a «shares with» clue: with `where: "ownRoom"` only those in the owner's room.
+function lineCandidates(puzzle, pm, a, params) {
+  const targets = resolveTargetPositions(pm, puzzle, params.targetId);
+  if (targets === null) return null;
+  if (params.where !== "ownRoom" || params.axis === "room") return targets;
+  const za = zoneAt(puzzle, a);
+  return za === null ? [] : targets.filter((tp) => zoneAt(puzzle, tp) === za);
+}
+function sharesLine(puzzle, a, tp, axis) {
+  if (axis === "row") return a.row === tp.row;
+  if (axis === "col") return a.col === tp.col && sameFloor(puzzle.grid, a, tp);
+  const za = zoneAt(puzzle, a);
+  return za !== null && za === zoneAt(puzzle, tp);
+}
 
 export const builders = {
+  sharesWith: ({ puzzle, ownerId, params }) => {
+    return (pm) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const candidates = lineCandidates(puzzle, pm, a, params);
+      if (candidates === null) return undefined;
+      return candidates.some((tp) => sharesLine(puzzle, a, tp, params.axis));
+    };
+  },
+  notSharesWith: ({ puzzle, ownerId, params }) => {
+    return (pm) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const candidates = lineCandidates(puzzle, pm, a, params);
+      if (candidates === null) return undefined;
+      return candidates.some((tp) => !sharesLine(puzzle, a, tp, params.axis));
+    };
+  },
+  aloneInRooms: ({ puzzle, ownerId, params }) => {
+    const rooms = new Set(params.zoneIds || []);
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      if (!rooms.has(zoneAt(puzzle, a))) return false;
+      for (const c of puzzle.characters) {
+        if (c.id === ownerId) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (pos && rooms.has(zoneAt(puzzle, pos))) return false;
+      }
+      return isComplete ? true : undefined;
+    };
+  },
   inRoom: ({ clue, puzzle, ownerId, params }) => {
     return (pm) => {
       const a = posOfCharacter(pm, ownerId);

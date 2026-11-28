@@ -317,8 +317,10 @@ function renderCards(ed) {
     const ta = el("textarea", { oninput: e => { c.sentence = e.target.value; changed(); } }); ta.value = c.sentence;
     const name = el("input", { placeholder: "nome (gotico: da scrivere a mano)", value: c.name || "", oninput: e => { c.name = e.target.value; changed(); } });
     const victim = el("input", { type: "checkbox", onchange: e => { c.victim = e.target.checked; relabel(); renderEditor(); changed(); } }); victim.checked = !!c.victim;
+    const gender = el("select", { title: "Il genere serve agli indizi che lo chiedono («l'unico uomo», «qualcuno era una donna»)", onchange: e => { c.gender = e.target.value; changed(); } },
+      el("option", { value: "" }, "genere ?"), el("option", { value: "male" }, "uomo"), el("option", { value: "female" }, "donna")); gender.value = c.gender || "";
     const box = el("div", { class: "card" + (state.selCard === c.letter ? " sel" : ""), onclick: () => { state.selCard = c.letter; drawBoxes(); } },
-      el("div", { class: "row" }, el("span", { class: "badge" }, c.letter), name, el("label", {}, victim, " vittima"),
+      el("div", { class: "row" }, el("span", { class: "badge" }, c.letter), name, gender, el("label", {}, victim, " vittima"),
         el("span", { class: "msg" }, c.conf ? "OCR " + c.conf + "%" : ""), el("span", { style: "flex:1" }),
         el("button", { title: "su", onclick: ev => { ev.stopPropagation(); move(i, -1); } }, "↑"), el("button", { title: "giù", onclick: ev => { ev.stopPropagation(); move(i, 1); } }, "↓"),
         el("button", { title: "elimina la scheda", onclick: ev => { ev.stopPropagation(); if (confirm("Elimino la scheda " + c.letter + "?")) { d.cards.splice(i, 1); relabel(); renderEditor(); changed(); } } }, "✕")),
@@ -386,6 +388,7 @@ function manualText(e) {
   const bits = t.params.map(p => {
     const v = (e.params || {})[p.name]; if (v == null) return "";
     if (p.kind === "clueRef") return "(" + manualText(v) + ")";
+    if (Array.isArray(v)) return v.map(x => x.room || x.name || x.object).join(", ");
     if (typeof v === "object") return v.name || v.room || (v.object === "#animal" ? "un animale" : (meta.objectTypes[v.object] || (meta.edgeTypes || {})[v.object] || v.object));
     if (p.kind === "enum") { const o = p.values.find(x => String(x.value) === String(v)); return o ? o.label : v; }
     return v;
@@ -397,7 +400,7 @@ function manualText(e) {
 function renderClueMenu(c) { buildMenu($("#menu" + c.letter), { id: c.letter, self: c, scope: "character", list: () => (c.extra = c.extra || []) }); }
 function renderGeneralMenu() { const d = state.draft; buildMenu($("#menuGeneral"), { id: "general", self: null, scope: "generic", list: () => (d.general = d.general || []) }); }
 // Un parametro che dipende da un altro («accanto a…» ha il bersaglio, «seduto su…» il tipo di oggetto) compare solo quando serve.
-function paramVisible(p, fields) { return !p.showIf || Object.entries(p.showIf).every(([k, v]) => fields[k] === v); }
+function paramVisible(p, fields) { return !p.showIf || Object.entries(p.showIf).every(([k, v]) => [].concat(v).includes(fields[k])); }
 // I controlli dei parametri di un tipo di indizio. `fields` tiene i valori scelti; un parametro «clueRef» («un'altra condizione») è un indizio intero
 // dentro l'indizio, composto con lo stesso menu.
 // I parametri di un tipo: un composto (O / E) ha due parti, ognuna un indizio intero.
@@ -411,6 +414,13 @@ function paramControls(t, fields, self, redraw) {
     let input;
     const onPick = e => { fields[p.name] = e.target.value; if (t.params.some(q => q.showIf && p.name in q.showIf)) redraw(); };
     const blank = el("option", { value: "" }, p.optional ? "(qualsiasi)" : "—");
+    if (p.kind === "zoneMulti") {
+      // un insieme di stanze: lista a scelta multipla (Ctrl/Cmd-click)
+      input = el("select", { multiple: true, size: String(Math.min(Math.max(state.draft.rooms.length, 2), 6)), onchange: e => { fields[p.name] = [...e.target.selectedOptions].map(o => o.value); } },
+        ...state.draft.rooms.map(r => el("option", { value: "r:" + r.name }, r.name)));
+      for (const o of input.options) o.selected = (fields[p.name] || []).includes(o.value);
+      controls.push(el("label", { class: "msg" }, p.label + " ", input)); continue;
+    }
     if (p.kind === "enum") input = el("select", { onchange: onPick }, blank, ...p.values.map(v => el("option", { value: String(v.value) }, v.label)));
     else if (p.kind === "number") input = el("input", { type: "number", min: p.min == null ? "" : String(p.min), class: "small", oninput: e => { fields[p.name] = e.target.value; } });
     else input = el("select", { onchange: onPick }, blank, ...targetOptions(p.kind, self));
@@ -441,6 +451,7 @@ function buildParams(t, fields) {
       params[p.name] = { type: n.type, negate: !!n.negate, params: inner.params }; continue;
     }
     const raw = fields[p.name];
+    if (p.kind === "zoneMulti") { if (!raw || !raw.length) return { error: "Manca: " + p.label }; params[p.name] = raw.map(targetValue); continue; }
     if (raw == null || raw === "") { if (p.optional) continue; return { error: "Manca: " + p.label }; }
     if (p.kind === "number" && !(parseInt(raw, 10) >= (p.min == null ? -Infinity : p.min))) return { error: p.label + ": numero non valido" };
     params[p.name] = p.kind === "number" ? parseInt(raw, 10) : p.kind === "enum" ? (p.values.find(v => String(v.value) === raw) || {}).value : targetValue(raw);

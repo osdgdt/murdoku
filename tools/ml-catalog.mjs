@@ -15,6 +15,9 @@ const HIDDEN_PARAMS = new Set(["roleId", "placeName"]);
 // dei parametri di una proprietà conta solo quello che la proprietà scelta usa (come nell'editor: clueDraft.js, PROPERTY_PARAM)
 const PROPERTY_PARAM = { targetId: "adjacentTo", objectTypeId: "sittingOn", customClue: "custom" };
 
+// le stanze da scegliere in più (un insieme di stanze, «è l'unica persona in A, B o C») si fanno con una lista a scelta multipla
+const isRoomSet = (p) => p.kind === "characterOrObjectMulti" && p.onlyZones;
+
 function describeParam(def, p) {
   const isProperty = (def.params || []).some((q) => q.name === "property");
   let values = p.kind === "enum" ? (p.values || []).filter((v) => !(p.floorValues || []).includes(v)) : null;
@@ -22,10 +25,12 @@ function describeParam(def, p) {
   if (values) values = values.filter((v) => v !== "");
   return {
     name: p.name,
-    kind: p.kind,
+    kind: isRoomSet(p) ? "zoneMulti" : p.kind,
     label: p.label || p.name,
     ...(optional ? { optional: true } : {}),
     ...(isProperty && PROPERTY_PARAM[p.name] ? { showIf: { property: PROPERTY_PARAM[p.name] } } : {}),
+    // un parametro che conta solo per certi valori di un altro (`showIf: { axis: ["row", "col"] }`)
+    ...(p.showIf ? { showIf: p.showIf } : {}),
     ...(values ? { values: values.map((v) => ({ value: v, label: (p.labels && p.labels[v]) || String(v) })) } : {}),
     ...(p.kind === "number" ? { min: p.min ?? null, max: p.max ?? null } : {}),
   };
@@ -50,7 +55,7 @@ for (const [scope, ids] of [
       def.floors ||
       params.some(
         (p) =>
-          (!SIMPLE_KINDS.has(p.kind) && !isNestedCondition(p)) ||
+          (!SIMPLE_KINDS.has(p.kind) && !isNestedCondition(p) && !isRoomSet(p)) ||
           (p.kind === "enum" && !(p.values || []).length) ||
           HIDDEN_PARAMS.has(p.name)
       )

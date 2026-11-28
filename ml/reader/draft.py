@@ -335,6 +335,8 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
                 out[key] = {"type": value["type"], "params": resolve_params(value.get("params", {}), card_index)}
                 if value.get("negate"):
                     out[key]["negate"] = True
+            elif isinstance(value, list) and value and all(isinstance(x, dict) for x in value):  # più bersagli (un insieme di stanze)
+                out[key] = [found for found in (resolve_target(x, card_index) for x in value) if found]
             elif isinstance(value, dict) and any(k in value for k in ("name", "object", "room")):  # un bersaglio scelto col menu
                 out[key] = resolve_target(value, card_index)
             else:
@@ -368,7 +370,7 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
     characters = [
         {
             "id": ids[i], "name": names[i], "iconId": "construction", "isVictim": i in victims, "bio": "",
-            "color": CHARACTER_COLORS[i % len(CHARACTER_COLORS)], "gender": None,
+            "color": CHARACTER_COLORS[i % len(CHARACTER_COLORS)], "gender": cards[i].get("gender") if cards[i].get("gender") in ("male", "female") else None,
         }
         for i in range(len(cards))
     ]

@@ -19,7 +19,7 @@ function sampleParams(def, ids) {
         params[p.name] = ids.other;
         break;
       case "characterOrObjectMulti":
-        params[p.name] = [ids.other, ids.obj];
+        params[p.name] = p.onlyZones ? [ids.zone] : [ids.other, ids.obj];
         break;
       case "zone":
         params[p.name] = ids.zone;

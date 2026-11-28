@@ -1687,6 +1687,73 @@ export const tests = [
     },
   },
   {
+    name: "predicate sharesWith / notSharesWith: «nella sua stanza» limita i bersagli; il «non» non è la negazione",
+    fn: () => {
+      const puzzle = basePuzzle(4, 4);
+      const top = addZone(puzzle.grid, "Nord", "#cfe");
+      const bottom = addZone(puzzle.grid, "Sud", "#fec");
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) paintCellZone(puzzle.grid, r, c, (r < 2 ? top : bottom).id);
+      placeObject(puzzle.grid, "table", 0, 0); // stanza Nord, colonna 0
+      placeObject(puzzle.grid, "table", 2, 1); // stanza Sud, colonna 1
+      placeObject(puzzle.grid, "table", 3, 3); // stanza Sud, colonna 3
+      const a = addCharacter(puzzle, "A", "person1");
+      const at = (clue, row, col) => buildPredicate(clue, puzzle)(mapOf([[a.id, { row, col }]]), true);
+      const target = objectTypeTargetId("table");
+      const shares = addClue(puzzle, a.id, "sharesWith", { axis: "col", targetId: target, where: "ownRoom" });
+      const sharesAnywhere = addClue(puzzle, a.id, "sharesWith", { axis: "col", targetId: target, where: "anywhere" });
+      const notShares = addClue(puzzle, a.id, "notSharesWith", { axis: "col", targetId: target, where: "ownRoom" });
+      assertEqual(at(shares, 1, 0), true, "colonna 0: il tavolo della sua stanza");
+      assertEqual(at(shares, 0, 3), false, "colonna 3: il tavolo c'è ma è nell'altra stanza");
+      assertEqual(at(sharesAnywhere, 0, 3), true, "ovunque: quel tavolo conta");
+      assertEqual(at(notShares, 1, 0), false, "l'unico tavolo della sua stanza è nella sua colonna");
+      assertEqual(at(notShares, 1, 1), true, "il tavolo della sua stanza non è nella sua colonna");
+      assertEqual(at(notShares, 2, 2), true, "nella sua stanza c'è un tavolo (colonna 3) fuori dalla sua colonna");
+      assertEqual(at(notShares, 2, 3), true, "e anche quello in colonna 1");
+      // «stessa stanza»: l'oggetto è nella stessa stanza di chi? basta uno nella sua stanza
+      const room = addClue(puzzle, a.id, "sharesWith", { axis: "room", targetId: target });
+      assertEqual(at(room, 1, 1), true, "la stanza Nord ha un tavolo");
+      const notRoom = addClue(puzzle, a.id, "notSharesWith", { axis: "room", targetId: target });
+      assertEqual(at(notRoom, 1, 1), true, "c'è un tavolo nell'altra stanza");
+      assert(describeClue(shares, puzzle).includes("nella sua stanza"), describeClue(shares, puzzle));
+      assert(
+        describeClue({ ...notShares, negate: true }, puzzle).startsWith("È sempre"),
+        describeClue({ ...notShares, negate: true }, puzzle)
+      );
+    },
+  },
+  {
+    name: "predicate aloneInRooms: lui in una delle stanze e nessun altro in nessuna di esse",
+    fn: () => {
+      const puzzle = basePuzzle(4, 4);
+      const zones = ["Cucina", "Bagno", "Studio", "Sala"].map((name) => addZone(puzzle.grid, name, "#cfe"));
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) paintCellZone(puzzle.grid, r, c, zones[(r < 2 ? 0 : 2) + (c < 2 ? 0 : 1)].id);
+      const a = addCharacter(puzzle, "A", "person1");
+      const b = addCharacter(puzzle, "B", "person2");
+      const clue = addClue(puzzle, a.id, "aloneInRooms", { zoneIds: [zones[0].id, zones[1].id] });
+      const predicate = buildPredicate(clue, puzzle);
+      const at = (cells, complete = true) => predicate(mapOf(cells.map(([ch, row, col]) => [ch.id, { row, col }])), complete);
+      assertEqual(at([[a, 0, 3]], false), undefined, "in una delle stanze, nessun altro per ora");
+      assertEqual(
+        at([
+          [a, 0, 3],
+          [b, 3, 0],
+        ]),
+        true,
+        "B è fuori da entrambe"
+      );
+      assertEqual(
+        at([
+          [a, 0, 0],
+          [b, 0, 3],
+        ]),
+        false,
+        "B è nell'altra stanza del gruppo"
+      );
+      assertEqual(at([[a, 3, 0]], false), false, "lui stesso non è in nessuna delle due");
+      assert(describeClue(clue, puzzle).includes('"Cucina", "Bagno"'), describeClue(clue, puzzle));
+    },
+  },
+  {
     name: "predicate objectInRoom: una finestra sul muro fra due stanze vale per tutte e due; fuori da ogni stanza è falso",
     fn: () => {
       const puzzle = basePuzzle(4, 4);

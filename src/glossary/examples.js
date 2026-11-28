@@ -563,6 +563,56 @@ export const ENTRIES = [
     world: { map: ["AAABB", "AAABB", "AAABB", "CCCBB", "CCCBB"], rooms: () => ({ A: t("Cucina"), B: t("Salotto"), C: t("Studio") }) },
   },
   {
+    id: "sharesWith",
+    type: "sharesWith",
+    family: "lines",
+    owner: "a",
+    params: { axis: "col", targetId: "@t:table", where: "ownRoom" },
+    explain: () =>
+      t(
+        "Il personaggio sta nella stessa riga, colonna o stanza di un bersaglio (una persona, un oggetto, «qualsiasi oggetto di un tipo»). Con «che si trova nella sua stanza» contano solo i bersagli che stanno nella sua stessa stanza: qui il tavolo dell'altra stanza non c'entra. Basta che valga per uno dei bersagli possibili."
+      ),
+    world: {
+      map: TWO_ROOMS,
+      rooms: ROOM_NAMES,
+      labels: true,
+      objects: [
+        { type: "table", at: [3, 1] },
+        { type: "table", at: [1, 4] },
+      ],
+    },
+  },
+  {
+    id: "notSharesWith",
+    type: "notSharesWith",
+    family: "lines",
+    owner: "a",
+    params: { axis: "col", targetId: "@t:table", where: "ownRoom" },
+    explain: () =>
+      t(
+        "Il contrario preciso di «sta nella stessa riga/colonna/stanza» NON è questo: qui deve esserci almeno un bersaglio possibile (con «nella sua stanza», uno che sta nella sua stanza) che non è nella sua riga, colonna o stanza. Se i tavoli della stanza sono due, basta che uno solo non sia nella sua colonna."
+      ),
+    world: {
+      map: TWO_ROOMS,
+      rooms: ROOM_NAMES,
+      labels: true,
+      objects: [
+        { type: "table", at: [3, 1] },
+        { type: "table", at: [1, 2] },
+      ],
+    },
+  },
+  {
+    id: "aloneInRooms",
+    type: "aloneInRooms",
+    family: "rooms",
+    owner: "a",
+    params: { zoneIds: ["@z:A", "@z:B"] },
+    explain: () =>
+      t("Il personaggio sta in una di quelle stanze e nessun altro sta in nessuna di esse: nel gruppo di stanze c'è solo lui."),
+    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { b: { at: [2, 0] }, c: { at: [3, 3] } } },
+  },
+  {
     id: "aloneInRoom",
     type: "aloneInRoom",
     family: "rooms",

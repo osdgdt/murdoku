@@ -603,13 +603,15 @@ export const ENTRIES = [
     },
   },
   {
-    id: "aloneInRooms",
-    type: "aloneInRooms",
+    id: "inRooms",
+    type: "inRooms",
     family: "rooms",
     owner: "a",
-    params: { zoneIds: ["@z:A", "@z:B"] },
+    params: { zoneIds: ["@z:A", "@z:B"], count: 1 },
     explain: () =>
-      t("Il personaggio sta in una di quelle stanze e nessun altro sta in nessuna di esse: nel gruppo di stanze c'è solo lui."),
+      t(
+        "Il personaggio sta in una delle stanze scelte. Se si indica quante persone c'erano in quelle stanze (lui compreso) il numero deve essere esatto: con 1 vuol dire che c'è solo lui."
+      ),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { b: { at: [2, 0] }, c: { at: [3, 3] } } },
   },
   {

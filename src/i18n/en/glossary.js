@@ -112,8 +112,8 @@ export default {
     "The character is in the same row, column or room as a target (a person, an object, “any object of a type”). With “in their room” only the targets that are in their own room count: here the table in the other room does not matter. It is enough that it holds for one of the possible targets.",
   "Il contrario preciso di «sta nella stessa riga/colonna/stanza» NON è questo: qui deve esserci almeno un bersaglio possibile (con «nella sua stanza», uno che sta nella sua stanza) che non è nella sua riga, colonna o stanza. Se i tavoli della stanza sono due, basta che uno solo non sia nella sua colonna.":
     "This is NOT the exact opposite of “is in the same row/column/room”: here there must be at least one possible target (with “in their room”, one in their room) that is not in their row, column or room. If the room has two tables, it is enough that just one is not in their column.",
-  "Il personaggio sta in una di quelle stanze e nessun altro sta in nessuna di esse: nel gruppo di stanze c'è solo lui.":
-    "The character is in one of those rooms and nobody else is in any of them: in that group of rooms there is only them.",
+  "Il personaggio sta in una delle stanze scelte. Se si indica quante persone c'erano in quelle stanze (lui compreso) il numero deve essere esatto: con 1 vuol dire che c'è solo lui.":
+    "The character is in one of the chosen rooms. If you say how many people were in those rooms (them included) the number must be exact: with 1 it means they were alone there.",
   "Nella stanza dove sta il personaggio c'è almeno un oggetto di quel tipo, anche se non è accanto a lui. Una porta o una finestra sta nel muro fra due caselle e vale per le stanze di tutte e due.":
     "The room the character is in has at least one object of that type, even if it is not next to them. A door or a window sits in the wall between two cells and counts for the rooms on both sides.",
   "Due indizi qualsiasi uniti da un «e inoltre»: devono essere veri tutti e due. Da solo equivale a scrivere due indizi; serve quando l'insieme dev'essere una parte di un «oppure» o va negato tutto insieme.":

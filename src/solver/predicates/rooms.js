@@ -48,18 +48,23 @@ export const builders = {
       return candidates.some((tp) => !sharesLine(puzzle, a, tp, params.axis));
     };
   },
-  aloneInRooms: ({ puzzle, ownerId, params }) => {
+  // In one of the rooms; with a count, exactly that many people (the owner included) are in them. Too many already: false early.
+  inRooms: ({ puzzle, ownerId, params }) => {
     const rooms = new Set(params.zoneIds || []);
+    const count = params.count || null;
     return (pm, isComplete) => {
       const a = posOfCharacter(pm, ownerId);
       if (!a) return undefined;
       if (!rooms.has(zoneAt(puzzle, a))) return false;
+      if (!count) return true;
+      let inside = 1;
       for (const c of puzzle.characters) {
         if (c.id === ownerId) continue;
         const pos = posOfCharacter(pm, c.id);
-        if (pos && rooms.has(zoneAt(puzzle, pos))) return false;
+        if (pos && rooms.has(zoneAt(puzzle, pos))) inside++;
       }
-      return isComplete ? true : undefined;
+      if (inside > count) return false;
+      return isComplete ? inside === count : undefined;
     };
   },
   inRoom: ({ clue, puzzle, ownerId, params }) => {

@@ -24,7 +24,7 @@ const LOCAL_TYPES = new Set([
   "objectInRoom",
   "sharesWith",
   "notSharesWith",
-  "aloneInRooms",
+  "inRooms",
   "inCorner",
   "onSeal",
   "nextToWall",

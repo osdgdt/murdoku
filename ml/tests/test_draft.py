@@ -220,16 +220,16 @@ def test_il_catalogo_dei_tipi_viene_dall_app():
 def test_indizio_generale_col_menu_non_ha_personaggio_e_si_risolve():
     d = tiny_draft()
     d["general"] = [
-        {"type": "noOneInRoom", "negate": False, "params": {"zoneId": {"room": "Sala"}}},
-        {"type": "noOneNear", "negate": True, "params": {"targetId": {"object": "chair"}}},
+        {"type": "peopleIn", "negate": False, "params": {"axis": "room", "zoneId": {"room": "Sala"}, "count": 0}},
+        {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}},
         {"type": "noOneWithProperty", "negate": False, "params": {"property": "sittingOn", "objectTypeId": "chair", "onlyGender": "female"}},
     ]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
     generic = [c for c in puzzle["clues"] if c["characterId"] is None]
-    assert [c["type"] for c in generic] == ["noOneInRoom", "noOneNear", "noOneWithProperty"]
-    assert generic[0]["params"] == {"zoneId": "zone_0"}
-    assert generic[1]["params"] == {"targetId": "objtype:chair"} and generic[1]["negate"] is True
+    assert [c["type"] for c in generic] == ["peopleIn", "peopleNear", "noOneWithProperty"]
+    assert generic[0]["params"] == {"axis": "room", "zoneId": "zone_0", "count": 0}
+    assert generic[1]["params"] == {"count": 0, "targetId": "objtype:chair", "together": "any"} and generic[1]["negate"] is True
     assert generic[2]["params"]["onlyGender"] == "female"
 
 
@@ -268,8 +268,8 @@ def test_indizi_compositi_col_menu_specifici_e_generali():
         {"type": "andClue", "negate": True, "params": {"a": {"type": "inCorner", "params": {}}, "b": {"type": "nextToWall", "params": {}}}},
     ]
     d["general"] = [
-        {"type": "orGeneral", "negate": False, "params": {"a": {"type": "noOneInRoom", "params": {"zoneId": {"room": "Sala"}}}, "b": {"type": "noOneNear", "negate": True, "params": {"targetId": {"object": "chair"}}}}},
-        {"type": "andGeneral", "negate": False, "params": {"a": {"type": "noOneInRoom", "params": {"zoneId": {"room": "Sala"}}}, "b": {"type": "noOneNear", "params": {"targetId": {"object": "chair"}}}}},
+        {"type": "orGeneral", "negate": False, "params": {"a": {"type": "peopleIn", "params": {"axis": "room", "zoneId": {"room": "Sala"}, "count": 0}}, "b": {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}}}},
+        {"type": "andGeneral", "negate": False, "params": {"a": {"type": "peopleIn", "params": {"axis": "room", "zoneId": {"room": "Sala"}, "count": 0}}, "b": {"type": "peopleNear", "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}}}},
     ]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
@@ -277,8 +277,8 @@ def test_indizi_compositi_col_menu_specifici_e_generali():
     assert by_type["orClue"]["params"]["b"] == {"type": "inRoom", "negate": True, "params": {"zoneId": "zone_0"}}
     assert by_type["andClue"]["negate"] is True and by_type["andClue"]["characterId"] is not None
     assert by_type["orGeneral"]["characterId"] is None
-    assert by_type["orGeneral"]["params"]["b"] == {"type": "noOneNear", "negate": True, "params": {"targetId": "objtype:chair"}}
-    assert by_type["andGeneral"]["params"]["a"]["params"] == {"zoneId": "zone_0"}
+    assert by_type["orGeneral"]["params"]["b"] == {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": "objtype:chair", "together": "any"}}
+    assert by_type["andGeneral"]["params"]["a"]["params"] == {"axis": "room", "zoneId": "zone_0", "count": 0}
 
 
 def test_tre_nuovi_indizi_e_il_genere_delle_persone():
@@ -310,14 +310,14 @@ def test_il_catalogo_ha_i_tre_nuovi_indizi():
 
 def test_indizio_generale_con_bersaglio_sconosciuto_e_un_problema():
     d = tiny_draft()
-    d["general"] = [{"type": "noOneNear", "negate": False, "params": {"targetId": {"name": "Zeno"}}}]
+    d["general"] = [{"type": "peopleNear", "negate": False, "params": {"count": 0, "targetId": {"name": "Zeno"}, "together": "any"}}]
     assert any("indizio generale" in p and "Zeno" in p for p in D.assemble(d)[2])
 
 
 @needs_node
 def test_il_catalogo_ha_i_tipi_generali_e_tutte_le_proprieta_compresa_un_altra_condizione():
     types = {t["id"]: t for t in D.clue_catalog()}
-    assert types["noOneInRoom"]["scope"] == "generic" and types["adjacent"]["scope"] == "character"
+    assert types["peopleIn"]["scope"] == "generic" and types["adjacent"]["scope"] == "character"
     prop = types["noOneWithProperty"]
     names = {p["name"]: p for p in prop["params"]}
     # tutte le proprietà dell'app, anche «un'altra condizione» con la sua condizione annidata

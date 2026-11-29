@@ -181,6 +181,16 @@ export default {
   "Qualcun altro nella sua stanza è...": "Someone else in their room is...",
   "Qualcun altro nella sua stanza{v}.": "Someone else in their room{v}.",
   "Nessun altro nella sua stanza{v}.": "No one else in their room{v}.",
+  "Quante persone ci sono in una stanza, riga o colonna": "How many people are in a room, row or column",
+  Dove: "Where",
+  "Quante persone (0 = nessuno)": "How many people (0 = nobody)",
+  "Esattamente una persona si trova nella {axis} {index}.": "Exactly one person is in {axis} {index}.",
+  "Esattamente {count} persone si trovano nella stanza {v}.": "Exactly {count} people are in the room {v}.",
+  "Esattamente {count} persone si trovano nella {axis} {index}.": "Exactly {count} people are in {axis} {index}.",
+  "Non è vero che esattamente {count} persone si trovano nella stanza {v}.":
+    "It is not true that exactly {count} people are in the room {v}.",
+  "Non è vero che esattamente {count} persone si trovano nella {axis} {index}.":
+    "It is not true that exactly {count} people are in {axis} {index}.",
   "Nessuno si trova nella stanza": "No one is in the room",
   "Nessuno si trova nella stanza {v}.": "No one is in the room {v}.",
   "Qualcuno si trova nella stanza {v}.": "Someone is in the room {v}.",

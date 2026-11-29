@@ -767,54 +767,17 @@ export const ENTRIES = [
 
   // ===================================================================== scene (general clues)
   {
-    id: "noOneInRoom",
-    type: "noOneInRoom",
+    id: "peopleIn",
+    type: "peopleIn",
     family: "scene",
     owner: null,
-    params: { zoneId: "@z:D" },
-    explain: () => t("Nessuno, tra tutti i personaggi, si trova in quella stanza."),
-    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [1, 4] } } },
-    falseCast: { c: [3, 3] },
-  },
-  {
-    id: "exactlyOneInRoom",
-    type: "exactlyOneInRoom",
-    family: "scene",
-    owner: null,
-    params: { zoneId: "@z:C" },
-    explain: () => t("In quella stanza c'è una persona sola: né nessuna, né due o più."),
+    params: { axis: "room", zoneId: "@z:C", count: 1 },
+    explain: () =>
+      t(
+        "In una stanza, riga o colonna ci sono esattamente quelle persone: con 0 la zona resta vuota («nessuno»), con 1 c'è una persona sola, né nessuna né due o più."
+      ),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [1, 4] } } },
     falseCast: { c: [3, 2] },
-  },
-  {
-    id: "noOneInRowOrCol",
-    type: "noOneInRowOrCol",
-    family: "scene",
-    owner: null,
-    params: { axis: "col", index: 3 },
-    explain: () => t("Nessun personaggio sta nella riga o nella colonna indicata: quella linea resta vuota."),
-    world: { map: OPEN, labels: true, cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [1, 4] } } },
-    falseCast: { c: [1, 2] },
-  },
-  {
-    id: "noOneNear",
-    type: "noOneNear",
-    family: "scene",
-    owner: null,
-    params: { targetId: "@o:0" },
-    explain: () => t("Nessuno sta accanto al bersaglio. Come sempre, «accanto» non include le diagonali."),
-    world: { map: OPEN, objects: [{ type: "lamp", at: [2, 2] }], cast: { a: { at: [0, 0] }, b: { at: [1, 3] }, c: { at: [3, 1] } } },
-    falseCast: { c: [3, 2] },
-  },
-  {
-    id: "exactlyOneNear",
-    type: "exactlyOneNear",
-    family: "scene",
-    owner: null,
-    params: { targetId: "@o:0" },
-    explain: () => t("Una sola persona sta accanto al bersaglio: né nessuna, né due o più."),
-    world: { map: OPEN, objects: [{ type: "plant", at: [2, 2] }], cast: { a: { at: [1, 2] }, b: { at: [0, 0] }, c: { at: [4, 4] } } },
-    falseCast: { b: [2, 1] },
   },
   {
     id: "peopleNear",
@@ -824,7 +787,7 @@ export const ENTRIES = [
     params: { count: 2, targetId: "@o:0", together: "any" },
     explain: () =>
       t(
-        "Esattamente due persone stanno accanto al bersaglio: né una sola, né di più. Se il bersaglio è un tipo di oggetto (un tavolo) vale uno qualsiasi, oppure lo stesso per tutte se lo scegli."
+        "Esattamente quelle persone stanno accanto al bersaglio (0 = nessuno, 1 = una sola): né meno, né di più. Se il bersaglio è un tipo di oggetto (un tavolo) vale uno qualsiasi, oppure lo stesso per tutte se lo scegli."
       ),
     world: {
       map: OPEN,
@@ -1118,7 +1081,10 @@ export const ENTRIES = [
     type: "orGeneral",
     family: "logic",
     owner: null,
-    params: { a: { type: "noOneInRoom", params: { zoneId: "@z:A" } }, b: { type: "noOneInRoom", params: { zoneId: "@z:C" } } },
+    params: {
+      a: { type: "peopleIn", params: { axis: "room", zoneId: "@z:A", count: 0 } },
+      b: { type: "peopleIn", params: { axis: "room", zoneId: "@z:C", count: 0 } },
+    },
     explain: () =>
       t(
         "Due fatti generali (non su una persona sola) uniti da un «oppure»: basta che sia vero uno dei due, o tutti e due. Per esempio «nessuno è in cucina, oppure nessuno è nel bagno»."
@@ -1131,7 +1097,10 @@ export const ENTRIES = [
     type: "andGeneral",
     family: "logic",
     owner: null,
-    params: { a: { type: "noOneInRoom", params: { zoneId: "@z:B" } }, b: { type: "noOneInRoom", params: { zoneId: "@z:D" } } },
+    params: {
+      a: { type: "peopleIn", params: { axis: "room", zoneId: "@z:B", count: 0 } },
+      b: { type: "peopleIn", params: { axis: "room", zoneId: "@z:D", count: 0 } },
+    },
     explain: () =>
       t(
         "Due fatti generali (non su una persona sola) uniti da un «e inoltre»: devono essere veri tutti e due. Negato, basta che uno dei due sia falso."

@@ -1026,7 +1026,7 @@ export const tests = [
       const b = addCharacter(puzzle, "B", "person2");
       const zone = addZone(puzzle.grid, "Studio", "#fff");
       paintCellZone(puzzle.grid, 1, 1, zone.id);
-      const clue = addClue(puzzle, null, "noOneInRoom", { zoneId: zone.id });
+      const clue = addClue(puzzle, null, "peopleIn", { axis: "room", zoneId: zone.id, count: 0 });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(predicate(mapOf([[a.id, { row: 1, col: 1 }]]), false), false, "A è nella stanza vietata");
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 0 }]]), false), undefined, "B non ancora piazzato, potrebbe finire lì");
@@ -1052,7 +1052,7 @@ export const tests = [
       const zone = addZone(puzzle.grid, "Studio", "#fff");
       paintCellZone(puzzle.grid, 1, 1, zone.id);
       paintCellZone(puzzle.grid, 0, 1, zone.id);
-      const clue = addClue(puzzle, null, "exactlyOneInRoom", { zoneId: zone.id });
+      const clue = addClue(puzzle, null, "peopleIn", { axis: "room", zoneId: zone.id, count: 1 });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(
         predicate(
@@ -1086,7 +1086,7 @@ export const tests = [
       const a = addCharacter(puzzle, "A", "person1");
       const b = addCharacter(puzzle, "B", "person2");
       const door = placeObject(puzzle.grid, "door", 1, 0, "W"); // sul bordo: una sola casella, (1,0)
-      const clue = addClue(puzzle, null, "noOneNear", { targetId: door.id });
+      const clue = addClue(puzzle, null, "peopleNear", { count: 0, targetId: door.id, together: "any" });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(predicate(mapOf([[a.id, { row: 1, col: 0 }]]), false), false, "A è nella casella della porta");
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 0 }]]), false), undefined, "B non ancora piazzato");
@@ -1102,7 +1102,7 @@ export const tests = [
         "nessuno è vicino alla porta"
       );
 
-      const emptyClue = addClue(puzzle, null, "noOneNear", { targetId: objectTypeTargetId("window") });
+      const emptyClue = addClue(puzzle, null, "peopleNear", { count: 0, targetId: objectTypeTargetId("window"), together: "any" });
       const emptyPredicate = buildPredicate(emptyClue, puzzle);
       assertEqual(emptyPredicate(mapOf([[a.id, { row: 0, col: 1 }]]), false), true, "nessuna finestra sulla mappa: verità vacua immediata");
     },
@@ -1117,7 +1117,7 @@ export const tests = [
       const right = addZone(puzzle.grid, "Destra", "#ddd");
       for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) paintCellZone(puzzle.grid, r, c, c < 2 ? left.id : right.id);
       const door = placeObject(puzzle.grid, "door", 1, 1, "E"); // nel muro tra (1,1) e (1,2)
-      const clue = addClue(puzzle, null, "exactlyOneNear", { targetId: door.id });
+      const clue = addClue(puzzle, null, "peopleNear", { count: 1, targetId: door.id, together: "any" });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(
         predicate(
@@ -1143,7 +1143,7 @@ export const tests = [
         "esattamente una persona vicino alla porta"
       );
 
-      const emptyClue = addClue(puzzle, null, "exactlyOneNear", { targetId: objectTypeTargetId("window") });
+      const emptyClue = addClue(puzzle, null, "peopleNear", { count: 1, targetId: objectTypeTargetId("window"), together: "any" });
       const emptyPredicate = buildPredicate(emptyClue, puzzle);
       assertEqual(
         emptyPredicate(mapOf([[a.id, { row: 0, col: 1 }]]), true),
@@ -1196,7 +1196,7 @@ export const tests = [
       addCharacter(puzzle, "B", "person2", true);
       const zone = addZone(puzzle.grid, "Studio", "#fff");
       paintCellZone(puzzle.grid, 1, 1, zone.id);
-      addClue(puzzle, null, "noOneInRoom", { zoneId: zone.id });
+      addClue(puzzle, null, "peopleIn", { axis: "room", zoneId: zone.id, count: 0 });
       // Every other cell as one big second room: since the clue above keeps
       // everyone out of Studio anyway, both characters always land in this
       // room together — satisfying the base rule (victim + exactly one
@@ -1881,7 +1881,10 @@ export const tests = [
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) paintCellZone(puzzle.grid, r, c, (c < 2 ? left : right).id);
       const a = addCharacter(puzzle, "A", "person1");
       const b = addCharacter(puzzle, "B", "person2");
-      const sides = { a: { type: "noOneInRoom", params: { zoneId: left.id } }, b: { type: "noOneInRoom", params: { zoneId: right.id } } };
+      const sides = {
+        a: { type: "peopleIn", params: { axis: "room", zoneId: left.id, count: 0 } },
+        b: { type: "peopleIn", params: { axis: "room", zoneId: right.id, count: 0 } },
+      };
       const orClue = addClue(puzzle, null, "orGeneral", sides);
       const orPredicate = buildPredicate(orClue, puzzle);
       const andPredicate = buildPredicate(addClue(puzzle, null, "andGeneral", sides), puzzle);
@@ -2570,7 +2573,7 @@ export const tests = [
     fn: () => {
       const puzzle = basePuzzle();
       const zone = addZone(puzzle.grid, "Studio", "#fff");
-      const generic = addClue(puzzle, null, "noOneInRoom", { zoneId: zone.id });
+      const generic = addClue(puzzle, null, "peopleIn", { axis: "room", zoneId: zone.id, count: 0 });
       generic.negate = true;
       assertEqual(describeClue(generic, puzzle), 'Qualcuno si trova nella stanza "Studio".');
 
@@ -2905,7 +2908,7 @@ export const tests = [
       const puzzle = basePuzzle(4, 4);
       const a = addCharacter(puzzle, "A", "person1");
       const b = addCharacter(puzzle, "B", "person2");
-      const clue = addClue(puzzle, null, "noOneInRowOrCol", { axis: "col", index: 3 });
+      const clue = addClue(puzzle, null, "peopleIn", { axis: "col", index: 3, count: 0 });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 2 }]]), false), false, "A è nella colonna 3 (indice 2)");
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 0 }]]), false), undefined, "A altrove, B non ancora piazzato");
@@ -2932,7 +2935,7 @@ export const tests = [
       clue.negate = true;
       assertEqual(describeClue(clue, puzzle), "Nessuno si trova a 2 righe a nord di lui/lei.");
 
-      const generic = addClue(puzzle, null, "noOneInRowOrCol", { axis: "row", index: 1 });
+      const generic = addClue(puzzle, null, "peopleIn", { axis: "row", index: 1, count: 0 });
       assertEqual(describeClue(generic, puzzle), "Nessuno si trova nella riga 1.");
       generic.negate = true;
       assertEqual(describeClue(generic, puzzle), "Qualcuno si trova nella riga 1.");
@@ -3823,7 +3826,7 @@ export const tests = [
       const zone = addZone(puzzle.grid, "Cucina", "#eee");
       paintCellZone(puzzle.grid, 0, 0, zone.id);
       paintCellZone(puzzle.grid, 0, 1, zone.id);
-      const noOne = buildPredicate(addClue(puzzle, null, "noOneNear", { targetId: zone.id }), puzzle);
+      const noOne = buildPredicate(addClue(puzzle, null, "peopleNear", { count: 0, targetId: zone.id, together: "any" }), puzzle);
       // A dentro la Cucina, B lontano: nessuno è fuori e accanto al suo muro.
       assertEqual(
         noOne(

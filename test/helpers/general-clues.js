@@ -6,15 +6,7 @@ import { solvePuzzle } from "../../src/solver/solver.js";
 import { placementsOf, sortedSolutions } from "./unique-case.js";
 import { addClue } from "../../src/model/puzzle.js";
 
-export const GENERAL = [
-  "noOneInRoom",
-  "noOneInRowOrCol",
-  "noOneNear",
-  "noOneWithProperty",
-  "exactlyOneInRoom",
-  "exactlyOneNear",
-  "peopleNear",
-];
+export const GENERAL = ["peopleIn", "noOneWithProperty", "peopleNear"];
 
 export function caseWithGeneralClues(seed) {
   return randomPuzzle(seed, {
@@ -25,7 +17,7 @@ export function caseWithGeneralClues(seed) {
         const type = GENERAL[Math.floor(random() * GENERAL.length)];
         const spec = randomClueSpec(random, ctx, type);
         const clue = addClue(puzzle, spec.owner, spec.type, spec.params);
-        if (spec.type.startsWith("noOne") ? random() < 0.6 : random() < 0.15) clue.negate = true;
+        if (spec.type.startsWith("noOne") || clue.params.count === 0 ? random() < 0.6 : random() < 0.15) clue.negate = true;
       }
     },
   });

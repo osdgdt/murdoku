@@ -331,7 +331,7 @@ export const tests = [
       // finestre sulla mappa, quindi questo indizio generico è vero per
       // verità vacua (mai violabile, per nessun personaggio, in nessuna
       // cella) e non deve mai comparire come causa di alcuna deduzione.
-      addClue(puzzle, null, "noOneNear", { targetId: objectTypeTargetId("window") });
+      addClue(puzzle, null, "peopleNear", { count: 0, targetId: objectTypeTargetId("window"), together: "any" });
       const chain = computeHintChain(puzzle, new Map());
       assertEqual(chain[0].type, "forcedPlacement");
       assertEqual(chain[0].characterId, a.id);
@@ -373,7 +373,7 @@ export const tests = [
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
       addCharacter(puzzle, "B", "person2");
-      const clue = addClue(puzzle, null, "noOneInRowOrCol", { axis: "row", index: 2 }); // riga 2 (indice 1, 0-based) vietata
+      const clue = addClue(puzzle, null, "peopleIn", { axis: "row", index: 2, count: 0 }); // riga 2 (indice 1, 0-based) vietata
       const result = computeHint(puzzle, new Map([[a.id, { row: 1, col: 0 }]])); // A è proprio lì
       assertEqual(result.type, "contradiction");
       assertEqual(result.cause, "clue");

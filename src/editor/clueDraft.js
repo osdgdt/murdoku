@@ -61,7 +61,7 @@ export function defaultParams(typeId, puzzle) {
     else if (p.kind === "enum" && p.dynamic === "roles") params[p.name] = puzzle.roles?.defs?.[0]?.id ?? p.values[0];
     else if (p.kind === "enum" && p.dynamic === "floors") params[p.name] = floorChoices(puzzle)[0] ?? "";
     else if (p.kind === "enum") params[p.name] = p.name === "objectTypeId" ? (objectTypeChoices(puzzle, p)[0] ?? p.values[0]) : p.values[0];
-    if (p.kind === "number") params[p.name] = p.optional ? null : (p.min ?? 1);
+    if (p.kind === "number") params[p.name] = p.optional ? null : (p.default ?? p.min ?? 1);
     if (p.kind === "characterOrObjectMulti") params[p.name] = [];
   }
   return params;

@@ -72,7 +72,7 @@ export function randomParam(p, random, ctx) {
     case "enum":
       return pick(p.values.filter((v) => v !== "custom" && !NEWER_OBJECT_TYPE_IDS.has(v)));
     case "number":
-      return 1 + Math.floor(random() * 3);
+      return (p.min ?? 1) + Math.floor(random() * 3);
     case "character":
       return pick(ctx.characters);
     case "zone":

@@ -154,4 +154,37 @@ export const tests = [
       assertEqual(by["4"].params.a.params.axis, "room");
     },
   },
+  {
+    name: "migratePuzzle 6→7: i conteggi «nessuno / esattamente una persona» diventano peopleIn e peopleNear (anche annidati)",
+    fn: () => {
+      const doc = {
+        schemaVersion: 6,
+        characters: [],
+        clues: [
+          { id: "1", type: "noOneInRoom", characterId: null, negate: true, params: { zoneId: "z1" } },
+          { id: "2", type: "exactlyOneInRoom", characterId: null, params: { zoneId: "z2" } },
+          { id: "3", type: "noOneInRowOrCol", characterId: null, params: { axis: "col", index: 3 } },
+          { id: "4", type: "noOneNear", characterId: null, params: { targetId: "o1" } },
+          { id: "5", type: "exactlyOneNear", characterId: null, params: { targetId: "o2" } },
+          {
+            id: "6",
+            type: "orGeneral",
+            characterId: null,
+            params: { a: { type: "noOneInRoom", params: { zoneId: "z1" } }, b: { type: "noOneNear", params: { targetId: "o1" } } },
+          },
+        ],
+      };
+      migratePuzzle(doc);
+      const by = Object.fromEntries(doc.clues.map((c) => [c.id, c]));
+      assertEqual(JSON.stringify(by["1"].params), JSON.stringify({ axis: "room", zoneId: "z1", count: 0 }));
+      assert(by["1"].negate === true && by["1"].type === "peopleIn", "la negazione resta");
+      assertEqual(by["2"].params.count, 1);
+      assertEqual(JSON.stringify(by["3"].params), JSON.stringify({ axis: "col", index: 3, count: 0 }));
+      assertEqual(by["4"].type, "peopleNear");
+      assertEqual(JSON.stringify(by["4"].params), JSON.stringify({ count: 0, targetId: "o1", together: "any" }));
+      assertEqual(by["5"].params.count, 1);
+      assertEqual(by["6"].params.a.type, "peopleIn");
+      assertEqual(by["6"].params.b.type, "peopleNear");
+    },
+  },
 ];

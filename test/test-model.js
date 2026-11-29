@@ -315,7 +315,7 @@ export const tests = [
       const puzzle = buildValidPuzzle();
       const [anna] = puzzle.characters;
       addClue(puzzle, anna.id, "adjacent", { targetId: anna.id });
-      addClue(puzzle, null, "noOneInRoom", { zoneId: "irrilevante" });
+      addClue(puzzle, null, "peopleIn", { axis: "room", zoneId: "irrilevante", count: 0 });
       assertEqual(genericClues(puzzle).length, 1);
       assertEqual(cluesForCharacter(puzzle, anna.id).length, 1);
     },

@@ -29,12 +29,12 @@ import { dependenciesOf } from "../predicates/dependencies.js";
 import { isNextTo, resolveTargetPositions, victimId, zoneAt } from "../predicates/helpers.js";
 import { buildPredicate } from "../predicates/index.js";
 import { applyNakedSubsets, createOpsBudget, PROPAGATION_MAX_SUBSET_OPS } from "../propagation.js";
-import { lineKeyFns, makeLineTracker, sharedAxes, hasFloors } from "../../model/sectors.js";
+import { lineKeyFns, makeLineTracker, sharedAxes, hasFloors, localRow } from "../../model/sectors.js";
 import { solvePuzzle } from "../solver.js";
 import { isOccupiable } from "../../model/grid.js";
 import { TECHNIQUES, LEVELS, levelIndex, levelOfTechnique, techniquesUpTo } from "./catalog.js";
 
-const ROOM_COUNT_TYPES = new Set(["noOneInRoom", "noOneInRowOrCol", "exactlyOneInRoom", "noOneNear", "exactlyOneNear", "peopleNear"]);
+const ROOM_COUNT_TYPES = new Set(["peopleIn", "peopleNear"]);
 const GLOBAL_COUNT_TYPES = new Set(["roomsWithStateCount", "emptyRoomsSameSize", "noOneWithProperty", "exactlyNWithProperty"]);
 
 // Combinations of cells of the OTHER open characters tried when a clue ties several characters together.
@@ -397,10 +397,12 @@ function addFact(state, cell, clueIds) {
 
 // Clues that say «somebody ... exists» (the negation of «nobody ...»): the witness can be any open character that has the
 // property in some cell it can still take.
-const EXISTENTIAL_TYPES = new Set(["noOneInRoom", "noOneInRowOrCol", "noOneNear", "noOneWithProperty"]);
+// (`peopleIn` / `peopleNear` count as one only with N = 0: «nobody»)
+const EXISTENTIAL_TYPES = new Set(["noOneWithProperty"]);
+const isNobodyCount = (clue) => (clue.type === "peopleIn" || clue.type === "peopleNear") && clue.params?.count === 0;
 function existentialsOf(ctx) {
   return (ctx.existentials ??= ctx.puzzle.clues
-    .filter((clue) => clue.negate && !clue.characterId && EXISTENTIAL_TYPES.has(clue.type))
+    .filter((clue) => clue.negate && !clue.characterId && (EXISTENTIAL_TYPES.has(clue.type) || isNobodyCount(clue)))
     .map((clue) => ({ clue, base: buildPredicate({ ...clue, negate: false }, ctx.puzzle) })));
 }
 
@@ -418,12 +420,19 @@ function countsOf(ctx) {
     const params = clue.params ?? {};
     let k = null;
     let region = null;
-    if (clue.type === "exactlyOneInRoom") [k, region] = [1, cells.filter((cell) => zoneAt(puzzle, cell) === params.zoneId)];
-    else if (clue.type === "exactlyOneNear") [k, region] = [1, near(params.targetId)];
-    else if (clue.type === "peopleNear" && Number.isInteger(params.count) && (params.together !== "same" || params.count === 1)) {
+    if (clue.type === "peopleIn" && Number.isInteger(params.count)) {
+      const index = params.index - 1;
+      const inside = (cell) =>
+        params.axis === "row"
+          ? localRow(puzzle.grid, cell.row) === index
+          : params.axis === "col"
+            ? cell.col === index
+            : zoneAt(puzzle, cell) === params.zoneId;
+      [k, region] = [params.count, cells.filter(inside)];
+    } else if (clue.type === "peopleNear" && Number.isInteger(params.count) && (params.together !== "same" || params.count === 1)) {
       [k, region] = [params.count, near(params.targetId)];
     }
-    if (k !== null && region && region.length > 0) counts.push({ clue, k, region });
+    if (k !== null && k >= 1 && region && region.length > 0) counts.push({ clue, k, region });
   }
   return (ctx.counts = counts);
 }

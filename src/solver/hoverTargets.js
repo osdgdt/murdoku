@@ -100,7 +100,7 @@ function resolveClueHoverCellsUnsafe(clue, puzzle, placementMap) {
   // delle sole celle bloccate già usata da positionsInZone (predicates.js) —
   // non la più severa isOccupiable — per coerenza con l'evidenziazione di
   // noOneInRoom basata su zona, il suo fratello strutturale.
-  if (clue.type === "noOneInRowOrCol" && clue.params?.axis && clue.params?.index != null) {
+  if (clue.type === "peopleIn" && (clue.params?.axis === "row" || clue.params?.axis === "col") && clue.params?.index != null) {
     const idx = clue.params.index - 1;
     const { rows, cols } = puzzle.grid.size;
     if (clue.params.axis === "row") {

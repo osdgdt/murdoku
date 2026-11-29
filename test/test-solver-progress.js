@@ -26,7 +26,7 @@ function open(n, people) {
 function barren(n, people) {
   const puzzle = open(n, people);
   const nowhere = addZone(puzzle.grid, "Nessuna cella", "#ffffff");
-  addClue(puzzle, null, "exactlyOneInRoom", { zoneId: nowhere.id });
+  addClue(puzzle, null, "peopleIn", { axis: "room", zoneId: nowhere.id, count: 1 });
   return puzzle;
 }
 

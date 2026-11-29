@@ -383,7 +383,11 @@ export const tests = [
       assertEqual(holds("adjacent", { targetId: b.id }, together), false, "accanto, fra due piani");
       assertEqual(holds("directionDistance", { direction: "north", targetId: b.id }, together), false, "a nord di, fra due piani");
       assertEqual(holds("directionDistance", { direction: "north", distance: 1, targetId: b.id }, together), false);
-      assertEqual(holds("sharesWith", { axis: "col", targetId: b.id, where: "anywhere" }, together), false, "stessa colonna, fra due piani");
+      assertEqual(
+        holds("sharesWith", { axis: "col", targetId: b.id, where: "anywhere" }, together),
+        false,
+        "stessa colonna, fra due piani"
+      );
       assertEqual(holds("rowOrColAdjacentTo", { axis: "row", targetId: b.id }, together), false, "riga vicina, fra due piani");
       assertEqual(holds("facing", { targetId: b.id }, together), false, "di fronte, fra due piani");
       assertEqual(holds("diagonal", { targetId: b.id }, { [a.id]: [1, 0], [b.id]: [2, 1] }), false, "in diagonale, fra due piani");

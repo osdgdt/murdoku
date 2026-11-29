@@ -1722,14 +1722,14 @@ export const tests = [
     },
   },
   {
-    name: "predicate aloneInRooms: lui in una delle stanze e nessun altro in nessuna di esse",
+    name: "predicate inRooms: in una delle stanze, con il numero facoltativo di persone (1 = c'è solo lui)",
     fn: () => {
       const puzzle = basePuzzle(4, 4);
       const zones = ["Cucina", "Bagno", "Studio", "Sala"].map((name) => addZone(puzzle.grid, name, "#cfe"));
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) paintCellZone(puzzle.grid, r, c, zones[(r < 2 ? 0 : 2) + (c < 2 ? 0 : 1)].id);
       const a = addCharacter(puzzle, "A", "person1");
       const b = addCharacter(puzzle, "B", "person2");
-      const clue = addClue(puzzle, a.id, "aloneInRooms", { zoneIds: [zones[0].id, zones[1].id] });
+      const clue = addClue(puzzle, a.id, "inRooms", { zoneIds: [zones[0].id, zones[1].id], count: 1 });
       const predicate = buildPredicate(clue, puzzle);
       const at = (cells, complete = true) => predicate(mapOf(cells.map(([ch, row, col]) => [ch.id, { row, col }])), complete);
       assertEqual(at([[a, 0, 3]], false), undefined, "in una delle stanze, nessun altro per ora");
@@ -1751,6 +1751,43 @@ export const tests = [
       );
       assertEqual(at([[a, 3, 0]], false), false, "lui stesso non è in nessuna delle due");
       assert(describeClue(clue, puzzle).includes('"Cucina", "Bagno"'), describeClue(clue, puzzle));
+      const two = buildPredicate(addClue(puzzle, a.id, "inRooms", { zoneIds: [zones[0].id, zones[1].id], count: 2 }), puzzle);
+      const none = buildPredicate(addClue(puzzle, a.id, "inRooms", { zoneIds: [zones[0].id, zones[1].id] }), puzzle);
+      const pm2 = (cells) => mapOf(cells.map(([ch, row, col]) => [ch.id, { row, col }]));
+      assertEqual(
+        two(
+          pm2([
+            [a, 0, 0],
+            [b, 0, 3],
+          ]),
+          true
+        ),
+        true,
+        "due persone in quelle stanze"
+      );
+      assertEqual(
+        two(
+          pm2([
+            [a, 0, 0],
+            [b, 3, 3],
+          ]),
+          true
+        ),
+        false,
+        "ce n'è una sola"
+      );
+      assertEqual(
+        none(
+          pm2([
+            [a, 0, 0],
+            [b, 0, 3],
+          ]),
+          true
+        ),
+        true,
+        "senza numero basta che sia in una delle stanze"
+      );
+      assertEqual(none(pm2([[a, 3, 3]]), true), false, "fuori dalle stanze");
     },
   },
   {

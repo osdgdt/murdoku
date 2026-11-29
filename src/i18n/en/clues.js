@@ -39,7 +39,13 @@ export default {
   "È sempre nella stessa {noun} di {target}.": "Is always in the same {noun} as {target}.",
   "È sempre nella stessa {noun} di {target} che si trova nella sua stanza.":
     "Is always in the same {noun} as {target} that is in their room.",
-  "È l'unica persona in un insieme di stanze": "Is the only person in a set of rooms",
+  "È in un insieme di stanze (facoltativo: quante persone ci sono)": "Is in a set of rooms (optional: how many people there are)",
+  "Quante persone in quelle stanze, lui compreso (vuoto = non detto)": "How many people in those rooms, them included (empty = not said)",
+  "È in una delle stanze {names}.": "Is in one of the rooms {names}.",
+  "Le persone nelle stanze {names} sono {count}, lui compreso.": "The people in the rooms {names} are {count}, them included.",
+  "Non è in nessuna delle stanze {names}.": "Is not in any of the rooms {names}.",
+  "Non è vero che le persone nelle stanze {names} sono {count}, lui compreso.":
+    "It is not true that the people in the rooms {names} are {count}, them included.",
   "Stanze (Ctrl/Cmd-click per sceglierne più di una)": "Rooms (Ctrl/Cmd-click to pick more than one)",
   "Nelle stanze {names} c'è solo lui.": "Only they are in the rooms {names}.",
   "Nella sua stanza c'è un oggetto": "There is an object in their room",

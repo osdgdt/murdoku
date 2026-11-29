@@ -56,6 +56,11 @@ const notLineSentence = (params, puzzle, negated) => {
     : t("Non è nella stessa {noun} di {target}.", { noun, target });
 };
 
+const roomNames = (params, puzzle) => {
+  const names = (params.zoneIds || []).map((id) => targetLabel(puzzle, id));
+  return names.length ? names.join(", ") : "?";
+};
+
 export const ROOMS_CLUES = {
   // True when SOME target (of those that count) shares the line with the person.
   sharesWith: {
@@ -71,15 +76,29 @@ export const ROOMS_CLUES = {
     describe: (params, puzzle) => notLineSentence(params, puzzle, false),
     negatedDescribe: (params, puzzle) => notLineSentence(params, puzzle, true),
   },
-  // «Nelle stanze A e B c'è solo lui»: the person is in one of those rooms and nobody else is in any of them.
-  aloneInRooms: {
-    label: t("È l'unica persona in un insieme di stanze"),
+  // «Era in una delle stanze A e B» (optionally: «e in tutto c'erano N persone»; N = 1 is «c'è solo lui»).
+  inRooms: {
+    label: t("È in un insieme di stanze (facoltativo: quante persone ci sono)"),
     params: [
       { name: "zoneIds", kind: "characterOrObjectMulti", onlyZones: true, label: t("Stanze (Ctrl/Cmd-click per sceglierne più di una)") },
+      {
+        name: "count",
+        kind: "number",
+        min: 1,
+        optional: true,
+        label: t("Quante persone in quelle stanze, lui compreso (vuoto = non detto)"),
+      },
     ],
     describe: (params, puzzle) => {
-      const names = (params.zoneIds || []).map((id) => targetLabel(puzzle, id));
-      return t("Nelle stanze {names} c'è solo lui.", { names: names.length ? names.join(", ") : "?" });
+      const names = roomNames(params, puzzle);
+      if (!params.count) return t("È in una delle stanze {names}.", { names });
+      if (params.count === 1) return t("Nelle stanze {names} c'è solo lui.", { names });
+      return t("Le persone nelle stanze {names} sono {count}, lui compreso.", { names, count: params.count });
+    },
+    negatedDescribe: (params, puzzle) => {
+      const names = roomNames(params, puzzle);
+      if (!params.count) return t("Non è in nessuna delle stanze {names}.", { names });
+      return t("Non è vero che le persone nelle stanze {names} sono {count}, lui compreso.", { names, count: params.count });
     },
   },
   inRoom: {

@@ -287,14 +287,14 @@ def test_tre_nuovi_indizi_e_il_genere_delle_persone():
     d["cards"][0]["extra"] = [
         {"type": "sharesWith", "negate": False, "params": {"axis": "col", "targetId": {"object": "chair"}, "where": "ownRoom"}},
         {"type": "notSharesWith", "negate": False, "params": {"axis": "row", "targetId": {"object": "chair"}, "where": "anywhere"}},
-        {"type": "aloneInRooms", "negate": False, "params": {"zoneIds": [{"room": "Sala"}]}},
+        {"type": "inRooms", "negate": False, "params": {"zoneIds": [{"room": "Sala"}], "count": 1}},
     ]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
     by_type = {c["type"]: c for c in puzzle["clues"]}
     assert by_type["sharesWith"]["params"] == {"axis": "col", "targetId": "objtype:chair", "where": "ownRoom"}
     assert by_type["notSharesWith"]["params"]["where"] == "anywhere"
-    assert by_type["aloneInRooms"]["params"] == {"zoneIds": ["zone_0"]}
+    assert by_type["inRooms"]["params"] == {"zoneIds": ["zone_0"], "count": 1}
     assert puzzle["characters"][0]["gender"] == "female" and puzzle["characters"][1]["gender"] is None
 
 
@@ -304,8 +304,8 @@ def test_il_catalogo_ha_i_tre_nuovi_indizi():
     where = {p["name"]: p for p in types["sharesWith"]["params"]}["where"]
     assert where["showIf"] == {"axis": ["row", "col"]} and {v["value"] for v in where["values"]} == {"anywhere", "ownRoom"}
     assert "notSharesWith" in types
-    rooms = types["aloneInRooms"]["params"][0]
-    assert rooms["kind"] == "zoneMulti" and types["aloneInRooms"]["scope"] == "character"
+    rooms = types["inRooms"]["params"][0]
+    assert rooms["kind"] == "zoneMulti" and types["inRooms"]["scope"] == "character"
 
 
 def test_indizio_generale_con_bersaglio_sconosciuto_e_un_problema():

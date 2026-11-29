@@ -337,7 +337,12 @@ function renderTypeStep(body, footer, puzzle) {
         families.map((f) =>
           el(
             "button",
-            { type: "button", class: "clue-family-tile", "data-key": `family-${f.id}`, onClick: () => ((session.family = f.id), fill()) },
+            {
+              type: "button",
+              class: "clue-family-tile clue-family",
+              "data-key": `family-${f.id}`,
+              onClick: () => ((session.family = f.id), fill()),
+            },
             [
               el("strong", {}, f.title()),
               el("span", { class: "clue-type-explain" }, f.blurb()),

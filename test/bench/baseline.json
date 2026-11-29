@@ -11,180 +11,180 @@
       "seed": 1,
       "solutions": 2,
       "capped": false,
-      "nodes": 13,
-      "evaluations": 45665,
-      "work": 45704,
-      "ms": 22
+      "nodes": 82834,
+      "evaluations": 2439277,
+      "work": 2687779,
+      "ms": 1385
     },
     {
       "n": 10,
       "seed": 3,
-      "solutions": 2,
-      "capped": false,
-      "nodes": 836,
-      "evaluations": 81696,
-      "work": 84204,
-      "ms": 41
+      "solutions": 0,
+      "capped": true,
+      "nodes": 190314,
+      "evaluations": 4429985,
+      "work": 5000927,
+      "ms": 2460
     },
     {
       "n": 10,
       "seed": 4,
-      "solutions": 2,
-      "capped": false,
-      "nodes": 8486,
-      "evaluations": 205237,
-      "work": 230695,
-      "ms": 152
+      "solutions": 0,
+      "capped": true,
+      "nodes": 251611,
+      "evaluations": 4245171,
+      "work": 5000004,
+      "ms": 3169
     },
     {
       "n": 10,
       "seed": 5,
       "solutions": 2,
       "capped": false,
-      "nodes": 680,
-      "evaluations": 69558,
-      "work": 71598,
-      "ms": 22
+      "nodes": 23,
+      "evaluations": 48101,
+      "work": 48170,
+      "ms": 17
     },
     {
       "n": 10,
       "seed": 6,
       "solutions": 0,
       "capped": true,
-      "nodes": 150825,
-      "evaluations": 4547540,
-      "work": 5000015,
-      "ms": 2075
+      "nodes": 177539,
+      "evaluations": 4467391,
+      "work": 5000008,
+      "ms": 3032
     },
     {
       "n": 12,
       "seed": 1,
       "solutions": 2,
       "capped": false,
-      "nodes": 45609,
-      "evaluations": 828102,
-      "work": 964929,
-      "ms": 570
+      "nodes": 86,
+      "evaluations": 106685,
+      "work": 106943,
+      "ms": 51
     },
     {
       "n": 12,
       "seed": 2,
-      "solutions": 0,
-      "capped": true,
-      "nodes": 110420,
-      "evaluations": 4668742,
-      "work": 5000002,
-      "ms": 3030
+      "solutions": 2,
+      "capped": false,
+      "nodes": 3759,
+      "evaluations": 227173,
+      "work": 238450,
+      "ms": 127
     },
     {
       "n": 12,
       "seed": 3,
       "solutions": 2,
       "capped": false,
-      "nodes": 73,
-      "evaluations": 106839,
-      "work": 107058,
-      "ms": 41
+      "nodes": 42,
+      "evaluations": 105682,
+      "work": 105808,
+      "ms": 45
     },
     {
       "n": 12,
       "seed": 4,
       "solutions": 2,
       "capped": false,
-      "nodes": 24,
-      "evaluations": 113846,
-      "work": 113918,
-      "ms": 46
+      "nodes": 613,
+      "evaluations": 203929,
+      "work": 205768,
+      "ms": 72
     },
     {
       "n": 12,
       "seed": 5,
       "solutions": 0,
       "capped": true,
-      "nodes": 201915,
-      "evaluations": 4394266,
-      "work": 5000011,
-      "ms": 2421
+      "nodes": 208057,
+      "evaluations": 4375832,
+      "work": 5000003,
+      "ms": 3382
     },
     {
       "n": 14,
       "seed": 1,
-      "solutions": 0,
-      "capped": true,
-      "nodes": 100854,
-      "evaluations": 4697446,
-      "work": 5000008,
-      "ms": 3490
+      "solutions": 2,
+      "capped": false,
+      "nodes": 5586,
+      "evaluations": 410135,
+      "work": 426893,
+      "ms": 170
     },
     {
       "n": 14,
       "seed": 2,
       "solutions": 2,
       "capped": false,
-      "nodes": 30687,
-      "evaluations": 904792,
-      "work": 996853,
-      "ms": 498
+      "nodes": 1217,
+      "evaluations": 321411,
+      "work": 325062,
+      "ms": 116
     },
     {
       "n": 14,
       "seed": 3,
       "solutions": 2,
       "capped": false,
-      "nodes": 4102,
-      "evaluations": 367552,
-      "work": 379858,
-      "ms": 110
+      "nodes": 28440,
+      "evaluations": 2953856,
+      "work": 3039176,
+      "ms": 1685
     },
     {
       "n": 14,
       "seed": 4,
-      "solutions": 2,
-      "capped": false,
-      "nodes": 12272,
-      "evaluations": 558217,
-      "work": 595033,
-      "ms": 288
+      "solutions": 0,
+      "capped": true,
+      "nodes": 170707,
+      "evaluations": 4487886,
+      "work": 5000007,
+      "ms": 3213
     },
     {
       "n": 16,
       "seed": 1,
       "solutions": 0,
       "capped": true,
-      "nodes": 184964,
-      "evaluations": 4445109,
-      "work": 5000001,
-      "ms": 2960
+      "nodes": 186231,
+      "evaluations": 4441329,
+      "work": 5000022,
+      "ms": 5176
     },
     {
       "n": 16,
       "seed": 2,
       "solutions": 2,
       "capped": false,
-      "nodes": 51,
-      "evaluations": 348720,
-      "work": 348873,
-      "ms": 175
+      "nodes": 6214,
+      "evaluations": 1287290,
+      "work": 1305932,
+      "ms": 745
     },
     {
       "n": 16,
       "seed": 3,
-      "solutions": 0,
-      "capped": true,
-      "nodes": 124384,
-      "evaluations": 4626864,
-      "work": 5000016,
-      "ms": 3736
+      "solutions": 2,
+      "capped": false,
+      "nodes": 2546,
+      "evaluations": 416023,
+      "work": 423661,
+      "ms": 258
     },
     {
       "n": 16,
       "seed": 4,
       "solutions": 2,
       "capped": false,
-      "nodes": 38607,
-      "evaluations": 2721081,
-      "work": 2836902,
-      "ms": 1588
+      "nodes": 73,
+      "evaluations": 1252735,
+      "work": 1252954,
+      "ms": 463
     }
   ],
   "editorCases": [
@@ -204,7 +204,7 @@
       "nodes": 7884,
       "evaluations": 40166,
       "work": 63818,
-      "ms": 35
+      "ms": 51
     },
     {
       "file": "tragedia-piastra-pendolina.murdoku.json",
@@ -213,7 +213,7 @@
       "nodes": 1188092,
       "evaluations": 11097688,
       "work": 14661964,
-      "ms": 4100
+      "ms": 4853
     }
   ],
   "humanCases": [
@@ -223,7 +223,7 @@
       "level": "medium",
       "hardest": "lineConfined",
       "work": 421,
-      "ms": 3
+      "ms": 4
     },
     {
       "file": "orto-abbazia.murdoku.json",
@@ -239,7 +239,7 @@
       "level": "expert",
       "hardest": "exhaustive",
       "work": 7768703,
-      "ms": 3823
+      "ms": 4361
     },
     {
       "file": "faro.en.murdoku.json",
@@ -247,7 +247,7 @@
       "level": "easy",
       "hardest": "onlyCandidate",
       "work": 149,
-      "ms": 0
+      "ms": 2
     },
     {
       "file": "monastero.en.murdoku.json",
@@ -255,7 +255,7 @@
       "level": "medium",
       "hardest": "lastInLine",
       "work": 507,
-      "ms": 1
+      "ms": 2
     },
     {
       "file": "tutorial.en.murdoku.json",

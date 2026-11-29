@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 6,
   "id": "lib_faro_en",
   "title": "The Lighthouse in the Storm",
   "author": "Murdoku",
@@ -313,10 +313,11 @@
     {
       "id": "k5",
       "characterId": "c4",
-      "type": "rowOrColWith",
+      "type": "sharesWith",
       "params": {
         "axis": "row",
-        "targetId": "z4"
+        "targetId": "z4",
+        "where": "anywhere"
       }
     },
     {

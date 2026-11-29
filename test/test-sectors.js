@@ -383,19 +383,19 @@ export const tests = [
       assertEqual(holds("adjacent", { targetId: b.id }, together), false, "accanto, fra due piani");
       assertEqual(holds("directionDistance", { direction: "north", targetId: b.id }, together), false, "a nord di, fra due piani");
       assertEqual(holds("directionDistance", { direction: "north", distance: 1, targetId: b.id }, together), false);
-      assertEqual(holds("rowOrColWith", { axis: "col", targetId: b.id }, together), false, "stessa colonna, fra due piani");
+      assertEqual(holds("sharesWith", { axis: "col", targetId: b.id, where: "anywhere" }, together), false, "stessa colonna, fra due piani");
       assertEqual(holds("rowOrColAdjacentTo", { axis: "row", targetId: b.id }, together), false, "riga vicina, fra due piani");
       assertEqual(holds("facing", { targetId: b.id }, together), false, "di fronte, fra due piani");
       assertEqual(holds("diagonal", { targetId: b.id }, { [a.id]: [1, 0], [b.id]: [2, 1] }), false, "in diagonale, fra due piani");
       const same = { [a.id]: [0, 0], [b.id]: [1, 0] }; // the same two floor-mates
       assertEqual(holds("adjacent", { targetId: b.id }, same), true);
       assertEqual(holds("directionDistance", { direction: "north", targetId: b.id }, same), true);
-      assertEqual(holds("rowOrColWith", { axis: "col", targetId: b.id }, same), true);
+      assertEqual(holds("sharesWith", { axis: "col", targetId: b.id, where: "anywhere" }, same), true);
       assertEqual(holds("inCorner", {}, { [a.id]: [2, 0] }), true, "il piano basso ha il suo angolo in alto a sinistra");
       assertEqual(holds("inCorner", {}, { [a.id]: [1, 2] }), true, "e il piano alto in basso a destra");
       assertEqual(holds("inCorner", {}, { [a.id]: [1, 1] }), false);
       // the line of the shared numbering (a row) is the same for everybody; only the columns repeat
-      assertEqual(holds("rowOrColWith", { axis: "row", targetId: b.id }, { [a.id]: [2, 0], [b.id]: [2, 2] }), true);
+      assertEqual(holds("sharesWith", { axis: "row", targetId: b.id, where: "anywhere" }, { [a.id]: [2, 0], [b.id]: [2, 2] }), true);
       // between: the same column on two floors is not a line
       const c = addCharacter(puzzle, "C");
       assertEqual(holds("between", { targetAId: b.id, targetBId: c.id }, { [a.id]: [1, 0], [b.id]: [0, 0], [c.id]: [3, 0] }), false);

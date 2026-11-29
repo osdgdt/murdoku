@@ -145,6 +145,36 @@ const MIGRATIONS = [
   // "none", so nothing in an older document changes; the version number is there so that an older app refuses a case
   // with seals or roles instead of playing it without the rule.
   () => {},
+  // 5 -> 6: the three "shares a row/column/room with" types fold into `sharesWith` (same meaning, same solutions):
+  // `rowOrColWith` keeps its axis, `sameRoomAs` becomes the "room" axis, and `inRowOrColWithAny` ("one of several targets") becomes
+  // an "or" of `sharesWith`, one per target.
+  (p) => {
+    const sharesWith = (axis, targetId) => ({ type: "sharesWith", params: { axis, targetId, where: "anywhere" } });
+    const upgrade = (spec) => {
+      if (!spec || typeof spec !== "object") return;
+      const params = spec.params && typeof spec.params === "object" ? spec.params : null;
+      if (!params) return;
+      for (const key of ["a", "b", "customClue"]) upgrade(params[key]);
+      if (spec.type === "rowOrColWith") {
+        spec.type = "sharesWith";
+        spec.params = { axis: params.axis, targetId: params.targetId, where: "anywhere" };
+      } else if (spec.type === "sameRoomAs") {
+        spec.type = "sharesWith";
+        spec.params = { axis: "room", targetId: params.targetId, where: "anywhere" };
+      } else if (spec.type === "inRowOrColWithAny") {
+        const ids = Array.isArray(params.targetIds) ? params.targetIds : [];
+        // right-nested ors: (A or (B or C))
+        const build = (list) =>
+          list.length <= 1
+            ? sharesWith(params.axis, list[0] ?? null)
+            : { type: "orClue", params: { a: sharesWith(params.axis, list[0]), b: build(list.slice(1)) } };
+        const folded = build(ids);
+        spec.type = folded.type;
+        spec.params = folded.params;
+      }
+    };
+    if (Array.isArray(p.clues)) for (const clue of p.clues) upgrade(clue);
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

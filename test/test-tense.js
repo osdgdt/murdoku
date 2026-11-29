@@ -257,7 +257,8 @@ export const tests = [
       assert(!byId[old[0].id].negate, "non è accanto + «no» = è accanto");
       assertEqual(byId[old[1].id].type, "inRoom");
       assert(byId[old[1].id].negate === true);
-      assertEqual(byId[old[2].id].type, "sameRoomAs");
+      assertEqual(byId[old[2].id].type, "sharesWith");
+      assertEqual(byId[old[2].id].params.axis, "room");
       assert(byId[old[2].id].negate === true);
       assertEqual(byId[old[3].id].type, "directionDistance");
       assertEqual(byId[old[3].id].params.distance, null);

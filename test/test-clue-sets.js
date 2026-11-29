@@ -20,9 +20,9 @@ function sourceCase() {
   addClue(puzzle, anna.id, "inRoom", { zoneId: kitchen.id });
   addClue(puzzle, bruno.id, "orClue", {
     a: { type: "adjacent", params: { targetId: chair.id } },
-    b: { type: "sameRoomAs", params: { targetId: carla.id } },
+    b: { type: "sharesWith", params: { axis: "room", targetId: carla.id, where: "anywhere" } },
   });
-  addClue(puzzle, carla.id, "inRowOrColWithAny", { axis: "row", targetIds: [anna.id, "objtype:chair"] });
+  addClue(puzzle, carla.id, "sharesWith", { axis: "row", targetId: anna.id, where: "anywhere" });
   addClue(puzzle, null, "noOneInRoom", { zoneId: kitchen.id });
   const nested = addClue(puzzle, anna.id, "someoneInRoomWithProperty", {
     property: "custom",
@@ -99,7 +99,7 @@ export const tests = [
       plan.characters.Carla = target.characters.find((c) => c.name === "Dina").id;
       const result = applyImport(target, parsed.set, plan);
       assert(
-        result.added.some((c) => c.type === "inRowOrColWithAny"),
+        result.added.some((c) => c.type === "sharesWith"),
         "ora l'indizio di Carla entra"
       );
       assert(result.added.every((c) => !(c.characterId === null && c.type !== "noOneInRoom")));
@@ -156,14 +156,13 @@ export const tests = [
       const carla = puzzle.characters.find((c) => c.name === "Carla");
       removeCharacter(puzzle, carla.id);
       assert(!puzzle.clues.some((c) => c.type === "orClue"), "l'«o l'uno o l'altro» che citava Carla in un ramo sparisce");
-      assert(!puzzle.clues.some((c) => c.type === "inRowOrColWithAny"), "gli indizi di Carla sparirono con lei");
+      assert(!puzzle.clues.some((c) => c.type === "sharesWith" && c.characterId === carla.id), "gli indizi di Carla sparirono con lei");
       removeCharacter(puzzle, bruno.id);
       assert(!puzzle.clues.some((c) => c.type === "someoneInRoomWithProperty"), "l'indizio con la condizione annidata su Bruno sparisce");
       const another = sourceCase();
       const anna = another.characters.find((c) => c.name === "Anna");
       removeCharacter(another, anna.id);
-      const list = another.clues.find((c) => c.type === "inRowOrColWithAny");
-      assertEqual(list.params.targetIds.join(), "objtype:chair", "dalla lista esce solo Anna, resta «qualsiasi sedia»");
+      assert(!another.clues.some((c) => c.type === "sharesWith" && c.params.targetId === anna.id), "l'indizio che citava Anna sparisce");
     },
   },
   {

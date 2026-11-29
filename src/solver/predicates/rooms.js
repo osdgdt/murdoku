@@ -93,16 +93,6 @@ export const builders = {
     };
   },
 
-  sameRoomAs: ({ clue, puzzle, ownerId, params }) => {
-    return (pm) => {
-      const a = posOfCharacter(pm, ownerId);
-      const b = posOfCharacter(pm, params.targetId);
-      if (!a || !b) return undefined;
-      const za = zoneAt(puzzle, a);
-      return za !== null && za === zoneAt(puzzle, b);
-    };
-  },
-
   onlyPersonNear: ({ clue, puzzle, ownerId, params }) => {
     // Needs every character placed to be certain "no one else" holds.
     // With a generic type target (e.g. "a door"), it's enough for the owner

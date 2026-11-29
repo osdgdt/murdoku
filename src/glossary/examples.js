@@ -472,34 +472,6 @@ export const ENTRIES = [
     world: { map: OPEN, labels: true },
   },
   {
-    id: "rowOrColWith",
-    type: "rowOrColWith",
-    family: "lines",
-    owner: "a",
-    params: { axis: "col", targetId: "@o:0" },
-    explain: () =>
-      t(
-        "Il personaggio sta nella stessa riga (o colonna) del bersaglio. Con un oggetto come bersaglio è utile; con un altro personaggio non può mai valere, perché due persone non condividono riga o colonna."
-      ),
-    world: { map: OPEN, labels: true, objects: [{ type: "plant", at: [1, 3] }] },
-  },
-  {
-    id: "inRowOrColWithAny",
-    type: "inRowOrColWithAny",
-    family: "lines",
-    owner: "a",
-    params: { axis: "row", targetIds: ["@o:0", "@o:1"] },
-    explain: () => t("Come «condivide riga/colonna con», ma con più bersagli: basta condividerla con uno qualsiasi."),
-    world: {
-      map: OPEN,
-      labels: true,
-      objects: [
-        { type: "lamp", at: [1, 0] },
-        { type: "plant", at: [3, 2] },
-      ],
-    },
-  },
-  {
     id: "rowOrColAdjacentTo",
     type: "rowOrColAdjacentTo",
     family: "lines",
@@ -527,16 +499,6 @@ export const ENTRIES = [
     params: { zoneId: "@z:C" },
     explain: () => t("Il personaggio si trova nella stanza indicata, in una qualsiasi delle sue caselle."),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES },
-  },
-  {
-    id: "sameRoomAs",
-    type: "sameRoomAs",
-    family: "rooms",
-    owner: "a",
-    params: { targetId: "@c:b" },
-    explain: () =>
-      t("Il personaggio è nella stessa stanza di un altro. Non importa dove, né se ci sono altre persone: conta solo la stanza."),
-    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { b: { at: [1, 1] } } },
   },
   {
     id: "zoneAdjacentTo",

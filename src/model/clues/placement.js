@@ -118,26 +118,6 @@ export const PLACEMENT_CLUES = {
         labels: params.axis === "row" ? "R1, R2..." : "C1, C2...",
       }),
   },
-  rowOrColWith: {
-    label: t("Condivide riga/colonna con"),
-    params: [
-      { name: "axis", kind: "enum", values: ["row", "col"], labels: { row: t("Riga"), col: t("Colonna") }, label: t("Asse") },
-      { name: "targetId", kind: "characterOrObject", label: t("Bersaglio") },
-    ],
-    describe: (params, puzzle) =>
-      t("Condivide la {axis} con {target}.", { axis: axisNoun(params.axis), target: targetLabel(puzzle, params.targetId) }),
-  },
-  inRowOrColWithAny: {
-    label: t("Condivide riga/colonna con uno tra più bersagli"),
-    params: [
-      { name: "axis", kind: "enum", values: ["row", "col"], labels: { row: t("Riga"), col: t("Colonna") }, label: t("Asse") },
-      { name: "targetIds", kind: "characterOrObjectMulti", label: t("Bersagli (Ctrl/Cmd-click per sceglierne più di uno)") },
-    ],
-    describe: (params, puzzle) => {
-      const names = (params.targetIds || []).map((id) => targetLabel(puzzle, id));
-      return t("Condivide la {axis} con uno tra: {names}.", { axis: axisNoun(params.axis), names: names.length ? names.join(", ") : "?" });
-    },
-  },
   rowOrColAdjacentTo: {
     label: t("Si trova in una riga/colonna adiacente a"),
     params: [

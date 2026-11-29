@@ -486,6 +486,38 @@ export default {
   "Cerca un tipo di indizio": "Search for a type of clue",
   "Nessun tipo di indizio corrisponde alla ricerca.": "No type of clue matches the search.",
   "Che cosa vuoi dire ora? I dati compatibili restano.": "What do you want to say now? Compatible details are kept.",
+  "Vicino a qualcosa o a qualcuno": "Near something or someone",
+  "Accanto, in diagonale, tra due, di fronte, più vicino a uno che a un altro.":
+    "Next to, diagonal, between two, facing, closer to one than to another.",
+  "Su un oggetto, a un muro, in un angolo": "On an object, at a wall, in a corner",
+  "Su una sedia o un tappeto, davanti a una finestra, accanto a un muro, negli angoli.":
+    "On a chair or a rug, in front of a window, next to a wall, in the corners.",
+  Direzioni: "Directions",
+  "Nord, sud, est, ovest: a quale distanza e rispetto a chi.": "North, south, east, west: at what distance and from whom.",
+  "Righe e colonne": "Rows and columns",
+  "Una riga o una colonna precisa, pari o dispari, o la stessa di qualcun altro.":
+    "A given row or column, even or odd, or the same as somebody else's.",
+  Stanze: "Rooms",
+  "In quale stanza (o gruppo di stanze) si trova un personaggio.": "Which room (or group of rooms) a character is in.",
+  "Da solo o con altre persone": "Alone or with other people",
+  "Da solo con qualcuno, l'unico che…, qualcun altro nella stanza che…":
+    "Alone with someone, the only one who…, somebody else in the room who…",
+  "Fatti sulla scena": "Facts about the scene",
+  "Indizi generali: non riguardano un personaggio solo, ma tutta la scena.":
+    "General clues: not about one character but about the whole scene.",
+  "Ruoli nascosti": "Hidden roles",
+  "Nobili, villici, cavalieri, fuorilegge, mansioni: ruoli che nessuno dichiara e che si deducono.":
+    "Nobles, peasants, knights, outlaws, duties: roles nobody declares and that are deduced.",
+  "Mare e luoghi": "Sea and places",
+  "Chi è in mare, su una nave o a terra; i luoghi da identificare.": "Who is at sea, on a ship or on land; the places to identify.",
+  "Treno e grattacielo": "Train and skyscraper",
+  "Su quale vagone o piano si trova, rispetto agli altri.": "Which carriage or floor they are on, compared with the others.",
+  "Combinare gli indizi": "Combining clues",
+  "Due indizi uniti da «oppure» o da «e inoltre».": "Two clues joined by “or” or “and also”.",
+  "Altri indizi": "Other clues",
+  "← Tutte le famiglie": "← All families",
+  "1 indizio": "1 clue",
+  "{n} indizi": "{n} clues",
   "Che cosa vuoi dire con questo indizio?": "What do you want to say with this clue?",
   "← Indietro": "← Back",
   "Tipo: {label}": "Type: {label}",

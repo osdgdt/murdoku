@@ -64,7 +64,7 @@ function addNamedCharacters(params, characterIds, into) {
 // `spec`: a clue, or a nested clue of an orClue ({ type, params }); `ownerId` the clue's owner.
 function collect(spec, ownerId, characterIds, into) {
   // a combination nested in a combination: local when both of its sides are
-  if (spec && (spec.type === "orClue" || spec.type === "andClue")) {
+  if (spec && spec.type === "orClue") {
     return collect(spec.params?.a, ownerId, characterIds, into) && collect(spec.params?.b, ownerId, characterIds, into);
   }
   if (!spec || !LOCAL_TYPES.has(spec.type)) return false;
@@ -76,7 +76,7 @@ function collect(spec, ownerId, characterIds, into) {
 export function dependenciesOf(clue, puzzle) {
   const characterIds = new Set(puzzle.characters.map((c) => c.id));
   const ids = new Set();
-  if (clue.type === "orClue" || clue.type === "andClue") {
+  if (clue.type === "orClue") {
     // An OR (or an AND) depends on both sides; if either side is not local, neither is the OR.
     const a = clue.params?.a;
     const b = clue.params?.b;

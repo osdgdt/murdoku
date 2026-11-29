@@ -212,9 +212,10 @@ def test_il_catalogo_dei_tipi_viene_dall_app():
     assert {v["value"] for v in direction["values"]} == {"north", "south", "east", "west"}
     assert "hasRole" not in types  # quelli che dipendono dal caso non si fanno col menu
     # i composti (O / E) ci sono, con due parti: per le persone e per i fatti generali
-    assert {i: types[i]["scope"] for i in ("orClue", "andClue", "orGeneral", "andGeneral")} == {
-        "orClue": "character", "andClue": "character", "orGeneral": "generic", "andGeneral": "generic"}
-    assert all(types[i].get("combinator") and types[i]["params"] == [] for i in ("orClue", "andClue", "orGeneral", "andGeneral"))
+    assert {i: types[i]["scope"] for i in ("orClue", "orGeneral")} == {"orClue": "character", "orGeneral": "generic"}
+    assert all(types[i].get("combinator") and [p["name"] for p in types[i]["params"]] == ["joiner"] for i in ("orClue", "orGeneral"))
+    joiner = types["orClue"]["params"][0]
+    assert {v["value"] for v in joiner["values"]} == {"or", "and"} and joiner["default"] == "or"
 
 
 def test_indizio_generale_col_menu_non_ha_personaggio_e_si_risolve():
@@ -265,20 +266,25 @@ def test_indizi_compositi_col_menu_specifici_e_generali():
     d = tiny_draft()
     d["cards"][0]["extra"] = [
         {"type": "orClue", "negate": False, "params": {"a": {"type": "inCorner", "negate": False, "params": {}}, "b": {"type": "inRoom", "negate": True, "params": {"zoneId": {"room": "Sala"}}}}},
-        {"type": "andClue", "negate": True, "params": {"a": {"type": "inCorner", "params": {}}, "b": {"type": "nextToWall", "params": {}}}},
+        {"type": "orClue", "negate": True, "params": {"joiner": "and", "a": {"type": "inCorner", "params": {}}, "b": {"type": "nextToWall", "params": {}}}},
     ]
     d["general"] = [
         {"type": "orGeneral", "negate": False, "params": {"a": {"type": "peopleIn", "params": {"axis": "room", "zoneId": {"room": "Sala"}, "count": 0}}, "b": {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}}}},
-        {"type": "andGeneral", "negate": False, "params": {"a": {"type": "peopleIn", "params": {"axis": "room", "zoneId": {"room": "Sala"}, "count": 0}}, "b": {"type": "peopleNear", "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}}}},
+        {"type": "orGeneral", "negate": False, "params": {"joiner": "and", "a": {"type": "peopleIn", "params": {"axis": "room", "zoneId": {"room": "Sala"}, "count": 0}}, "b": {"type": "peopleNear", "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}}}},
     ]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
-    by_type = {c["type"]: c for c in puzzle["clues"]}
-    assert by_type["orClue"]["params"]["b"] == {"type": "inRoom", "negate": True, "params": {"zoneId": "zone_0"}}
-    assert by_type["andClue"]["negate"] is True and by_type["andClue"]["characterId"] is not None
-    assert by_type["orGeneral"]["characterId"] is None
-    assert by_type["orGeneral"]["params"]["b"] == {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": "objtype:chair", "together": "any"}}
-    assert by_type["andGeneral"]["params"]["a"]["params"] == {"axis": "room", "zoneId": "zone_0", "count": 0}
+    ors = [c for c in puzzle["clues"] if c["type"] == "orClue"]
+    either = next(c for c in ors if c["params"].get("joiner") != "and")
+    both = next(c for c in ors if c["params"].get("joiner") == "and")
+    assert either["params"]["b"] == {"type": "inRoom", "negate": True, "params": {"zoneId": "zone_0"}}
+    assert both["negate"] is True and both["characterId"] is not None
+    generals = [c for c in puzzle["clues"] if c["type"] == "orGeneral"]
+    either_g = next(c for c in generals if c["params"].get("joiner") != "and")
+    both_g = next(c for c in generals if c["params"].get("joiner") == "and")
+    assert either_g["characterId"] is None
+    assert either_g["params"]["b"] == {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": "objtype:chair", "together": "any"}}
+    assert both_g["params"]["a"]["params"] == {"axis": "room", "zoneId": "zone_0", "count": 0}
 
 
 def test_tre_nuovi_indizi_e_il_genere_delle_persone():

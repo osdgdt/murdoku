@@ -31,6 +31,7 @@ function describeParam(def, p) {
     ...(isProperty && PROPERTY_PARAM[p.name] ? { showIf: { property: PROPERTY_PARAM[p.name] } } : {}),
     // un parametro che conta solo per certi valori di un altro (`showIf: { axis: ["row", "col"] }`)
     ...(p.showIf ? { showIf: p.showIf } : {}),
+    ...(p.default != null ? { default: p.default } : {}),
     ...(values ? { values: values.map((v) => ({ value: v, label: (p.labels && p.labels[v]) || String(v) })) } : {}),
     ...(p.kind === "number" ? { min: p.min ?? null, max: p.max ?? null } : {}),
   };
@@ -45,7 +46,7 @@ for (const [scope, ids] of [
     const def = CLUE_TYPES[id];
     // «O»/«E» fra due indizi interi: il menu li compone con due sotto-menu (parti `a` e `b`, dello stesso ambito del composto)
     if (def.combinator && !def.internal) {
-      types.push({ id, scope, label: def.label, combinator: true, params: [] });
+      types.push({ id, scope, label: def.label, combinator: true, params: (def.params || []).map((p) => describeParam(def, p)) });
       continue;
     }
     const params = def.params || [];

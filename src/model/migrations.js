@@ -204,6 +204,21 @@ const MIGRATIONS = [
     };
     if (Array.isArray(p.clues)) for (const clue of p.clues) upgrade(clue);
   },
+  // 7 -> 8: "A, and also B" is no longer a type of its own: `andClue` / `andGeneral` become `orClue` / `orGeneral` with
+  // `joiner: "and"`. Same meaning, same solutions.
+  (p) => {
+    const upgrade = (spec) => {
+      if (!spec || typeof spec !== "object") return;
+      const params = spec.params && typeof spec.params === "object" ? spec.params : null;
+      if (!params) return;
+      for (const key of ["a", "b", "customClue"]) upgrade(params[key]);
+      if (spec.type === "andClue" || spec.type === "andGeneral") {
+        spec.type = spec.type === "andClue" ? "orClue" : "orGeneral";
+        params.joiner = "and";
+      }
+    };
+    if (Array.isArray(p.clues)) for (const clue of p.clues) upgrade(clue);
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

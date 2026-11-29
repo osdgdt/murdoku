@@ -1881,7 +1881,10 @@ export const tests = [
       for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) paintCellZone(puzzle.grid, r, c, (c < 2 ? left : right).id);
       const a = addCharacter(puzzle, "A", "person1");
       const b = addCharacter(puzzle, "B", "person2");
-      const sides = { a: { type: "peopleIn", params: { axis: "room", zoneId: left.id, count: 0 } }, b: { type: "peopleIn", params: { axis: "room", zoneId: right.id, count: 0 } } };
+      const sides = {
+        a: { type: "peopleIn", params: { axis: "room", zoneId: left.id, count: 0 } },
+        b: { type: "peopleIn", params: { axis: "room", zoneId: right.id, count: 0 } },
+      };
       const orClue = addClue(puzzle, null, "orGeneral", sides);
       const orPredicate = buildPredicate(orClue, puzzle);
       const andPredicate = buildPredicate(addClue(puzzle, null, "andGeneral", sides), puzzle);

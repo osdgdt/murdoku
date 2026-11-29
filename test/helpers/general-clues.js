@@ -6,11 +6,7 @@ import { solvePuzzle } from "../../src/solver/solver.js";
 import { placementsOf, sortedSolutions } from "./unique-case.js";
 import { addClue } from "../../src/model/puzzle.js";
 
-export const GENERAL = [
-  "peopleIn",
-  "noOneWithProperty",
-  "peopleNear",
-];
+export const GENERAL = ["peopleIn", "noOneWithProperty", "peopleNear"];
 
 export function caseWithGeneralClues(seed) {
   return randomPuzzle(seed, {

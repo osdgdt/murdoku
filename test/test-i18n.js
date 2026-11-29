@@ -105,7 +105,10 @@ export const tests = [
           if (def.combinator)
             clue.params =
               def.scope === "generic"
-                ? { a: { type: "peopleIn", params: { axis: "room", zoneId: ids.zone, count: 0 } }, b: { type: "peopleNear", params: { count: 0, targetId: ids.other, together: "any" } } }
+                ? {
+                    a: { type: "peopleIn", params: { axis: "room", zoneId: ids.zone, count: 0 } },
+                    b: { type: "peopleNear", params: { count: 0, targetId: ids.other, together: "any" } },
+                  }
                 : { a: { type: "inCorner", params: {} }, b: { type: "adjacent", params: { targetId: ids.other } } };
           // Static labels are built once at module load (so can't follow a mid-session
           // language switch); their dictionary coverage is enforced by `npm run i18n -- --strict`.

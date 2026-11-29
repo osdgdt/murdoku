@@ -7,12 +7,8 @@ import { placementsOf, sortedSolutions } from "./unique-case.js";
 import { addClue } from "../../src/model/puzzle.js";
 
 export const GENERAL = [
-  "noOneInRoom",
-  "noOneInRowOrCol",
-  "noOneNear",
+  "peopleIn",
   "noOneWithProperty",
-  "exactlyOneInRoom",
-  "exactlyOneNear",
   "peopleNear",
 ];
 
@@ -25,7 +21,7 @@ export function caseWithGeneralClues(seed) {
         const type = GENERAL[Math.floor(random() * GENERAL.length)];
         const spec = randomClueSpec(random, ctx, type);
         const clue = addClue(puzzle, spec.owner, spec.type, spec.params);
-        if (spec.type.startsWith("noOne") ? random() < 0.6 : random() < 0.15) clue.negate = true;
+        if (spec.type.startsWith("noOne") || clue.params.count === 0 ? random() < 0.6 : random() < 0.15) clue.negate = true;
       }
     },
   });

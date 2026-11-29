@@ -23,7 +23,7 @@ function sourceCase() {
     b: { type: "sharesWith", params: { axis: "room", targetId: carla.id, where: "anywhere" } },
   });
   addClue(puzzle, carla.id, "sharesWith", { axis: "row", targetId: anna.id, where: "anywhere" });
-  addClue(puzzle, null, "noOneInRoom", { zoneId: kitchen.id });
+  addClue(puzzle, null, "peopleIn", { axis: "room", zoneId: kitchen.id, count: 0 });
   const nested = addClue(puzzle, anna.id, "someoneInRoomWithProperty", {
     property: "custom",
     customClue: { type: "adjacent", params: { targetId: bruno.id } },
@@ -102,7 +102,7 @@ export const tests = [
         result.added.some((c) => c.type === "sharesWith"),
         "ora l'indizio di Carla entra"
       );
-      assert(result.added.every((c) => !(c.characterId === null && c.type !== "noOneInRoom")));
+      assert(result.added.every((c) => !(c.characterId === null && c.type !== "peopleIn")));
     },
   },
   {
@@ -178,7 +178,7 @@ export const tests = [
       pruneDanglingClueReferences(puzzle);
       assert(
         !puzzle.clues.some(
-          (c) => c.type === "inRoom" || c.type === "noOneInRoom" || (c.type === "orClue" && JSON.stringify(c.params).includes(room.id))
+          (c) => c.type === "inRoom" || c.type === "peopleIn" || (c.type === "orClue" && JSON.stringify(c.params).includes(room.id))
         )
       );
     },

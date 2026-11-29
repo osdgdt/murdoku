@@ -25,10 +25,38 @@ function noOneWithPropertySentence(params, puzzle, negated) {
   return t("{who} che è {v} si trova{where}.", { who, v: describeProperty(params, puzzle), where });
 }
 
+// «Nessuno si trova nella stanza X» / «Esattamente 2 persone si trovano nella riga 3» and their negations.
+function peopleInSentence(params, puzzle, negated) {
+  const count = Number.isFinite(params.count) ? params.count : 0;
+  const room = params.axis !== "row" && params.axis !== "col";
+  const v = room ? targetLabel(puzzle, params.zoneId) : "";
+  const axis = room ? "" : axisNoun(params.axis);
+  const index = params.index;
+  if (count === 0) {
+    if (negated)
+      return room ? t("Qualcuno si trova nella stanza {v}.", { v }) : t("Qualcuno si trova nella {axis} {index}.", { axis, index });
+    return room ? t("Nessuno si trova nella stanza {v}.", { v }) : t("Nessuno si trova nella {axis} {index}.", { axis, index });
+  }
+  if (negated) {
+    return room
+      ? t("Non è vero che esattamente {count} persone si trovano nella stanza {v}.", { count, v })
+      : t("Non è vero che esattamente {count} persone si trovano nella {axis} {index}.", { count, axis, index });
+  }
+  if (count === 1) {
+    return room
+      ? t("Esattamente una persona si trova nella stanza {v}.", { v })
+      : t("Esattamente una persona si trova nella {axis} {index}.", { axis, index });
+  }
+  return room
+    ? t("Esattamente {count} persone si trovano nella stanza {v}.", { count, v })
+    : t("Esattamente {count} persone si trovano nella {axis} {index}.", { count, axis, index });
+}
+
 // "Exactly 2 people are next to a table" (+ ", always the same one" when they must all be at the same target) and its negation.
 function peopleNearSentence(params, puzzle, negated) {
   const count = Number.isFinite(params.count) ? params.count : 1;
   const v = targetLabel(puzzle, params.targetId);
+  if (count === 0) return negated ? t("Qualcuno è accanto a {v}.", { v }) : t("Nessuno è accanto a {v}.", { v });
   const same = params.together === "same" && count > 1;
   if (negated) {
     return same
@@ -80,41 +108,24 @@ function exactlyNWithPropertySentence(params, puzzle) {
 
 export const SCENE_CLUES = {
   // --- Generic clues: puzzle-wide scene facts, not owned by a character ---
-  noOneInRoom: {
+  // «Nessuno / esattamente N persone si trovano in una stanza, riga o colonna» (N = 0: nessuno).
+  peopleIn: {
     scope: "generic",
-    label: t("Nessuno si trova nella stanza"),
-    params: [{ name: "zoneId", kind: "zone", label: t("Stanza") }],
-    describe: (params, puzzle) => t("Nessuno si trova nella stanza {v}.", { v: targetLabel(puzzle, params.zoneId) }),
-    negatedDescribe: (params, puzzle) => t("Qualcuno si trova nella stanza {v}.", { v: targetLabel(puzzle, params.zoneId) }),
-  },
-  noOneInRowOrCol: {
-    scope: "generic",
-    label: t("Nessuno si trova nella riga/colonna"),
+    label: t("Quante persone ci sono in una stanza, riga o colonna"),
     params: [
-      { name: "axis", kind: "enum", values: ["row", "col"], labels: { row: t("Riga"), col: t("Colonna") }, label: t("Riga o colonna") },
-      { name: "index", kind: "number", min: 1, label: t("Numero (1 = la prima)") },
+      {
+        name: "axis",
+        kind: "enum",
+        values: ["room", "row", "col"],
+        labels: { room: t("Stanza"), row: t("Riga"), col: t("Colonna") },
+        label: t("Dove"),
+      },
+      { name: "zoneId", kind: "zone", label: t("Stanza"), showIf: { axis: ["room"] } },
+      { name: "index", kind: "number", min: 1, label: t("Numero (1 = la prima)"), showIf: { axis: ["row", "col"] } },
+      { name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") },
     ],
-    describe: (params) => t("Nessuno si trova nella {axis} {index}.", { axis: axisNoun(params.axis), index: params.index }),
-    negatedDescribe: (params) => t("Qualcuno si trova nella {axis} {index}.", { axis: axisNoun(params.axis), index: params.index }),
-  },
-  exactlyOneInRoom: {
-    scope: "generic",
-    label: t("Esattamente una persona si trova nella stanza"),
-    params: [{ name: "zoneId", kind: "zone", label: t("Stanza") }],
-    describe: (params, puzzle) => t("Esattamente una persona si trova nella stanza {v}.", { v: targetLabel(puzzle, params.zoneId) }),
-  },
-  noOneNear: {
-    scope: "generic",
-    label: t("Nessuno è accanto a"),
-    params: [{ name: "targetId", kind: "characterOrObject", label: t("Bersaglio") }],
-    describe: (params, puzzle) => t("Nessuno è accanto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
-    negatedDescribe: (params, puzzle) => t("Qualcuno è accanto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
-  },
-  exactlyOneNear: {
-    scope: "generic",
-    label: t("Esattamente una persona è accanto a"),
-    params: [{ name: "targetId", kind: "characterOrObject", label: t("Bersaglio") }],
-    describe: (params, puzzle) => t("Esattamente una persona è accanto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
+    describe: (params, puzzle) => peopleInSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => peopleInSentence(params, puzzle, true),
   },
   // «Due persone erano accanto a un tavolo»: any number of people (not just one), next to ANY of the targets, or always next to
   // the same one (`together: "same"`: one of the tables has exactly that many people around it).
@@ -122,7 +133,7 @@ export const SCENE_CLUES = {
     scope: "generic",
     label: t("Esattamente N persone sono accanto a"),
     params: [
-      { name: "count", kind: "number", min: 1, label: t("Quante persone") },
+      { name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") },
       { name: "targetId", kind: "characterOrObject", label: t("Bersaglio") },
       {
         name: "together",

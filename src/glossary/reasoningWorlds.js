@@ -378,9 +378,11 @@ export default {
     clues: [
       {
         owner: null,
-        type: "noOneNear",
+        type: "peopleNear",
         params: {
+          count: 0,
           targetId: "@t:carpet",
+          together: "any",
         },
         negate: false,
       },
@@ -477,7 +479,7 @@ export default {
       c: { gender: "female" },
       d: { victim: true, gender: "male" },
     },
-    clues: [{ owner: null, type: "noOneInRoom", params: { zoneId: "@z:C" }, negate: true }],
+    clues: [{ owner: null, type: "peopleIn", params: { axis: "room", zoneId: "@z:C", count: 0 }, negate: true }],
     focus: "a",
   },
   lastInLine: {

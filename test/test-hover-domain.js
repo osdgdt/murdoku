@@ -55,7 +55,7 @@ export const tests = [
       paintCellZone(puzzle.grid, 0, 0, zone.id);
       paintCellZone(puzzle.grid, 0, 1, zone.id);
       addClue(puzzle, a.id, "inRoom", { zoneId: zone.id }); // indizio proprio: consente (0,0) e (0,1)
-      addClue(puzzle, null, "noOneInRowOrCol", { axis: "row", index: 1 }); // generico: esclude la riga 0 per chiunque
+      addClue(puzzle, null, "peopleIn", { axis: "row", index: 1, count: 0 }); // generico: esclude la riga 0 per chiunque
       const cells = resolveCharacterHoverDomain(puzzle, a.id, mapOf([]));
       assertEqual(cellSet(cells).size, 2, "l'indizio generico non deve restringere il dominio proprio del personaggio");
       assert(cellSet(cells).has("0,0") && cellSet(cells).has("0,1"));

@@ -48,8 +48,8 @@ export const tests = [
     name: "gruppi nascosti: con indizi generali («qualcuno è qui») anche le caselle riservate sono sicure e usate",
     fn: () => {
       let cellSteps = 0;
-      // 1186: caso (sempre lo stesso, i casi casuali non dipendono dagli id) in cui K caselle certamente occupate sono raggiungibili solo da K personaggi
-      for (const seed of [1186]) {
+      // 84: caso (sempre lo stesso, i casi casuali non dipendono dagli id) in cui K caselle certamente occupate sono raggiungibili solo da K personaggi
+      for (const seed of [84]) {
         const puzzle = seed % 2 ? uniqueWithGeneralClues(seed) : caseWithGeneralClues(seed);
         assert(puzzle, `caso ${seed}: costruibile`);
         const result = checkAgainstReference(puzzle, `caso ${seed}`);

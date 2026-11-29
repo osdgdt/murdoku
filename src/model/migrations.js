@@ -175,6 +175,35 @@ const MIGRATIONS = [
     };
     if (Array.isArray(p.clues)) for (const clue of p.clues) upgrade(clue);
   },
+  // 6 -> 7: the "how many people are in / next to…" types fold into two: `peopleIn` (room, row or column) and `peopleNear`, both
+  // with a count (0 = nobody). Same meaning, same solutions.
+  (p) => {
+    const upgrade = (spec) => {
+      if (!spec || typeof spec !== "object") return;
+      const params = spec.params && typeof spec.params === "object" ? spec.params : null;
+      if (!params) return;
+      for (const key of ["a", "b", "customClue"]) upgrade(params[key]);
+      switch (spec.type) {
+        case "noOneInRoom":
+        case "exactlyOneInRoom":
+          spec.params = { axis: "room", zoneId: params.zoneId, count: spec.type === "noOneInRoom" ? 0 : 1 };
+          spec.type = "peopleIn";
+          break;
+        case "noOneInRowOrCol":
+          spec.params = { axis: params.axis, index: params.index, count: 0 };
+          spec.type = "peopleIn";
+          break;
+        case "noOneNear":
+        case "exactlyOneNear":
+          spec.params = { count: spec.type === "noOneNear" ? 0 : 1, targetId: params.targetId, together: "any" };
+          spec.type = "peopleNear";
+          break;
+        default:
+          break;
+      }
+    };
+    if (Array.isArray(p.clues)) for (const clue of p.clues) upgrade(clue);
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

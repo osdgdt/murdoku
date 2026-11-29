@@ -24,7 +24,7 @@ function barren(n = 6) {
   puzzle.grid = resizeGrid(puzzle.grid, n, n);
   for (let i = 0; i < 4; i++) addCharacter(puzzle, `P${i}`);
   const nowhere = addZone(puzzle.grid, "Nessuna cella", "#fff");
-  addClue(puzzle, null, "exactlyOneInRoom", { zoneId: nowhere.id });
+  addClue(puzzle, null, "peopleIn", { axis: "room", zoneId: nowhere.id, count: 1 });
   return puzzle;
 }
 

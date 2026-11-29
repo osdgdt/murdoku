@@ -205,7 +205,7 @@ export const tests = [
     name: "resolveClueHoverCells: noOneInRowOrCol (riga) risolve a tutte le celle occupabili di quella riga (indice 1-based)",
     fn: () => {
       const puzzle = basePuzzle(); // 4x4
-      const clue = addClue(puzzle, null, "noOneInRowOrCol", { axis: "row", index: 2 }); // riga 2 -> indice 0-based 1
+      const clue = addClue(puzzle, null, "peopleIn", { axis: "row", index: 2, count: 0 }); // riga 2 -> indice 0-based 1
       const cells = resolveClueHoverCells(clue, puzzle, mapOf([]));
       assertEqual(cellSet(cells).size, 4);
       for (let c = 0; c < 4; c++) assert(cellSet(cells).has(`1,${c}`), `manca la cella 1,${c}`);
@@ -216,7 +216,7 @@ export const tests = [
     fn: () => {
       const puzzle = basePuzzle(); // 4x4
       setBlocked(puzzle.grid, 1, 2, true); // riga 1, colonna 2 (indice 0-based) bloccata
-      const clue = addClue(puzzle, null, "noOneInRowOrCol", { axis: "col", index: 3 }); // colonna 3 -> indice 0-based 2
+      const clue = addClue(puzzle, null, "peopleIn", { axis: "col", index: 3, count: 0 }); // colonna 3 -> indice 0-based 2
       const cells = resolveClueHoverCells(clue, puzzle, mapOf([]));
       assertEqual(cellSet(cells).size, 3, "3 celle su 4: quella bloccata non deve comparire");
       assert(!cellSet(cells).has("1,2"), "la cella bloccata non deve comparire");
@@ -328,7 +328,7 @@ export const tests = [
     fn: () => {
       const puzzle = basePuzzle();
       placeObject(puzzle.grid, "door", 1, 0, "W"); // sul bordo della mappa: una sola casella
-      const clue = addClue(puzzle, null, "exactlyOneNear", { targetId: puzzle.grid.objects[0].id });
+      const clue = addClue(puzzle, null, "peopleNear", { count: 1, targetId: puzzle.grid.objects[0].id, together: "any" });
       const cells = resolveClueHoverCells(clue, puzzle, mapOf([]));
       assertEqual(cells.length, 1);
       assertEqual(cells[0].row, 1);
@@ -373,7 +373,7 @@ export const tests = [
       const b = addCharacter(puzzle, "B", "person2");
       placeObject(puzzle.grid, "plant", 2, 2);
       addClue(puzzle, b.id, "adjacent", { targetId: objectTypeTargetId("plant") });
-      addClue(puzzle, null, "exactlyOneNear", { targetId: objectTypeTargetId("plant") });
+      addClue(puzzle, null, "peopleNear", { count: 1, targetId: objectTypeTargetId("plant"), together: "any" });
       assertEqual(resolveCharacterTargetCells(puzzle, a.id, mapOf([])).length, 0);
     },
   },

@@ -65,7 +65,7 @@ export const tests = [
     fn: () => {
       let used = 0;
       for (let seed = 2000; seed < 2500; seed++) {
-        const puzzle = uniqueWithGeneralClues(seed, ["exactlyOneInRoom", "exactlyOneNear", "peopleNear"]);
+        const puzzle = uniqueWithGeneralClues(seed, ["peopleIn", "peopleNear"]);
         if (!puzzle) continue;
         const expected = referenceSolutions(puzzle);
         const result = humanSolve(puzzle, { maxWork: 3e6 });

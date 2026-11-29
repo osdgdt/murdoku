@@ -71,7 +71,11 @@ export function enumerateParams(def, puzzle, ownerId) {
       return;
     }
     const p = def.params[i];
-    const values = valuesFor(p, chosen);
+    // a parameter that only counts for some value of another one (`showIf`) is left out when it does not
+    const values =
+      p.showIf && !Object.entries(p.showIf).every(([key, allowed]) => [].concat(allowed).includes(chosen[key]))
+        ? [undefined]
+        : valuesFor(p, chosen);
     if (values === null) return;
     for (const v of values) {
       const next = { ...chosen };

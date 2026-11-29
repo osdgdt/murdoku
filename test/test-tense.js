@@ -58,7 +58,7 @@ function everyClue(ids) {
     if (def.combinator)
       clue.params =
         def.scope === "generic"
-          ? { a: { type: "noOneInRoom", params: { zoneId: ids.zone } }, b: { type: "noOneNear", params: { targetId: ids.other } } }
+          ? { a: { type: "peopleIn", params: { axis: "room", zoneId: ids.zone, count: 0 } }, b: { type: "peopleNear", params: { count: 0, targetId: ids.other, together: "any" } } }
           : { a: { type: "inCorner", params: {} }, b: { type: "adjacent", params: { targetId: ids.other } } };
     for (const negate of [false, true]) clues.push({ ...clue, negate });
   }

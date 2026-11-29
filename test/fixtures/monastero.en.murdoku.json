@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 6,
+  "schemaVersion": 7,
   "id": "lib_monastero_en",
   "title": "The Secret of the Monastery",
   "author": "Murdoku",
@@ -597,9 +597,11 @@
     {
       "id": "k9",
       "characterId": null,
-      "type": "noOneInRoom",
+      "type": "peopleIn",
       "params": {
-        "zoneId": "z4"
+        "axis": "room",
+        "zoneId": "z4",
+        "count": 0
       }
     },
     {

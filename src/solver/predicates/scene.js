@@ -14,65 +14,21 @@ import {
 } from "./helpers.js";
 
 export const builders = {
-  noOneInRoom: ({ clue, puzzle, ownerId, params }) => {
-    return (pm, isComplete) => {
-      for (const c of puzzle.characters) {
-        const pos = posOfCharacter(pm, c.id);
-        if (pos && zoneAt(puzzle, pos) === params.zoneId) return false;
-      }
-      return isComplete ? true : undefined;
-    };
-  },
-
-  noOneInRowOrCol: ({ clue, puzzle, ownerId, params }) => {
-    return (pm, isComplete) => {
-      const idx = params.index - 1;
-      for (const c of puzzle.characters) {
-        const pos = posOfCharacter(pm, c.id);
-        if (!pos) continue;
-        if (params.axis === "row" ? localRow(puzzle.grid, pos.row) === idx : pos.col === idx) return false;
-      }
-      return isComplete ? true : undefined;
-    };
-  },
-
-  exactlyOneInRoom: ({ clue, puzzle, ownerId, params }) => {
+  // Exactly `count` people in a room, row or column (count 0: nobody). Too many already: false early.
+  peopleIn: ({ clue, puzzle, ownerId, params }) => {
+    const room = params.axis !== "row" && params.axis !== "col";
+    const index = params.index - 1;
+    const wanted = params.count;
+    const inside = (pos) =>
+      room ? zoneAt(puzzle, pos) === params.zoneId : params.axis === "row" ? localRow(puzzle.grid, pos.row) === index : pos.col === index;
     return (pm, isComplete) => {
       let count = 0;
       for (const c of puzzle.characters) {
         const pos = posOfCharacter(pm, c.id);
-        if (pos && zoneAt(puzzle, pos) === params.zoneId) count++;
+        if (pos && inside(pos)) count++;
       }
-      if (count > 1) return false;
-      return isComplete ? count === 1 : undefined;
-    };
-  },
-
-  noOneNear: ({ clue, puzzle, ownerId, params }) => {
-    return (pm, isComplete) => {
-      const targets = resolveTargetPositions(pm, puzzle, params.targetId);
-      if (targets === null) return undefined;
-      if (targets.length === 0) return true; // vacuous truth: nothing to be near
-      for (const c of puzzle.characters) {
-        const pos = posOfCharacter(pm, c.id);
-        if (pos && targets.some((t) => isNextTo(puzzle, pos, t))) return false;
-      }
-      return isComplete ? true : undefined;
-    };
-  },
-
-  exactlyOneNear: ({ clue, puzzle, ownerId, params }) => {
-    return (pm, isComplete) => {
-      const targets = resolveTargetPositions(pm, puzzle, params.targetId);
-      if (targets === null) return undefined;
-      if (targets.length === 0) return false; // existential, not universal: "exactly one near nothing" can never hold
-      let count = 0;
-      for (const c of puzzle.characters) {
-        const pos = posOfCharacter(pm, c.id);
-        if (pos && targets.some((t) => isNextTo(puzzle, pos, t))) count++;
-      }
-      if (count > 1) return false;
-      return isComplete ? count === 1 : undefined;
+      if (count > wanted) return false;
+      return isComplete ? count === wanted : undefined;
     };
   },
 
@@ -92,7 +48,7 @@ export const builders = {
       if (!same) {
         const targets = resolveTargetPositions(pm, puzzle, params.targetId);
         if (targets === null) return undefined;
-        if (targets.length === 0) return false; // existential, like exactlyOneNear
+        if (targets.length === 0) return wanted === 0; // nothing to be near: only «nobody» holds (vacuously); «exactly N» is existential
         let count = 0;
         for (const c of puzzle.characters) {
           const pos = posOfCharacter(pm, c.id);

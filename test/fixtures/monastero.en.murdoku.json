@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 4,
+  "schemaVersion": 6,
   "id": "lib_monastero_en",
   "title": "The Secret of the Monastery",
   "author": "Murdoku",
@@ -532,10 +532,11 @@
     {
       "id": "k2",
       "characterId": "c3",
-      "type": "rowOrColWith",
+      "type": "sharesWith",
       "params": {
         "axis": "col",
-        "targetId": "o2"
+        "targetId": "o2",
+        "where": "anywhere"
       }
     },
     {

@@ -121,11 +121,6 @@ export const ROOMS_CLUES = {
     params: [{ name: "zoneId", kind: "characterOrObject", label: t("Bersaglio") }],
     describe: (params, puzzle) => t("Si trova in una stanza adiacente a {v}.", { v: targetLabel(puzzle, params.zoneId) }),
   },
-  sameRoomAs: {
-    label: t("Si trova nella stessa stanza di"),
-    params: [{ name: "targetId", kind: "character", label: t("Personaggio") }],
-    describe: (params, puzzle) => t("Si trova nella stessa stanza di {v}.", { v: targetLabel(puzzle, params.targetId) }),
-  },
   onlyPersonNear: {
     label: t("È l'unica persona accanto a"),
     params: [{ name: "targetId", kind: "characterOrObject", label: t("Bersaglio") }],

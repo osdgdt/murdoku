@@ -99,7 +99,10 @@ export const tests = [
           id: "3",
           type: "orClue",
           characterId: a,
-          params: { a: { type: "adjacent", params: { targetId: b } }, b: { type: "sameRoomAs", params: { targetId: c } } },
+          params: {
+            a: { type: "adjacent", params: { targetId: b } },
+            b: { type: "sharesWith", params: { axis: "room", targetId: c, where: "anywhere" } },
+          },
         },
         puzzle
       );

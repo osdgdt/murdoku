@@ -454,34 +454,34 @@ export const tests = [
     },
   },
   {
-    name: "predicate rowOrColWith su un oggetto: vero se condivide l'asse, falso altrimenti",
+    name: "predicate sharesWith (riga/colonna) su un oggetto: vero se condivide l'asse, falso altrimenti",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
       const shelf = placeObject(puzzle.grid, "shelf", 2, 1);
-      const clue = addClue(puzzle, a.id, "rowOrColWith", { axis: "col", targetId: shelf.id });
+      const clue = addClue(puzzle, a.id, "sharesWith", { axis: "col", targetId: shelf.id, where: "anywhere" });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 1 }]]), true), true, "stessa colonna dello scaffale");
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 2 }]]), true), false, "colonna diversa dallo scaffale");
     },
   },
   {
-    name: "predicate rowOrColWith con bersaglio generico è falso se non esiste nessun oggetto di quel tipo",
+    name: "predicate sharesWith (riga/colonna) con bersaglio generico è falso se non esiste nessun oggetto di quel tipo",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
-      const clue = addClue(puzzle, a.id, "rowOrColWith", { axis: "row", targetId: objectTypeTargetId("door") });
+      const clue = addClue(puzzle, a.id, "sharesWith", { axis: "row", targetId: objectTypeTargetId("door"), where: "anywhere" });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 0 }]]), true), false);
     },
   },
   {
-    name: "predicate rowOrColWith con bersaglio-personaggio resta sempre insoddisfacibile (regressione)",
+    name: "predicate sharesWith (riga/colonna) con bersaglio-personaggio resta sempre insoddisfacibile (regressione)",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
       const b = addCharacter(puzzle, "B", "person2");
-      const clue = addClue(puzzle, a.id, "rowOrColWith", { axis: "row", targetId: b.id });
+      const clue = addClue(puzzle, a.id, "sharesWith", { axis: "row", targetId: b.id, where: "anywhere" });
       const predicate = buildPredicate(clue, puzzle);
       // Qualunque soluzione valida ha A e B su righe/colonne distinte (Regola 1), quindi resta sempre falso.
       const pm = mapOf([
@@ -634,7 +634,7 @@ export const tests = [
     },
   },
   {
-    name: "predicate sameRoomAs negato: falso se stessa stanza, vero altrimenti",
+    name: "predicate sharesWith (stanza) negato: falso se stessa stanza, vero altrimenti",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
@@ -642,7 +642,7 @@ export const tests = [
       const zone = addZone(puzzle.grid, "Salotto", "#fff");
       paintCellZone(puzzle.grid, 0, 0, zone.id);
       paintCellZone(puzzle.grid, 0, 1, zone.id);
-      const clue = addNegated(puzzle, a.id, "sameRoomAs", { targetId: b.id });
+      const clue = addNegated(puzzle, a.id, "sharesWith", { axis: "room", targetId: b.id, where: "anywhere" });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(
         predicate(
@@ -670,7 +670,7 @@ export const tests = [
     },
   },
   {
-    name: "predicate sameRoomAs: vero se stessa stanza, falso altrimenti (anche se nessuno dei due è in una stanza)",
+    name: "predicate sharesWith (stanza): vero se stessa stanza, falso altrimenti (anche se nessuno dei due è in una stanza)",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
@@ -678,7 +678,7 @@ export const tests = [
       const zone = addZone(puzzle.grid, "Salotto", "#fff");
       paintCellZone(puzzle.grid, 0, 0, zone.id);
       paintCellZone(puzzle.grid, 0, 1, zone.id);
-      const clue = addClue(puzzle, a.id, "sameRoomAs", { targetId: b.id });
+      const clue = addClue(puzzle, a.id, "sharesWith", { axis: "room", targetId: b.id, where: "anywhere" });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(
         predicate(
@@ -702,7 +702,7 @@ export const tests = [
         false,
         "stanze diverse"
       );
-      // A differenza di sameRoomAs negato (che qui sarebbe vero), sameRoomAs
+      // A differenza di «nella stessa stanza» negato (che qui sarebbe vero), «nella stessa stanza»
       // resta falso: "nessuna stanza" non conta mai come "la stessa stanza".
       assertEqual(
         predicate(
@@ -719,7 +719,7 @@ export const tests = [
     },
   },
   {
-    name: "solvePuzzle: 'between' e 'rowOrColWith' su un oggetto producono una soluzione valida",
+    name: "solvePuzzle: 'between' e 'sharesWith' su un oggetto producono una soluzione valida",
     fn: () => {
       const puzzle = basePuzzle(3, 4);
       const a = addCharacter(puzzle, "A", "person1");
@@ -729,7 +729,7 @@ export const tests = [
       const chair = placeObject(puzzle.grid, "chair", 0, 3);
       const shelf = placeObject(puzzle.grid, "shelf", 2, 2);
       addClue(puzzle, a.id, "between", { targetAId: table.id, targetBId: chair.id });
-      addClue(puzzle, b.id, "rowOrColWith", { axis: "col", targetId: shelf.id });
+      addClue(puzzle, b.id, "sharesWith", { axis: "col", targetId: shelf.id, where: "anywhere" });
       // A is pinned to row 0 by the clues above (its only valid column once
       // B's is forced to the shelf's), so a room covering rows 1-2 entirely
       // always excludes A and always includes both B and the victim C —
@@ -3070,13 +3070,14 @@ export const tests = [
     },
   },
   {
-    name: "predicate inRowOrColWithAny: vero se condivide l'asse con almeno uno dei bersagli elencati",
+    name: "orClue di due «condivide la colonna»: vero se condivide l'asse con almeno uno dei due bersagli",
     fn: () => {
       const puzzle = basePuzzle(5, 5);
       const a = addCharacter(puzzle, "A", "person1");
       const b = addCharacter(puzzle, "B", "person2");
       const c = addCharacter(puzzle, "C", "person1");
-      const clue = addClue(puzzle, a.id, "inRowOrColWithAny", { axis: "col", targetIds: [b.id, c.id] });
+      const side = (targetId) => ({ type: "sharesWith", params: { axis: "col", targetId, where: "anywhere" } });
+      const clue = addClue(puzzle, a.id, "orClue", { a: side(b.id), b: side(c.id) });
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 1 }]])), undefined, "né B né C ancora piazzati");
       assertEqual(
@@ -3100,10 +3101,6 @@ export const tests = [
         false,
         "colonna diversa da entrambi, entrambi piazzati"
       );
-
-      const emptyClue = addClue(puzzle, a.id, "inRowOrColWithAny", { axis: "col", targetIds: [] });
-      const emptyPredicate = buildPredicate(emptyClue, puzzle);
-      assertEqual(emptyPredicate(mapOf([[a.id, { row: 0, col: 0 }]])), false, "nessun bersaglio selezionato");
     },
   },
   {

@@ -19,7 +19,7 @@ export const tests = [
   {
     name: "analisi: segnala l'avanzamento (crescente, tra 0 e 1) senza cambiare il risultato, e senza limiti non si ferma mai da sola",
     fn: () => {
-      const puzzle = benchCase(10, 5);
+      const puzzle = benchCase(12, 2);
       const seen = [];
       const heard = analyzePuzzle(puzzle, { onProgress: (f) => seen.push(f), progressIntervalMs: 0 });
       const plain = analyzePuzzle(puzzle, {});

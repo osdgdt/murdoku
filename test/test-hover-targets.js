@@ -44,13 +44,16 @@ export const tests = [
     },
   },
   {
-    name: "resolveClueHoverCells: characterOrObjectMulti (inRowOrColWithAny) unisce i bersagli",
+    name: "resolveClueHoverCells: un «oppure» fra due «condivide la riga» unisce i bersagli",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
       const b = addCharacter(puzzle, "B", "person2");
       const c = addCharacter(puzzle, "C", "person1");
-      const clue = addClue(puzzle, a.id, "inRowOrColWithAny", { axis: "row", targetIds: [b.id, c.id] });
+      const clue = addClue(puzzle, a.id, "orClue", {
+        a: { type: "sharesWith", params: { axis: "row", targetId: b.id, where: "anywhere" } },
+        b: { type: "sharesWith", params: { axis: "row", targetId: c.id, where: "anywhere" } },
+      });
       const cells = resolveClueHoverCells(
         clue,
         puzzle,

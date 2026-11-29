@@ -329,9 +329,9 @@
         },
         {
           "id": "c4",
-          "type": "rowOrColWith",
+          "type": "sharesWith",
           "characterId": "char_mwo3vm5bcqj1like",
-          "params": { "axis": "row", "targetId": "obj_mwo3vm5bwe7yl6jz" },
+          "params": { "axis": "row", "targetId": "obj_mwo3vm5bwe7yl6jz", "where": "anywhere" },
           "negate": false
         },
         {
@@ -343,9 +343,9 @@
         },
         {
           "id": "c6",
-          "type": "rowOrColWith",
+          "type": "sharesWith",
           "characterId": "char_mwo3vm5bcmr20q80",
-          "params": { "axis": "col", "targetId": "zone_mwo3vm59luxfyqb4" },
+          "params": { "axis": "col", "targetId": "zone_mwo3vm59luxfyqb4", "where": "anywhere" },
           "negate": false
         },
         {
@@ -493,9 +493,9 @@
       "clues": [
         {
           "id": "c0",
-          "type": "rowOrColWith",
+          "type": "sharesWith",
           "characterId": "char_mwo3vm5b6eekfbid",
-          "params": { "axis": "col", "targetId": "objtype:well" },
+          "params": { "axis": "col", "targetId": "objtype:well", "where": "anywhere" },
           "negate": false
         },
         {
@@ -714,9 +714,9 @@
         },
         {
           "id": "c6",
-          "type": "rowOrColWith",
+          "type": "sharesWith",
           "characterId": "char_mwo3vm5ecjbgmpe6",
-          "params": { "axis": "col", "targetId": "obj_mwo3vm5ef88siwk0" },
+          "params": { "axis": "col", "targetId": "obj_mwo3vm5ef88siwk0", "where": "anywhere" },
           "negate": true
         }
       ],
@@ -886,9 +886,9 @@
         },
         {
           "id": "c4",
-          "type": "rowOrColWith",
+          "type": "sharesWith",
           "characterId": "char_mwo3vm5e9z8uc3e5",
-          "params": { "axis": "col", "targetId": "zone_mwo3vm5exzi2i5qq" },
+          "params": { "axis": "col", "targetId": "zone_mwo3vm5exzi2i5qq", "where": "anywhere" },
           "negate": false
         },
         {

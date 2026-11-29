@@ -122,4 +122,36 @@ export const tests = [
       }
     },
   },
+  {
+    name: "migratePuzzle 5→6: rowOrColWith, sameRoomAs e inRowOrColWithAny diventano sharesWith (anche annidati)",
+    fn: () => {
+      const doc = {
+        schemaVersion: 5,
+        characters: [],
+        clues: [
+          { id: "1", type: "rowOrColWith", characterId: "a", params: { axis: "col", targetId: "b" } },
+          { id: "2", type: "sameRoomAs", characterId: "a", negate: true, params: { targetId: "b" } },
+          { id: "3", type: "inRowOrColWithAny", characterId: "a", params: { axis: "row", targetIds: ["b", "c", "objtype:chair"] } },
+          {
+            id: "4",
+            type: "orClue",
+            characterId: "a",
+            params: { a: { type: "sameRoomAs", params: { targetId: "b" } }, b: { type: "adjacent", params: { targetId: "c" } } },
+          },
+        ],
+      };
+      migratePuzzle(doc);
+      const by = Object.fromEntries(doc.clues.map((c) => [c.id, c]));
+      assertEqual(JSON.stringify(by["1"].params), JSON.stringify({ axis: "col", targetId: "b", where: "anywhere" }));
+      assertEqual(by["1"].type, "sharesWith");
+      assertEqual(by["2"].params.axis, "room");
+      assert(by["2"].negate === true, "la negazione resta");
+      assertEqual(by["3"].type, "orClue");
+      assertEqual(by["3"].params.a.params.targetId, "b");
+      assertEqual(by["3"].params.b.type, "orClue");
+      assertEqual(by["3"].params.b.params.b.params.targetId, "objtype:chair");
+      assertEqual(by["4"].params.a.type, "sharesWith");
+      assertEqual(by["4"].params.a.params.axis, "room");
+    },
+  },
 ];

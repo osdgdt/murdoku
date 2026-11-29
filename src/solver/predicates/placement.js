@@ -80,21 +80,6 @@ export const builders = {
     };
   },
 
-  rowOrColWith: ({ clue, puzzle, ownerId, params }) => {
-    return (pm) => {
-      const a = posOfCharacter(pm, ownerId);
-      if (!a) return undefined;
-      const targets = resolveTargetPositions(pm, puzzle, params.targetId);
-      if (targets === null) return undefined;
-      if (targets.length === 0) return false;
-      return targets.some((t) => {
-        if (params.axis === "row") return a.row === t.row;
-        if (params.axis === "col") return a.col === t.col && sameFloor(puzzle.grid, a, t);
-        return isSameRowOrCol(a, t) && sameFloor(puzzle.grid, a, t);
-      });
-    };
-  },
-
   rowOrColAdjacentTo: ({ clue, puzzle, ownerId, params }) => {
     return (pm) => {
       const a = posOfCharacter(pm, ownerId);
@@ -105,26 +90,6 @@ export const builders = {
       return targets.some(
         (t) => sameFloor(puzzle.grid, a, t) && (params.axis === "row" ? Math.abs(a.row - t.row) === 1 : Math.abs(a.col - t.col) === 1)
       );
-    };
-  },
-
-  inRowOrColWithAny: ({ clue, puzzle, ownerId, params }) => {
-    return (pm) => {
-      const a = posOfCharacter(pm, ownerId);
-      if (!a) return undefined;
-      const ids = params.targetIds || [];
-      if (ids.length === 0) return false;
-      let anyUndetermined = false;
-      for (const id of ids) {
-        const targets = resolveTargetPositions(pm, puzzle, id);
-        if (targets === null) {
-          anyUndetermined = true;
-          continue;
-        }
-        const matches = targets.some((t) => (params.axis === "row" ? a.row === t.row : a.col === t.col && sameFloor(puzzle.grid, a, t)));
-        if (matches) return true;
-      }
-      return anyUndetermined ? undefined : false;
     };
   },
 

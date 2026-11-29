@@ -89,7 +89,7 @@ PLACEHOLDERS = {
     "direzione": r"(?P<direzione>nord|sud|est|ovest)",
     "n": r"(?P<n>\d+|due|tre|quattro|cinque|sei|una|un|uno)",
 }
-TARGET_TYPES = {"adjacent", "diagonal", "facing", "sameRoomAs", "aloneWithPerson", "directionDistance"}
+TARGET_TYPES = {"adjacent", "diagonal", "facing", "aloneWithPerson", "directionDistance"}
 
 
 def set_custom(data: dict | None) -> None:
@@ -403,7 +403,7 @@ def _parse_clause(text: str, names: list[str], rooms: list[str], out: Parsed) ->
     m = re.match(r"(?i)(?:nella|nel|in)\s+(?:stessa stanza di|stanza con)\s+(.+)", body)
     if m:
         target = _target(m.group(1), names)
-        out.clues.append(_clause("sameRoomAs", {"target": target}, negate)) if target and "name" in target else out.unknown.append(text)
+        out.clues.append(_clause("sharesWith", {"axis": "room", "target": target, "where": "anywhere"}, negate)) if target and "name" in target else out.unknown.append(text)
         return
     m = re.match(r"(?i)(?:nella|nello|nel|in|nell'|alla|allo|al|a)\s+(?:stanza\s+|sala\s+)?(.+)", body)
     if m:

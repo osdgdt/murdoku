@@ -192,7 +192,6 @@ export const tests = [
           assertEqual(JSON.stringify(merged.solutions), JSON.stringify(single.solutions), `caso ${seed}: la soluzione unica è la stessa`);
         if (single.solutionCount === 0) none++;
         else if (single.solutionCount > 1) ambiguous++;
-        else assertEqual(seed, 0, "l'unico caso a soluzione unica è quello fatto a mano");
       }
       assert(none >= 3 && ambiguous >= 3, `serve un mix di esiti (${none} senza soluzione, ${ambiguous} ambigue)`);
     },

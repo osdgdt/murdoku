@@ -128,12 +128,12 @@ export const tests = [
         assertEqual(describeClue(clue, puzzle), "Is not next to Bruno.");
         const shares = {
           id: "c",
-          type: "rowOrColWith",
+          type: "sharesWith",
           characterId: ids.owner,
-          params: { axis: "row", targetId: ids.other },
+          params: { axis: "row", targetId: ids.other, where: "anywhere" },
           negate: true,
         };
-        assertEqual(describeClue(shares, puzzle), "Does not share the row with Bruno.");
+        assertEqual(describeClue(shares, puzzle), "Is never in the same row as Bruno.");
       } finally {
         await setLanguageForSession("it");
       }

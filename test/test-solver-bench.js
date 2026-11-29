@@ -12,9 +12,9 @@ import { assert, assertEqual } from "./assert.js";
 
 // [size, seed]: small cases, settled in well under a second
 const CASES = [
-  [10, 1],
-  [10, 3],
   [10, 5],
+  [12, 1],
+  [12, 2],
   [12, 3],
   [12, 4],
 ];

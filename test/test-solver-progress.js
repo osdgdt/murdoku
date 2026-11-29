@@ -111,7 +111,7 @@ export const tests = [
   {
     name: "progresso: da un caso vero (10x10) le segnalazioni sono crescenti, e checkUniqueness e deriveSolution le passano",
     fn: () => {
-      const puzzle = benchCase(10, 5);
+      const puzzle = benchCase(12, 2);
       const viaCheck = [];
       const report = checkUniqueness(puzzle, { maxSolutions: 2, forwardCheck: true, onProgress: (f) => viaCheck.push(f), ...everyTime });
       assertEqual(report.solutionCount >= 1, true);

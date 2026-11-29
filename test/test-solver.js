@@ -1808,12 +1808,13 @@ export const tests = [
     },
   },
   {
-    name: "predicate andClue: vero solo se lo sono entrambi i rami, falso appena uno lo è, indeterminato altrimenti",
+    name: "predicate orClue con «e inoltre»: vero solo se lo sono entrambi i rami, falso appena uno lo è, indeterminato altrimenti",
     fn: () => {
       const puzzle = basePuzzle(4, 4);
       const a = addCharacter(puzzle, "A", "person1");
       const b = addCharacter(puzzle, "B", "person2");
-      const clue = addClue(puzzle, a.id, "andClue", {
+      const clue = addClue(puzzle, a.id, "orClue", {
+        joiner: "and",
         a: { type: "inCorner", params: {} },
         b: { type: "adjacent", params: { targetId: b.id } },
       });
@@ -1849,8 +1850,8 @@ export const tests = [
       const b = addCharacter(puzzle, "B", "person2");
       const clue = addClue(puzzle, a.id, "orClue", {
         a: {
-          type: "andClue",
-          params: { a: { type: "inCorner", params: {} }, b: { type: "adjacent", params: { targetId: b.id } } },
+          type: "orClue",
+          params: { joiner: "and", a: { type: "inCorner", params: {} }, b: { type: "adjacent", params: { targetId: b.id } } },
         },
         b: { type: "inRowOrCol", params: { axis: "row", index: 4 } },
       });
@@ -1873,7 +1874,7 @@ export const tests = [
     },
   },
   {
-    name: "predicate orGeneral e andGeneral: due fatti generali uniti da oppure / e inoltre",
+    name: "predicate orGeneral («oppure» / «e inoltre»): due fatti generali uniti da oppure / e inoltre",
     fn: () => {
       const puzzle = basePuzzle(4, 4);
       const left = addZone(puzzle.grid, "Ovest", "#cfe");
@@ -1887,7 +1888,7 @@ export const tests = [
       };
       const orClue = addClue(puzzle, null, "orGeneral", sides);
       const orPredicate = buildPredicate(orClue, puzzle);
-      const andPredicate = buildPredicate(addClue(puzzle, null, "andGeneral", sides), puzzle);
+      const andPredicate = buildPredicate(addClue(puzzle, null, "orGeneral", { ...sides, joiner: "and" }), puzzle);
       const placed = (cells) => mapOf(cells.map(([ch, row, col]) => [ch.id, { row, col }]));
       const bothWest = placed([
         [a, 0, 0],

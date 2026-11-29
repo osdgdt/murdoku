@@ -187,4 +187,29 @@ export const tests = [
       assertEqual(by["6"].params.b.type, "peopleNear");
     },
   },
+  {
+    name: "migratePuzzle 7→8: andClue e andGeneral diventano orClue e orGeneral con joiner «and» (anche annidati)",
+    fn: () => {
+      const side = { type: "inCorner", params: {} };
+      const doc = {
+        schemaVersion: 7,
+        characters: [],
+        clues: [
+          { id: "1", type: "andClue", characterId: "a", negate: true, params: { a: side, b: side } },
+          { id: "2", type: "andGeneral", characterId: null, params: { a: side, b: side } },
+          { id: "3", type: "orClue", characterId: "a", params: { a: { type: "andClue", params: { a: side, b: side } }, b: side } },
+        ],
+      };
+      migratePuzzle(doc);
+      const by = Object.fromEntries(doc.clues.map((c) => [c.id, c]));
+      assertEqual(by["1"].type, "orClue");
+      assertEqual(by["1"].params.joiner, "and");
+      assert(by["1"].negate === true, "la negazione resta");
+      assertEqual(by["2"].type, "orGeneral");
+      assertEqual(by["2"].params.joiner, "and");
+      assertEqual(by["3"].params.joiner, undefined);
+      assertEqual(by["3"].params.a.type, "orClue");
+      assertEqual(by["3"].params.a.params.joiner, "and");
+    },
+  },
 ];

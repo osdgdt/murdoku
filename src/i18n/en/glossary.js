@@ -118,8 +118,8 @@ export default {
     "The room the character is in has at least one object of that type, even if it is not next to them. A door or a window sits in the wall between two cells and counts for the rooms on both sides.",
   "Due indizi qualsiasi uniti da un «e inoltre»: devono essere veri tutti e due. Da solo equivale a scrivere due indizi; serve quando l'insieme dev'essere una parte di un «oppure» o va negato tutto insieme.":
     "Any two clues joined by an “and also”: both must be true. On its own it is the same as writing two clues; it is useful when the pair has to be one side of an “or”, or is denied as a whole.",
-  "Due fatti generali (non su una persona sola) uniti da un «oppure»: basta che sia vero uno dei due, o tutti e due. Per esempio «nessuno è in cucina, oppure nessuno è nel bagno».":
-    "Two general facts (not about one person) joined by an “or”: it is enough that one of them is true, or both. For example “nobody is in the kitchen, or nobody is in the bathroom”.",
+  "Due fatti generali (non su una persona sola) uniti da un «oppure»: basta che sia vero uno dei due, o tutti e due. Per esempio «nessuno è in cucina, oppure nessuno è nel bagno». Con «e inoltre» devono essere veri tutti e due; negato, basta che uno dei due sia falso.":
+    "Two general facts (not about one person) joined by an “or”: it is enough that one of them is true, or both. For example “nobody is in the kitchen, or nobody is in the bathroom”. With “and also” both must be true; denied, it is enough that one of them is false.",
   "Due fatti generali (non su una persona sola) uniti da un «e inoltre»: devono essere veri tutti e due. Negato, basta che uno dei due sia falso.":
     "Two general facts (not about one person) joined by an “and also”: both must be true. Denied, it is enough that one of them is false.",
   "In tutta la mappa ci sono esattamente tante persone con una certa caratteristica (sedute su una sedia, uomini, donne, accanto a un oggetto…). Né una di più né una di meno.":
@@ -167,8 +167,8 @@ export default {
     "Nobody, on the whole map or in one specific room, has that trait (seated, next to an object…). It can be limited to men or to women.",
 
   // logic
-  "Due indizi qualsiasi uniti da un «oppure»: basta che sia vero uno dei due (o entrambi). Si sceglie il tipo e i parametri di ciascuno, come per un indizio normale.":
-    "Any two clues joined by an “or”: it is enough for one of them (or both) to hold. You pick the type and parameters of each, as for a normal clue.",
+  "Due indizi qualsiasi uniti da un «oppure»: basta che sia vero uno dei due (o entrambi). Si sceglie il tipo e i parametri di ciascuno, come per un indizio normale. Con «e inoltre» devono essere veri tutti e due: da solo equivale a scrivere due indizi, serve quando l'insieme dev'essere una parte di un «oppure» o va negato tutto insieme.":
+    "Any two clues joined by an “or”: it is enough for one of them (or both) to hold. You pick the type and parameters of each, as for a normal clue. With “and also” both must be true: on its own it is the same as writing two clues, it is useful when the pair has to be one side of an “or”, or is denied as a whole.",
 
   "Il tempo verbale": "The verb tense",
   "Tutti gli indizi di un caso sono scritti nello stesso tempo: al presente, al passato o al futuro. Lo sceglie chi crea il caso con un solo menu nell'editor, e cambia le parole ma non il significato. «Vicino» non si usa mai: si dice sempre «accanto».":

@@ -16,10 +16,9 @@ function andBuilder({ puzzle, ownerId, params }) {
 }
 
 export const builders = {
-  andClue: andBuilder,
-  andGeneral: andBuilder,
   orGeneral: (args) => builders.orClue(args),
   orClue: ({ clue, puzzle, ownerId, params }) => {
+    if (params.joiner === "and") return andBuilder({ puzzle, ownerId, params });
     // Sound three-way OR over two whole sub-clues (see clueTypes.js): true
     // as soon as either side is already known-true, undefined only while
     // BOTH sides are still undecided, false only once both are settled and

@@ -61,7 +61,7 @@ function buildContext(puzzle, { maxWork, deadline, shouldStop }) {
     else if (GLOBAL_COUNT_TYPES.has(clue.type)) group = "globalCount";
     else if (dep.all) group = "finished";
     else group = "dep";
-    return { clue, predicate, dep, group, isOr: clue.type === "orClue" };
+    return { clue, predicate, dep, group, isOr: clue.type === "orClue" && clue.params?.joiner !== "and" };
   });
   const cells = [];
   const { rows, cols } = puzzle.grid.size;

@@ -9,13 +9,25 @@ const partText = (spec, puzzle, first) => {
   const nested = CLUE_TYPES_COMBINATORS.has(spec.type) ? `(${text})` : text;
   return first ? upperFirst(nested) : nested;
 };
-const CLUE_TYPES_COMBINATORS = new Set(["orClue", "andClue", "orGeneral", "andGeneral"]);
+const CLUE_TYPES_COMBINATORS = new Set(["orClue", "orGeneral"]);
+// How the two parts are joined: "or" (the default, also when absent) or "and".
+const isAnd = (params) => params?.joiner === "and";
+const JOINER_PARAM = {
+  name: "joiner",
+  kind: "enum",
+  values: ["or", "and"],
+  labels: { or: t("oppure"), and: t("e inoltre") },
+  label: t("Le due parti sono unite da"),
+  default: "or",
+};
 const orSentence = (params, puzzle) => {
+  if (isAnd(params)) return andSentence(params, puzzle);
   const descA = partText(params.a, puzzle, true);
   const descB = partText(params.b, puzzle, false);
   return t("{descA}, oppure {descB}.", { descA, descB });
 };
 const notOrSentence = (params, puzzle) => {
+  if (isAnd(params)) return notAndSentence(params, puzzle);
   const descA = partText(params.a, puzzle, false);
   const descB = partText(params.b, puzzle, false);
   return t("Non è vero che {descA}, oppure {descB}.", { descA, descB });
@@ -32,30 +44,14 @@ const notAndSentence = (params, puzzle) => {
 };
 
 export const LOGIC_CLUES = {
-  // "A and B" about one character: the same as two separate clues, but it can be one side of an "or" or be denied as a whole.
-  andClue: {
-    combinator: true,
-    label: t("E l'uno e l'altro (indizio composto)"),
-    params: [],
-    describe: andSentence,
-    negatedDescribe: notAndSentence,
-  },
   // The same two combinators over general clues (the sides are general clues, about nobody in particular).
   orGeneral: {
     scope: "generic",
     combinator: true,
-    label: t("O uno o l'altro (fatto generale composto)"),
-    params: [],
+    label: t("Due fatti generali uniti da «oppure» o «e inoltre»"),
+    params: [JOINER_PARAM],
     describe: orSentence,
     negatedDescribe: notOrSentence,
-  },
-  andGeneral: {
-    scope: "generic",
-    combinator: true,
-    label: t("E l'uno e l'altro (fatto generale composto)"),
-    params: [],
-    describe: andSentence,
-    negatedDescribe: notAndSentence,
   },
   orClue: {
     // A general "A or B" combinator over two whole sub-clues (each its own
@@ -66,8 +62,8 @@ export const LOGIC_CLUES = {
     // ({type, params}); clueBuilder.js renders each as a nested mini clue
     // row instead of the normal flat param list (see `combinator: true`).
     combinator: true,
-    label: t("O uno o l'altro (indizio composto)"),
-    params: [],
+    label: t("Due indizi uniti da «oppure» o «e inoltre» (indizio composto)"),
+    params: [JOINER_PARAM],
     describe: orSentence,
     // "Not (A or B)" is "neither A nor B": a plain "Non ..." in front of the sentence would only
     // deny A, so it is said as a whole.

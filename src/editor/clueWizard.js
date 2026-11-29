@@ -532,6 +532,14 @@ function renderSlots(spec, path, puzzle) {
   const wrap = el("div", { class: "clue-slots" });
   const def = CLUE_TYPES[spec.type];
   if (def?.combinator) {
+    for (const p of def.params) {
+      wrap.appendChild(
+        el("div", { class: "clue-slot" }, [
+          el("span", { class: "clue-slot-label" }, cleanParamLabel(p.label)),
+          renderParamControl(p, spec, path, puzzle),
+        ])
+      );
+    }
     for (const [key, label] of [
       ["a", t("Prima parte")],
       ["b", t("Seconda parte")],

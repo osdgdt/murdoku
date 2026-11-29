@@ -1060,19 +1060,7 @@ export const ENTRIES = [
     params: { a: { type: "adjacent", params: { targetId: "@o:0" } }, b: { type: "inRoom", params: { zoneId: "@z:C" } } },
     explain: () =>
       t(
-        "Due indizi qualsiasi uniti da un «oppure»: basta che sia vero uno dei due (o entrambi). Si sceglie il tipo e i parametri di ciascuno, come per un indizio normale."
-      ),
-    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, objects: [{ type: "plant", at: [0, 1] }] },
-  },
-  {
-    id: "andClue",
-    type: "andClue",
-    family: "logic",
-    owner: "a",
-    params: { a: { type: "adjacent", params: { targetId: "@o:0" } }, b: { type: "inRoom", params: { zoneId: "@z:A" } } },
-    explain: () =>
-      t(
-        "Due indizi qualsiasi uniti da un «e inoltre»: devono essere veri tutti e due. Da solo equivale a scrivere due indizi; serve quando l'insieme dev'essere una parte di un «oppure» o va negato tutto insieme."
+        "Due indizi qualsiasi uniti da un «oppure»: basta che sia vero uno dei due (o entrambi). Si sceglie il tipo e i parametri di ciascuno, come per un indizio normale. Con «e inoltre» devono essere veri tutti e due: da solo equivale a scrivere due indizi, serve quando l'insieme dev'essere una parte di un «oppure» o va negato tutto insieme."
       ),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, objects: [{ type: "plant", at: [0, 1] }] },
   },
@@ -1087,26 +1075,10 @@ export const ENTRIES = [
     },
     explain: () =>
       t(
-        "Due fatti generali (non su una persona sola) uniti da un «oppure»: basta che sia vero uno dei due, o tutti e due. Per esempio «nessuno è in cucina, oppure nessuno è nel bagno»."
+        "Due fatti generali (non su una persona sola) uniti da un «oppure»: basta che sia vero uno dei due, o tutti e due. Per esempio «nessuno è in cucina, oppure nessuno è nel bagno». Con «e inoltre» devono essere veri tutti e due; negato, basta che uno dei due sia falso."
       ),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 3] }, c: { at: [4, 4] } } },
     falseCast: { b: [3, 0] },
-  },
-  {
-    id: "andGeneral",
-    type: "andGeneral",
-    family: "logic",
-    owner: null,
-    params: {
-      a: { type: "peopleIn", params: { axis: "room", zoneId: "@z:B", count: 0 } },
-      b: { type: "peopleIn", params: { axis: "room", zoneId: "@z:D", count: 0 } },
-    },
-    explain: () =>
-      t(
-        "Due fatti generali (non su una persona sola) uniti da un «e inoltre»: devono essere veri tutti e due. Negato, basta che uno dei due sia falso."
-      ),
-    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 2] }, c: { at: [3, 0] } } },
-    falseCast: { b: [1, 4] },
   },
 ];
 

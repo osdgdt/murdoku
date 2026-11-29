@@ -680,7 +680,11 @@ function renderTarget(p, spec, path, puzzle, keyBase) {
   const picked = multi ? value || [] : value ? [value] : [];
   const openKey = keyBase;
   const isOpen = session.open.has(openKey) || (picked.length === 0 && !session.open.has(`${openKey}|closed`));
-  const choices = targetChoices(puzzle, { ...p, kind: multi ? "characterOrObject" : p.kind }, spec.characterId ?? session.ownerId);
+  const choices = targetChoices(
+    puzzle,
+    { ...p, kind: multi ? (p.onlyZones ? "zone" : "characterOrObject") : p.kind },
+    spec.characterId ?? session.ownerId
+  );
   const wrap = el("div", { class: "clue-target" });
 
   // what is chosen now
@@ -736,7 +740,7 @@ function renderTarget(p, spec, path, puzzle, keyBase) {
         ]);
 
   // tap it on the board (rooms and objects; people are listed)
-  const kinds = p.kind === "zone" ? ["zone"] : p.kind === "character" ? [] : p.noZone ? ["object"] : ["object", "zone"];
+  const kinds = p.kind === "zone" || p.onlyZones ? ["zone"] : p.kind === "character" ? [] : p.noZone ? ["object"] : ["object", "zone"];
   if (kinds.length > 0 && eligibleCells(puzzle, kinds).length > 0) {
     wrap.appendChild(
       el(

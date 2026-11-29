@@ -281,6 +281,33 @@ def test_indizi_compositi_col_menu_specifici_e_generali():
     assert by_type["andGeneral"]["params"]["a"]["params"] == {"zoneId": "zone_0"}
 
 
+def test_tre_nuovi_indizi_e_il_genere_delle_persone():
+    d = tiny_draft()
+    d["cards"][0]["gender"] = "female"
+    d["cards"][0]["extra"] = [
+        {"type": "sharesWith", "negate": False, "params": {"axis": "col", "targetId": {"object": "chair"}, "where": "ownRoom"}},
+        {"type": "notSharesWith", "negate": False, "params": {"axis": "row", "targetId": {"object": "chair"}, "where": "anywhere"}},
+        {"type": "aloneInRooms", "negate": False, "params": {"zoneIds": [{"room": "Sala"}]}},
+    ]
+    puzzle, _, problems, _ = D.assemble(d)
+    assert problems == []
+    by_type = {c["type"]: c for c in puzzle["clues"]}
+    assert by_type["sharesWith"]["params"] == {"axis": "col", "targetId": "objtype:chair", "where": "ownRoom"}
+    assert by_type["notSharesWith"]["params"]["where"] == "anywhere"
+    assert by_type["aloneInRooms"]["params"] == {"zoneIds": ["zone_0"]}
+    assert puzzle["characters"][0]["gender"] == "female" and puzzle["characters"][1]["gender"] is None
+
+
+@needs_node
+def test_il_catalogo_ha_i_tre_nuovi_indizi():
+    types = {t["id"]: t for t in D.clue_catalog()}
+    where = {p["name"]: p for p in types["sharesWith"]["params"]}["where"]
+    assert where["showIf"] == {"axis": ["row", "col"]} and {v["value"] for v in where["values"]} == {"anywhere", "ownRoom"}
+    assert "notSharesWith" in types
+    rooms = types["aloneInRooms"]["params"][0]
+    assert rooms["kind"] == "zoneMulti" and types["aloneInRooms"]["scope"] == "character"
+
+
 def test_indizio_generale_con_bersaglio_sconosciuto_e_un_problema():
     d = tiny_draft()
     d["general"] = [{"type": "noOneNear", "negate": False, "params": {"targetId": {"name": "Zeno"}}}]

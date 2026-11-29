@@ -108,6 +108,8 @@ const PROPERTY_PARAM = { targetId: "adjacentTo", objectTypeId: "sittingOn", cust
 // exist while the property is "un uomo").
 export function paramIsRelevant(def, paramDef, params) {
   if (isPropertyType(def) && PROPERTY_PARAM[paramDef.name]) return params.property === PROPERTY_PARAM[paramDef.name];
+  // a parameter that only counts for some values of another one (`showIf: { axis: ["row", "col"] }`)
+  if (paramDef.showIf) return Object.entries(paramDef.showIf).every(([key, values]) => [].concat(values).includes(params[key]));
   return true;
 }
 

@@ -255,6 +255,36 @@ export const builders = {
     };
   },
 
+  // «Nella sua stanza ci sono esattamente N uomini accanto a uno scaffale»: the people of the owner's room (the owner too) that
+  // have the property (and the gender, if one is asked), counted exactly.
+  peopleInOwnRoom: ({ puzzle, ownerId, params }) => {
+    const wanted = Number.isFinite(params.count) ? params.count : 1;
+    const gender = params.property === "male" || params.property === "female" ? params.property : params.onlyGender;
+    const filtered = params.property && params.property !== "male" && params.property !== "female";
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const za = zoneAt(puzzle, a);
+      if (za === null) return false;
+      let yes = 0;
+      let undetermined = 0;
+      for (const c of puzzle.characters) {
+        if (gender && c.gender !== gender) continue; // fixed on the record: an unplaced person of the other gender never counts
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) {
+          undetermined++; // could still join this room
+          continue;
+        }
+        if (zoneAt(puzzle, pos) !== za) continue;
+        const has = filtered ? personHasProperty(puzzle, pm, c, params, isComplete) : true;
+        if (has === true) yes++;
+        else if (has === undefined) undetermined++;
+      }
+      if (yes > wanted || yes + undetermined < wanted) return false; // too many already, or not enough left to reach N
+      return undetermined === 0 ? yes === wanted : undefined;
+    };
+  },
+
   someoneInRoomWithProperty: ({ clue, puzzle, ownerId, params }) => {
     const witnessPossible = createWitnessCheck(puzzle, ownerId, params);
     return (pm, isComplete) => {

@@ -3,11 +3,48 @@ import {
   targetLabel,
   propertyClause,
   propertyParams,
+  optionalPropertyParams,
+  describeProperty,
   objectTypePhrase,
   describeNestedClue,
   OBJECT_TYPE_IDS,
   OBJECT_TYPE_LABELS,
 } from "./shared.js";
+
+// «Nella sua stanza ci sono esattamente due uomini che sono accanto a uno scaffale»: how many people (the owner included) of the
+// owner's room have a property, optionally only men or only women.
+function peopleInOwnRoomSentence(params, puzzle) {
+  const count = Number.isFinite(params.count) ? params.count : 1;
+  const one = count === 1;
+  const prop = params.property;
+  // a gender in `property` ("un uomo") already says who; it wins over the separate gender filter
+  const gender = prop === "male" || prop === "female" ? prop : params.onlyGender;
+  const head = one
+    ? gender === "male"
+      ? t("Nella sua stanza c'è esattamente un uomo")
+      : gender === "female"
+        ? t("Nella sua stanza c'è esattamente una donna")
+        : t("Nella sua stanza c'è esattamente una persona")
+    : gender === "male"
+      ? t("Nella sua stanza ci sono esattamente {count} uomini", { count })
+      : gender === "female"
+        ? t("Nella sua stanza ci sono esattamente {count} donne", { count })
+        : t("Nella sua stanza ci sono esattamente {count} persone", { count });
+  if (!prop || prop === "male" || prop === "female") return `${head}.`;
+  if (prop === "custom") {
+    const condition = describeNestedClue(params.customClue, puzzle);
+    return condition ? t("{head} per cui vale: {condition}.", { head, condition }) : t("{head} che ?.", { head });
+  }
+  let state;
+  if (prop === "seated" || prop === "sittingOn") {
+    // the participle agrees with the people it speaks of
+    const seated = one ? (gender === "female" ? t("seduta") : t("seduto")) : gender === "female" ? t("sedute") : t("seduti");
+    state = prop === "seated" ? seated : t("{seated} su {object}", { seated, object: objectTypePhrase(params.objectTypeId) });
+  } else {
+    state = describeProperty(params, puzzle);
+  }
+  return one ? t("{head} che è {state}.", { head, state }) : t("{head} che sono {state}.", { head, state });
+}
 
 // «È nella stessa colonna di un televisore che si trova nella sua stanza»: the line (row, column or room) shared with a target.
 const LINE_NOUN = () => ({ row: t("riga"), col: t("colonna"), room: t("stanza") });
@@ -224,6 +261,22 @@ export const ROOMS_CLUES = {
     // ovunque sia sulla mappa.
     params: [],
     describe: () => t("Si trova in un angolo della sua stanza."),
+  },
+  // «Nella sua stanza ci sono esattamente due uomini accanto a uno scaffale»: counted among everybody in the room, the owner too.
+  peopleInOwnRoom: {
+    label: t("Nella sua stanza ci sono esattamente N persone..."),
+    params: [
+      { name: "count", kind: "number", min: 1, default: 1, label: t("Quante persone") },
+      {
+        name: "onlyGender",
+        kind: "enum",
+        values: ["", "male", "female"],
+        labels: { "": t("chiunque"), male: t("solo uomini"), female: t("solo donne") },
+        label: t("Genere"),
+      },
+      ...optionalPropertyParams,
+    ],
+    describe: (params, puzzle) => peopleInOwnRoomSentence(params, puzzle),
   },
   someoneInRoomWithProperty: {
     label: t("Qualcun altro nella sua stanza è..."),

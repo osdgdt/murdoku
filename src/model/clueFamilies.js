@@ -38,7 +38,14 @@ export const CLUE_FAMILIES = [
     id: "people",
     title: () => t("Da solo o con altre persone"),
     blurb: () => t("Da solo con qualcuno, l'unico che…, qualcun altro nella stanza che…"),
-    types: ["onlyTheseInRoom", "aloneWithPerson", "aloneWithPersonProperty", "onlyOneWithProperty", "someoneInRoomWithProperty"],
+    types: [
+      "onlyTheseInRoom",
+      "aloneWithPerson",
+      "aloneWithPersonProperty",
+      "onlyOneWithProperty",
+      "someoneInRoomWithProperty",
+      "peopleInOwnRoom",
+    ],
   },
   {
     id: "scene",

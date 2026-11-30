@@ -74,9 +74,79 @@ def draft_path(number: int) -> Path:
     return drafts_dir() / f"{number:03d}.json"
 
 
+def _shares_with(axis: str, target) -> dict:
+    return {"type": "sharesWith", "params": {"relation": "same", "axis": axis, "targetId": target, "where": "anywhere"}}
+
+
+def upgrade_clue_types(draft: dict) -> int:
+    """Riscrive negli indizi col menu (`extra` delle schede e `general`) i tipi che l'app ha cambiato, con lo stesso significato
+    (come la migrazione 5→6 dei casi, src/model/migrations.js): `rowOrColWith` e `sameRoomAs` → `sharesWith`, `inRowOrColWithAny` → un
+    «oppure» di `sharesWith`, `aloneInRooms` → `inRooms` con una sola persona. Dà quanti indizi ha cambiato (anche annidati)."""
+    changed = 0
+
+    def fix(spec) -> None:
+        nonlocal changed
+        if not isinstance(spec, dict):
+            return
+        params = spec.get("params") if isinstance(spec.get("params"), dict) else None
+        if params is None:
+            return
+        for key in ("a", "b", "customClue"):
+            fix(params.get(key))
+        kind = spec.get("type")
+        if kind == "rowOrColWith":
+            spec["type"], spec["params"] = "sharesWith", _shares_with(params.get("axis"), params.get("targetId"))["params"]
+        elif kind == "sameRoomAs":
+            spec["type"], spec["params"] = "sharesWith", _shares_with("room", params.get("targetId"))["params"]
+        elif kind == "inRowOrColWithAny":
+            targets = params.get("targetIds") if isinstance(params.get("targetIds"), list) else []
+
+            def build(items: list) -> dict:  # «oppure» annidati a destra: (A o (B o C))
+                if len(items) <= 1:
+                    return _shares_with(params.get("axis"), items[0] if items else None)
+                return {"type": "orClue", "params": {"a": _shares_with(params.get("axis"), items[0]), "b": build(items[1:])}}
+
+            folded = build(targets)
+            spec["type"], spec["params"] = folded["type"], folded["params"]
+        elif kind == "aloneInRooms":
+            spec["type"], spec["params"] = "inRooms", {"zoneIds": params.get("zoneIds") or [], "count": 1}
+        else:
+            return
+        changed += 1
+
+    for card in draft.get("cards") or []:
+        for extra in card.get("extra") or []:
+            fix(extra)
+    for extra in draft.get("general") or []:
+        fix(extra)
+    return changed
+
+
 def load_draft(number: int) -> dict | None:
     path = draft_path(number)
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    if not path.exists():
+        return None
+    draft = json.loads(path.read_text(encoding="utf-8"))
+    upgrade_clue_types(draft)  # una bozza fatta con un'app più vecchia si apre con i tipi di indizio di oggi
+    return draft
+
+
+def convert_old_drafts() -> list[tuple[int, int]]:
+    """Riscrive su disco le bozze che hanno indizi col menu di un tipo vecchio (vedi `upgrade_clue_types`). Prima copia ogni file
+    toccato in `bozze_prima_della_conversione/`, senza sovrascrivere una copia già fatta. Dà (numero della bozza, indizi cambiati)."""
+    done = []
+    backup = drafts_dir().parent / "bozze_prima_della_conversione"
+    for path in sorted(drafts_dir().glob("*.json")):
+        draft = json.loads(path.read_text(encoding="utf-8"))
+        count = upgrade_clue_types(draft)
+        if not count:
+            continue
+        backup.mkdir(exist_ok=True)
+        if not (backup / path.name).exists():
+            shutil.copy2(path, backup / path.name)
+        save_draft(draft)
+        done.append((int(draft["number"]), count))
+    return done
 
 
 def save_draft(draft: dict) -> None:

@@ -1,12 +1,22 @@
 import { t } from "../../i18n/i18n.js";
-import { targetLabel } from "./shared.js";
+import { targetLabel, joinOr } from "./shared.js";
 
 // Clues about the FLOORS of a skyscraper (see model/sectors.js: the first floor of the list is the highest). They are only
 // offered when the case has floors (`floors: true`); the choices of `floorId` are the floors of the case.
-const floorParam = () => ({ name: "floorId", kind: "enum", values: [], dynamic: "floors", label: t("Piano") });
+const floorParam = ({ multi = false } = {}) => ({
+  name: "floorId",
+  kind: "enum",
+  ...(multi ? { multi: true } : {}),
+  values: [],
+  dynamic: "floors",
+  label: t("Piano"),
+});
 
 // «Terra»: the author's own word for the floor, between quotes so that it reads as a name.
-export const floorName = (puzzle, floorId) => `«${puzzle.grid?.sectors?.find((s) => s.id === floorId)?.name ?? "?"}»`;
+export const floorName = (puzzle, floorId) =>
+  Array.isArray(floorId)
+    ? joinOr(floorId.map((id) => floorName(puzzle, id)))
+    : `«${puzzle.grid?.sectors?.find((s) => s.id === floorId)?.name ?? "?"}»`;
 
 // How one floor stands to another, as it reads before the name of the other person's floor (read at the moment it is used,
 // so that it follows the language).
@@ -46,7 +56,7 @@ export const FLOOR_CLUES = {
   onFloor: {
     floors: true,
     label: t("È in un certo piano"),
-    params: [floorParam()],
+    params: [floorParam({ multi: true })],
     describe: (params, puzzle) => t("È al piano {floor}.", { floor: floorName(puzzle, params.floorId) }),
   },
 };

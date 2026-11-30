@@ -74,6 +74,12 @@
   font-size: 0.6rem;
 }
 .print-cell svg { width: 20px; height: 20px; color: #333; }
+/* Furniture on a rug: the rug under, the piece in the middle of it. */
+.print-cell .on-rug { position: relative; width: 20px; height: 20px; }
+.print-cell .on-rug > span { position: absolute; display: block; }
+.print-cell .on-rug .obj-under { inset: 0; }
+.print-cell .on-rug .obj-over { inset: 18%; }
+.print-cell .on-rug svg { width: 100%; height: 100%; }
 /* Doors/windows: a piece of the wall, centred on the line between two cells
    (drawn once, by the cell it is stored under — see printView.js). */
 .print-cell .print-edge { position: absolute; width: 26px; height: 7px; z-index: 1; }

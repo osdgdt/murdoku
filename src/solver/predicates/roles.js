@@ -1,3 +1,4 @@
+import { idsOf } from "../../model/targetSets.js";
 import { roleAllowsCell } from "../../model/roles.js";
 import { hasSectors, sectorIndexAt, localRow } from "../../model/sectors.js";
 import { isDirection } from "../../util/geometry.js";
@@ -51,10 +52,11 @@ export function roleRulePredicate(puzzle) {
 // settled by the role alone.
 function hasRole({ ownerId, puzzle, params }) {
   return () => {
-    if (!params.roleId) return undefined;
+    const roles = idsOf(params.roleId); // one role, or several: any of them
+    if (roles.length === 0) return undefined;
     const role = roleOfCharacter(puzzle, ownerId);
     if (role === undefined) return undefined;
-    return params.roleId === "*" ? role !== null : role === params.roleId;
+    return roles.includes("*") ? role !== null : roles.includes(role);
   };
 }
 
@@ -62,7 +64,8 @@ function hasRole({ ownerId, puzzle, params }) {
 // settles it (false); true only when everybody's role is known and the board is complete.
 function roleAllInRoom({ puzzle, params }) {
   return (pm, isComplete) => {
-    if (!params.roleId || !params.zoneId) return undefined;
+    const zones = idsOf(params.zoneId); // one room, or several: in any of them
+    if (!params.roleId || zones.length === 0) return undefined;
     let undecided = false;
     for (const c of puzzle.characters) {
       const role = roleOfCharacter(puzzle, c.id);
@@ -76,7 +79,7 @@ function roleAllInRoom({ puzzle, params }) {
         undecided = true;
         continue;
       }
-      if (zoneAt(puzzle, pos) !== params.zoneId) return false;
+      if (!zones.includes(zoneAt(puzzle, pos))) return false;
     }
     return undecided && !isComplete ? undefined : true;
   };
@@ -124,7 +127,7 @@ function roleDirection({ ownerId, puzzle, params }) {
 // ("all", e ce n'è almeno una). Una persona già sull'oggetto basta a dire vero per "some"; una fuori dice falso per "all".
 function roleOnObjectType({ puzzle, params }) {
   return (pm) => {
-    if (!params.roleId || !params.objectTypeId) return undefined;
+    if (!params.roleId || idsOf(params.objectTypeId).length === 0) return undefined;
     const all = params.quantifier === "all";
     let found = 0;
     let undecided = false;

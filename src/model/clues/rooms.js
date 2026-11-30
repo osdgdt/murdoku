@@ -27,7 +27,7 @@ const lineParams = [
     labels: { row: t("Riga"), col: t("Colonna"), room: t("Stanza") },
     label: t("In comune"),
   },
-  { name: "targetId", kind: "characterOrObject", label: t("Bersaglio") },
+  { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") },
   {
     name: "where",
     kind: "enum",
@@ -118,7 +118,9 @@ export const ROOMS_CLUES = {
   // «Nella sua stanza c'è un tavolo»: the room the person stands in has at least one object of that type.
   objectInRoom: {
     label: t("Nella sua stanza c'è un oggetto"),
-    params: [{ name: "objectTypeId", kind: "enum", values: OBJECT_TYPE_IDS, labels: OBJECT_TYPE_LABELS, label: t("Tipo di oggetto") }],
+    params: [
+      { name: "objectTypeId", kind: "enum", multi: true, values: OBJECT_TYPE_IDS, labels: OBJECT_TYPE_LABELS, label: t("Tipo di oggetto") },
+    ],
     describe: (params) => t("Nella sua stanza c'è {object}.", { object: objectTypePhrase(params.objectTypeId) }),
     negatedDescribe: (params) => t("Nella sua stanza non c'è {object}.", { object: objectTypePhrase(params.objectTypeId) }),
   },
@@ -127,12 +129,12 @@ export const ROOMS_CLUES = {
     // Target can be a specific room, but also a character/object (or object
     // type) — "adiacente a" then means adjacent to whichever room THEY end
     // up in, resolved dynamically like every other characterOrObject target.
-    params: [{ name: "zoneId", kind: "characterOrObject", label: t("Bersaglio") }],
+    params: [{ name: "zoneId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],
     describe: (params, puzzle) => t("Si trova in una stanza adiacente a {v}.", { v: targetLabel(puzzle, params.zoneId) }),
   },
   onlyPersonNear: {
     label: t("È l'unica persona accanto a"),
-    params: [{ name: "targetId", kind: "characterOrObject", label: t("Bersaglio") }],
+    params: [{ name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],
     describe: (params, puzzle) => t("È l'unica persona accanto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
   // Not a real clue type — never offered in any "+ Indizio" dropdown
@@ -157,7 +159,7 @@ export const ROOMS_CLUES = {
   },
   aloneWithPerson: {
     label: t("È nella stanza solo con (un personaggio)"),
-    params: [{ name: "targetId", kind: "character", label: t("Personaggio") }],
+    params: [{ name: "targetId", kind: "character", set: true, label: t("Personaggio") }],
     describe: (params, puzzle) => t("È nella stanza solo con {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
   aloneWithPersonProperty: {
@@ -177,6 +179,8 @@ export const ROOMS_CLUES = {
           return t("È l'unica donna.");
         case "seated":
           return t("È l'unica persona seduta.");
+        case "standing":
+          return t("È l'unica persona in piedi.");
         case "sittingOn":
           return t("È l'unica persona seduta su {object}.", { object: objectTypePhrase(params.objectTypeId) });
         case "adjacentTo":
@@ -192,7 +196,7 @@ export const ROOMS_CLUES = {
   },
   aloneInRoom: {
     label: t("È l'unica persona nella stanza"),
-    params: [{ name: "zoneId", kind: "zone", optional: true, label: t("Stanza specifica (vuoto = quella in cui si trova)") }],
+    params: [{ name: "zoneId", kind: "zone", optional: true, set: true, label: t("Stanza specifica (vuoto = quella in cui si trova)") }],
     describe: (params, puzzle) =>
       params.zoneId
         ? t("È l'unica persona nella stanza {v}.", { v: targetLabel(puzzle, params.zoneId) })

@@ -17,6 +17,7 @@ import { el, clear } from "../util/dom.js";
 import { CLUE_TYPES, describeClue } from "../model/clueTypes.js";
 import { MAX_CLUE_TEXT } from "../model/clueText.js"; // first: clues/shared.js and clueTypes.js import each other
 import { targetLabel } from "../model/clues/shared.js";
+import { idsOf, fromChoice } from "../model/targetSets.js";
 import { addClue, replaceClue } from "../model/puzzle.js";
 import { ENTRIES } from "../glossary/examples.js";
 import { familiesFor, familyIdOf } from "../model/clueFamilies.js";
@@ -633,6 +634,30 @@ function renderNested(spec, path, puzzle) {
   return wrap;
 }
 
+// Parameters that may name SEVERAL things («uno qualunque»): `set` (a target, a room) or `multi` (a choice of an enum).
+// Which of them are in that mode now: those holding two or more, and those the author switched on.
+const setModes = () => (session.setMode ??= new Set());
+const inSetMode = (value, keyBase) => Array.isArray(value) || setModes().has(keyBase);
+
+// The «Più di uno (basta uno qualunque)» switch. Turning it off keeps the first choice only.
+function setModeChip(p, path, value, keyBase) {
+  const on = inSetMode(value, keyBase);
+  return chip(
+    t("Più di uno (basta uno qualunque)"),
+    on,
+    () => {
+      if (on) {
+        setModes().delete(keyBase);
+        setParam(path, p.name, fromChoice(idsOf(value).slice(0, 1)));
+      } else {
+        setModes().add(keyBase);
+        render();
+      }
+    },
+    { key: `${keyBase}|set`, extra: "clue-set-switch" }
+  );
+}
+
 function renderParamControl(p, spec, path, puzzle) {
   const value = spec.params?.[p.name];
   const keyBase = `${path.join(".")}|${p.name}`;
@@ -653,18 +678,36 @@ function renderParamControl(p, spec, path, puzzle) {
             : p.name === "objectTypeId"
               ? objectTypeChoices(puzzle, p)
               : enumValuesFor(p, puzzle.grid);
-    // a long list (all the object types) is a menu, a short one chips
+    if (p.multi && inSetMode(value, keyBase)) {
+      // several choices: each chip is a switch; the value is the list (or the one id left)
+      const list = idsOf(value);
+      const toggle = (v) => setParam(path, p.name, fromChoice(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]));
+      return el("div", { class: "clue-set" }, [
+        el(
+          "div",
+          { class: "clue-chips" },
+          values.map((v) => chip(labels[v] ?? v, list.includes(v), () => toggle(v), { key: `${keyBase}|${v}` }))
+        ),
+        setModeChip(p, path, value, keyBase),
+      ]);
+    }
+    // a long list (all the object types) is a menu, a short one chips; one that may name several gets the «Più di uno» switch
+    const withSwitch = (node) => (p.multi ? el("div", { class: "clue-set" }, [node, setModeChip(p, path, value, keyBase)]) : node);
     if (values.length > 8) {
-      return el(
-        "select",
-        { "aria-label": cleanParamLabel(p.label), "data-key": keyBase, onChange: (e) => setParam(path, p.name, e.target.value) },
-        values.map((v) => el("option", { value: v, selected: value === v || undefined }, labels[v] ?? v))
+      return withSwitch(
+        el(
+          "select",
+          { "aria-label": cleanParamLabel(p.label), "data-key": keyBase, onChange: (e) => setParam(path, p.name, e.target.value) },
+          values.map((v) => el("option", { value: v, selected: value === v || undefined }, labels[v] ?? v))
+        )
       );
     }
-    return el(
-      "div",
-      { class: "clue-chips" },
-      values.map((v) => chip(labels[v] ?? v, value === v, () => setParam(path, p.name, v), { key: `${keyBase}|${v}` }))
+    return withSwitch(
+      el(
+        "div",
+        { class: "clue-chips" },
+        values.map((v) => chip(labels[v] ?? v, value === v, () => setParam(path, p.name, v), { key: `${keyBase}|${v}` }))
+      )
     );
   }
   if (p.kind === "number") return renderNumber(p, value, (n) => setParam(path, p.name, n), keyBase);
@@ -714,14 +757,16 @@ function targetName(puzzle, id) {
 
 // A parameter that names something: a person, a room, an object, "any chair" — or several of them.
 function renderTarget(p, spec, path, puzzle, keyBase) {
-  const multi = p.kind === "characterOrObjectMulti";
+  const multiKind = p.kind === "characterOrObjectMulti";
   const value = spec.params?.[p.name];
-  const picked = multi ? value || [] : value ? [value] : [];
+  const setKind = !multiKind && !!p.set; // may name one thing or several («uno qualunque»)
+  const multi = multiKind || (setKind && inSetMode(value, keyBase));
+  const picked = multiKind ? value || [] : idsOf(value);
   const openKey = keyBase;
   const isOpen = session.open.has(openKey) || (picked.length === 0 && !session.open.has(`${openKey}|closed`));
   const choices = targetChoices(
     puzzle,
-    { ...p, kind: multi ? (p.onlyZones ? "zone" : p.onlyCharacters ? "character" : "characterOrObject") : p.kind },
+    { ...p, kind: multiKind ? (p.onlyZones ? "zone" : p.onlyCharacters ? "character" : "characterOrObject") : p.kind },
     spec.characterId ?? session.ownerId
   );
   const wrap = el("div", { class: "clue-target" });
@@ -749,12 +794,16 @@ function renderTarget(p, spec, path, puzzle, keyBase) {
       picked.length === 0 ? t("Scegli…") : picked.map((id) => targetName(puzzle, id)).join(", ")
     )
   );
+  if (setKind) wrap.appendChild(setModeChip(p, path, value, keyBase));
   if (!isOpen) return wrap;
 
   const select = (id) => {
     if (multi) {
+      // several choices: the list stays open until the author closes it
+      session.open.add(openKey);
+      session.open.delete(`${openKey}|closed`);
       const next = picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id];
-      setParam(path, p.name, next);
+      setParam(path, p.name, setKind ? fromChoice(next) : next);
     } else {
       session.open.delete(openKey);
       session.open.add(`${openKey}|closed`);
@@ -795,17 +844,19 @@ function renderTarget(p, spec, path, puzzle, keyBase) {
           type: "button",
           class: "clue-pick-btn",
           "data-key": `${keyBase}|pick`,
-          onClick: () => startPicking({ path, name: p.name, kinds, multi }),
+          onClick: () => startPicking({ path, name: p.name, kinds, multi, setKind }),
         },
         t("👆 Tocca sulla plancia")
       )
     );
   }
   wrap.append(
-    group(t("Persone"), choices.people),
-    group(t("Stanze"), choices.rooms, "room"),
-    group(t("Qualsiasi oggetto di un tipo"), choices.anyOfType),
-    group(t("Oggetti sulla mappa"), choices.objects)
+    ...[
+      group(t("Persone"), choices.people),
+      group(t("Stanze"), choices.rooms, "room"),
+      group(t("Qualsiasi oggetto di un tipo"), choices.anyOfType),
+      group(t("Oggetti sulla mappa"), choices.objects),
+    ].filter(Boolean) // an empty group is null: append() would write the word "null"
   );
   if (!choices.people.length && !choices.rooms.length && !choices.objects.length && !choices.anyOfType.length) {
     wrap.appendChild(el("p", { class: "muted" }, t("Non c'è ancora niente da scegliere: aggiungi personaggi, stanze od oggetti.")));
@@ -815,9 +866,9 @@ function renderTarget(p, spec, path, puzzle, keyBase) {
 
 // ---------------------------------------------------------------------------- tapping on the board
 
-function startPicking({ path, name, kinds, multi }) {
+function startPicking({ path, name, kinds, multi, setKind }) {
   const puzzle = ctx.getPuzzle();
-  session.picking = { path, name, kinds, multi, choose: null, message: "" };
+  session.picking = { path, name, kinds, multi, setKind, choose: null, message: "" };
   ctx.boardEl.scrollIntoView({ block: "start", behavior: "smooth" });
   markEligible(eligibleCells(puzzle, kinds));
   pickHandler = (e) => {
@@ -843,10 +894,11 @@ function startPicking({ path, name, kinds, multi }) {
 }
 
 function applyPick(id) {
-  const { path, name, multi } = session.picking;
+  const { path, name, multi, setKind } = session.picking;
   const spec = specAt(path);
-  const before = spec.params?.[name];
-  const value = multi ? (Array.isArray(before) && before.includes(id) ? before.filter((x) => x !== id) : [...(before || []), id]) : id;
+  const before = idsOf(spec.params?.[name]);
+  const next = before.includes(id) ? before.filter((x) => x !== id) : [...before, id];
+  const value = multi ? (setKind ? fromChoice(next) : next) : id;
   stopPicking();
   session.open.add(`${path.join(".")}|${name}`);
   setParam(path, name, value);

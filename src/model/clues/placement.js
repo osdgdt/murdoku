@@ -29,6 +29,8 @@ function extremePerson(params, puzzle) {
       return t("la persona seduta su {object}", { object: objectTypePhrase(params.objectTypeId) });
     case "seated":
       return t("la persona seduta");
+    case "standing":
+      return t("la persona in piedi");
     default:
       return t("la persona");
   }
@@ -37,19 +39,28 @@ function extremePerson(params, puzzle) {
 export const PLACEMENT_CLUES = {
   adjacent: {
     label: t("È accanto a"),
-    params: [{ name: "targetId", kind: "characterOrObject", label: t("Bersaglio") }],
+    params: [{ name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],
     describe: (params, puzzle) => t("È accanto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
   diagonal: {
     label: t("È in diagonale rispetto a"),
     // `noZone`: una stanza non è un bersaglio valido (non ha una "diagonale"
     // sensata): né l'editor né il generatore la propongono.
-    params: [{ name: "targetId", kind: "characterOrObject", noZone: true, label: t("Bersaglio") }],
+    params: [{ name: "targetId", kind: "characterOrObject", noZone: true, set: true, label: t("Bersaglio") }],
     describe: (params, puzzle) => t("È in diagonale rispetto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
   onObjectType: {
     label: t("Si trova su un oggetto di un certo tipo"),
-    params: [{ name: "objectTypeId", kind: "enum", values: STANDABLE_TYPE_IDS, labels: OBJECT_TYPE_LABELS, label: t("Tipo di oggetto") }],
+    params: [
+      {
+        name: "objectTypeId",
+        kind: "enum",
+        multi: true,
+        values: STANDABLE_TYPE_IDS,
+        labels: OBJECT_TYPE_LABELS,
+        label: t("Tipo di oggetto"),
+      },
+    ],
     // on a horse a person rides: "È in sella a un cavallo" (the book's wording), not "Si trova su un cavallo"
     describe: (params) =>
       isObjectTypeMount(params.objectTypeId)
@@ -77,8 +88,8 @@ export const PLACEMENT_CLUES = {
   between: {
     label: t("Si trova tra due bersagli"),
     params: [
-      { name: "targetAId", kind: "characterOrObject", label: t("Bersaglio A") },
-      { name: "targetBId", kind: "characterOrObject", label: t("Bersaglio B") },
+      { name: "targetAId", kind: "characterOrObject", set: true, label: t("Bersaglio A") },
+      { name: "targetBId", kind: "characterOrObject", set: true, label: t("Bersaglio B") },
     ],
     describe: (params, puzzle) =>
       t("Si trova tra {v} e {v2}.", { v: targetLabel(puzzle, params.targetAId), v2: targetLabel(puzzle, params.targetBId) }),
@@ -88,7 +99,7 @@ export const PLACEMENT_CLUES = {
     params: [
       { name: "direction", kind: "enum", values: DIRECTIONS, labels: SHORT_DIRECTION_LABELS, label: t("Direzione") },
       { name: "distance", kind: "number", min: 1, optional: true, label: t("Distanza esatta (vuoto = una qualsiasi)") },
-      { name: "targetId", kind: "characterOrObject", label: t("Bersaglio") },
+      { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") },
     ],
     describe: (params, puzzle) => {
       const dirLabel = DIRECTION_LABELS[params.direction] || params.direction;
@@ -122,7 +133,7 @@ export const PLACEMENT_CLUES = {
     label: t("Si trova in una riga/colonna adiacente a"),
     params: [
       { name: "axis", kind: "enum", values: ["row", "col"], labels: { row: t("Riga"), col: t("Colonna") }, label: t("Asse") },
-      { name: "targetId", kind: "characterOrObject", label: t("Bersaglio") },
+      { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") },
     ],
     describe: (params, puzzle) =>
       t("Si trova nella {axis} subito accanto a quella di {target}.", {
@@ -162,14 +173,14 @@ export const PLACEMENT_CLUES = {
   },
   facing: {
     label: t("È di fronte a"),
-    params: [{ name: "targetId", kind: "characterOrObject", label: t("Bersaglio") }],
+    params: [{ name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],
     describe: (params, puzzle) => t("È di fronte a {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
   closerTo: {
     label: t("È più vicino a un bersaglio che a un altro"),
     params: [
-      { name: "targetAId", kind: "characterOrObject", label: t("Bersaglio più vicino") },
-      { name: "targetBId", kind: "characterOrObject", label: t("Bersaglio più lontano") },
+      { name: "targetAId", kind: "characterOrObject", set: true, label: t("Bersaglio più vicino") },
+      { name: "targetBId", kind: "characterOrObject", set: true, label: t("Bersaglio più lontano") },
     ],
     describe: (params, puzzle) =>
       t("È più vicino a {v} che a {v2}.", { v: targetLabel(puzzle, params.targetAId), v2: targetLabel(puzzle, params.targetBId) }),

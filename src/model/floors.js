@@ -1,6 +1,6 @@
 import { t } from "../i18n/i18n.js";
 import { makeId } from "../util/id.js";
-import { cellAt, isUsable, removeObject } from "./grid.js";
+import { cellAt, isUsable, removeObject, clearCellObjects } from "./grid.js";
 import { hasFloors, floorOf, localRow, sectorWidth } from "./sectors.js";
 
 // The ways between the floors of a skyscraper (see sectors.js). Every end is a real object on its own cell, so a person can stand
@@ -45,7 +45,7 @@ export function joinedByWay(grid, a, b) {
 // Clear what stands on a cell (the whole way, if it is one) and put an end there.
 function putEnd(grid, typeId, row, col, wayKey, wayId) {
   const cell = cellAt(grid, row, col);
-  if (cell.objectId) removeObject(grid, cell.objectId);
+  clearCellObjects(grid, row, col);
   const obj = { id: makeId("obj"), typeId, row, col, [wayKey]: wayId };
   grid.objects.push(obj);
   cell.objectId = obj.id;

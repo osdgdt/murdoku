@@ -1,3 +1,4 @@
+import { idsOf } from "../../model/targetSets.js";
 // Clue types about the floors of a skyscraper (model/clues/floors.js). Floor 0 is the highest.
 import { floorOf } from "../../model/sectors.js";
 import { posOfCharacter } from "./helpers.js";
@@ -37,11 +38,13 @@ export const builders = {
   },
 
   onFloor: ({ puzzle, ownerId, params }) => {
-    const index = puzzle.grid.sectors ? puzzle.grid.sectors.findIndex((s) => s.id === params.floorId) : -1;
+    // one floor, or several: on any of them
+    const indexes = idsOf(params.floorId).map((id) => (puzzle.grid.sectors ? puzzle.grid.sectors.findIndex((s) => s.id === id) : -1));
     return (pm) => {
       const a = posOfCharacter(pm, ownerId);
       if (!a) return undefined;
-      return index >= 0 && floorOf(puzzle.grid, a.row) === index;
+      const floor = floorOf(puzzle.grid, a.row);
+      return indexes.some((index) => index >= 0 && floor === index);
     };
   },
 };

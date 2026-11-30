@@ -2,7 +2,7 @@
 // the notes, the furniture) and what to announce after a move (compare the board before and after). Pure: the
 // board state and the puzzle in, sentences out, so it can be tested without a page.
 import { objectIcon, sideLabel } from "../model/icons.js";
-import { edgeObjectsAt } from "../model/grid.js";
+import { edgeObjectsAt, objectsAtCell } from "../model/grid.js";
 import { key } from "./board.js";
 import { t } from "../i18n/i18n.js";
 
@@ -29,9 +29,8 @@ export function describeCellContent(puzzle, state, row, col) {
   }
   const holder = state.reservations?.get(key(row, col));
   if (holder) parts.push(t("riservata a {name}", { name: nameOf(puzzle, holder) }));
-  if (cell.objectId) {
-    const object = puzzle.grid.objects.find((o) => o.id === cell.objectId);
-    const def = object && objectIcon(object.typeId);
+  for (const object of objectsAtCell(puzzle.grid, row, col)) {
+    const def = objectIcon(object.typeId);
     if (def) parts.push(def.label);
   }
   for (const piece of edgeObjectsAt(puzzle.grid, row, col)) {

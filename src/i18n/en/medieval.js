@@ -190,6 +190,8 @@ export default {
   "È un {role}.": "Is a {role}.",
   "Non ha nessun ruolo.": "Has no role.",
   "Non è un {role}.": "Is not a {role}.",
+  "Ha uno di questi ruoli: {roles}.": "Has one of these roles: {roles}.",
+  "Non ha nessuno di questi ruoli: {roles}.": "Has none of these roles: {roles}.",
   "È a nord/sud/est/ovest di tutte le persone con un ruolo": "Is north/south/east/west of everybody with a role",
   "È {dir} tutte le persone con il ruolo {role}.": "Is {dir} everybody with the role {role}.",
   "Tutte le persone con un ruolo sono in una stanza": "Everybody with a role is in a room",

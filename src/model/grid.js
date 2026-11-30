@@ -1,5 +1,5 @@
 import { makeId } from "../util/id.js";
-import { isObjectTypeOccupiable, isEdgeObjectType } from "./icons.js";
+import { isObjectTypeOccupiable, isObjectTypeFloor, isEdgeObjectType } from "./icons.js";
 import { fitSectors, syncFloorPadding, floorPadding, isFloorPadding, sameFloor } from "./sectors.js";
 import { pruneWays } from "./floors.js";
 
@@ -31,6 +31,8 @@ export function resizeGrid(grid, rows, cols) {
     for (let c = 0; c < cols; c++) {
       const objId = cells[r][c].objectId;
       if (objId && !objects.find((o) => o.id === objId)) cells[r][c].objectId = null;
+      const rugId = cells[r][c].rugId;
+      if (rugId && !objects.find((o) => o.id === rugId)) delete cells[r][c].rugId;
     }
   }
   const resized = { size: { rows, cols }, cells, zones: grid.zones, objects };
@@ -122,7 +124,7 @@ export function setBlocked(grid, row, col, blocked) {
   if (!blocked && isFloorPadding(grid, row, col)) return; // the empty cells of a narrow floor stay empty
   cell.blocked = blocked;
   if (blocked) {
-    if (cell.objectId) removeObject(grid, cell.objectId);
+    clearCellObjects(grid, row, col);
     cell.zoneId = null;
     delete cell.seal;
     delete cell.roleCell;
@@ -256,7 +258,9 @@ export function isWallEdge(grid, row, col, side = "N") {
   return wallBetween(grid, row, col, other.row, other.col);
 }
 
-// Whole-cell furniture: one per cell, placing over an existing one replaces it.
+// Whole-cell furniture: one per cell, placing over an existing one replaces it. The exception is a RUG (`floor` in icons.js):
+// it lies on the floor, so furniture can be put on top of it and the rug stays under (`cell.rugId`; `cell.objectId` is always
+// what is on top), and a rug put on a cell that already has furniture goes under it. Erasing the furniture shows the rug again.
 // Edge types (see above): only on a WALL — between two rooms, a room and the
 // outside, or on the border of the map — and only one per segment (placing on a
 // used segment replaces what is there). They never touch cell.objectId, so the
@@ -274,11 +278,27 @@ export function placeObject(grid, typeId, row, col, side = "N") {
     return piece;
   }
   if (!isUsable(grid, row, col)) return null;
-  const existingId = grid.cells[row][col].objectId;
-  if (existingId) removeObject(grid, existingId);
+  const cell = grid.cells[row][col];
   const obj = { id: makeId("obj"), typeId, row, col };
+  const top = cell.objectId ? grid.objects.find((o) => o.id === cell.objectId) : null;
+  if (isObjectTypeFloor(typeId) && top && !isObjectTypeFloor(top.typeId) && (top.shaftId ?? top.linkId) === undefined) {
+    // a rug slid under what is already there (the stairs and the lift have no floor to show it on)
+    if (cell.rugId) removeObject(grid, cell.rugId);
+    grid.objects.push(obj);
+    cell.rugId = obj.id;
+    return obj;
+  }
+  let under = null;
+  if (!isObjectTypeFloor(typeId)) {
+    // furniture replaces the furniture there, but not the rug under it: removing the top one shows the rug, which goes back under
+    if (top && !isObjectTypeFloor(top.typeId)) removeObject(grid, top.id);
+    under = cell.objectId && grid.objects.some((o) => o.id === cell.objectId && isObjectTypeFloor(o.typeId)) ? cell.objectId : null;
+  }
+  if (cell.objectId && !under) removeObject(grid, cell.objectId);
   grid.objects.push(obj);
-  grid.cells[row][col].objectId = obj.id;
+  cell.objectId = obj.id;
+  if (under) cell.rugId = under;
+  else delete cell.rugId;
   if (!isObjectTypeOccupiable(typeId)) delete grid.cells[row][col].seal; // nobody can stand there: no seal either
   if (!isObjectTypeOccupiable(typeId)) delete grid.cells[row][col].roleCell;
   return obj;
@@ -305,12 +325,34 @@ export function misplacedEdgeObjects(grid) {
   );
 }
 
+// What is on a cell, the top piece first and the rug under it (if any) after: [] | [top] | [rug] | [top, rug].
+export function objectsAtCell(grid, row, col) {
+  const cell = cellAt(grid, row, col);
+  if (!cell) return [];
+  return [cell.objectId, cell.rugId].map((id) => (id ? grid.objects.find((o) => o.id === id) : null)).filter(Boolean);
+}
+
+// Takes away everything that lies on a cell (the rug too).
+export function clearCellObjects(grid, row, col) {
+  const cell = cellAt(grid, row, col);
+  if (!cell) return;
+  if (cell.rugId) removeObject(grid, cell.rugId);
+  if (cell.objectId) removeObject(grid, cell.objectId);
+  delete cell.rugId;
+}
+
 export function removeObject(grid, objectId) {
   const obj = grid.objects.find((o) => o.id === objectId);
   if (!obj) return;
   grid.objects = grid.objects.filter((o) => o.id !== objectId);
   const cell = cellAt(grid, obj.row, obj.col);
-  if (cell && cell.objectId === objectId) cell.objectId = null;
+  if (cell && cell.objectId === objectId) {
+    // the rug that was under it shows again
+    cell.objectId = cell.rugId && grid.objects.some((o) => o.id === cell.rugId) ? cell.rugId : null;
+    delete cell.rugId;
+  } else if (cell && cell.rugId === objectId) {
+    delete cell.rugId;
+  }
   // the stairs and the lift are one thing with several ends: take away one, they all go
   const way = obj.shaftId ?? obj.linkId;
   if (way) for (const other of grid.objects.filter((o) => (o.shaftId ?? o.linkId) === way)) removeObject(grid, other.id);

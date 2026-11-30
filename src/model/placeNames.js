@@ -1,3 +1,4 @@
+import { idsOf } from "./targetSets.js";
 import { t } from "../i18n/i18n.js";
 
 // Places whose name is not known (Pirates: four islands marked «???», whose names — Cocco, Deserta, Pietà, Sussurri — are
@@ -74,7 +75,8 @@ export function placeNameProblems(puzzle) {
   }
   const labels = puzzle.grid ? placeNameLabels(puzzle.grid) : [];
   for (const clue of puzzle.clues || []) {
-    if (clue.type === "inPlaceNamed" && !labels.includes(clue.params?.placeName)) {
+    const named = idsOf(clue.params?.placeName); // one name, or several
+    if (clue.type === "inPlaceNamed" && (named.length === 0 || !named.every((name) => labels.includes(name)))) {
       problems.push(t("Un indizio parla di un luogo che non ha un nome da dedurre."));
       break;
     }

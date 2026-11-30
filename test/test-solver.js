@@ -1,5 +1,5 @@
 import { createPuzzle, addCharacter, addClue, setSolutionPlacement } from "../src/model/puzzle.js";
-import { addZone, paintCellZone, placeObject, resizeGrid, setBlocked } from "../src/model/grid.js";
+import { addZone, paintCellZone, placeObject, isOccupiable, resizeGrid, setBlocked } from "../src/model/grid.js";
 import { objectTypeTargetId } from "../src/model/icons.js";
 import { CLUE_TYPES, characterClueTypeIds, genericClueTypeIds, describeClue } from "../src/model/clueTypes.js";
 import { buildPredicate } from "../src/solver/predicates/index.js";
@@ -2665,6 +2665,29 @@ export const tests = [
       assertEqual(predicate(mapOf([])), undefined, "A non ancora piazzato");
       assertEqual(predicate(mapOf([[a.id, { row: 1, col: 1 }]])), true, "A è sul tappeto");
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 0 }]])), false, "A non è sul tappeto");
+    },
+  },
+  {
+    name: "predicate onObjectType / seated: chi è su una sedia che sta su un tappeto è su entrambi",
+    fn: () => {
+      const puzzle = basePuzzle(4, 4);
+      const a = addCharacter(puzzle, "A", "person1");
+      placeObject(puzzle.grid, "carpet", 0, 0);
+      placeObject(puzzle.grid, "chair", 0, 0);
+      placeObject(puzzle.grid, "carpet", 1, 1);
+      placeObject(puzzle.grid, "table", 1, 1);
+      const on = (typeId) => buildPredicate(addClue(puzzle, a.id, "onObjectType", { objectTypeId: typeId }), puzzle);
+      const at = (row, col) => mapOf([[a.id, { row, col }]]);
+      assertEqual(on("carpet")(at(0, 0)), true, "sul tappeto, anche se in cima c'è la sedia");
+      assertEqual(on("chair")(at(0, 0)), true, "sulla sedia");
+      assertEqual(on("stool")(at(0, 0)), false, "non su uno sgabello");
+      assertEqual(
+        buildPredicate(addClue(puzzle, a.id, "seated", {}), puzzle)(at(0, 0)),
+        true,
+        "seduto: la sedia c'è, il tappeto sotto non toglie nulla"
+      );
+      assertEqual(on("carpet")(at(1, 1)), true, "il tavolo sul tappeto: il tappeto c'è (ma lì non ci si può stare)");
+      assert(!isOccupiable(puzzle.grid, 1, 1), "sul tavolo non ci si sta");
     },
   },
   {

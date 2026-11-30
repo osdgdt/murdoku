@@ -235,6 +235,12 @@ input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:foc
   box-shadow: none;
 }
 .board-cell .obj-icon svg { width: 100%; height: 100%; }
+/* Furniture on a rug: the rug fills the drawing, the piece sits in the middle of it. */
+.board-cell .obj-icon.on-rug { position: relative; }
+.board-cell .obj-icon.on-rug > span { position: absolute; display: block; }
+.board-cell .obj-icon.on-rug .obj-under { inset: 0; }
+.board-cell .obj-icon.on-rug .obj-over { inset: 14%; }
+.board-cell .obj-icon.on-rug svg { width: 100%; height: 100%; }
 
 /* Characters on the board: the die-cut sticker itself, lifted off the page. */
 .board-cell .char-token {

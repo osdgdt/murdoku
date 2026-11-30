@@ -14,7 +14,8 @@ import {
   isEdgeObjectType,
   sideLabel,
 } from "../model/icons.js";
-import { edgeObjectsAt } from "../model/grid.js";
+import { edgeObjectsAt, objectsAtCell } from "../model/grid.js";
+import { idsOf } from "../model/targetSets.js";
 import { lowerLabel } from "../model/clues/shared.js";
 import { hasRoles } from "../model/roles.js";
 import { hasFloors, enumValuesFor } from "../model/sectors.js";
@@ -118,8 +119,6 @@ export function relevantParams(typeId, params) {
   return (def?.params || []).filter((p) => paramIsRelevant(def, p, params || {}));
 }
 
-const isEmptyId = (v) => v === undefined || v === null || v === "";
-
 // The parameters (their labels) a clue still lacks; nested clues are checked too.
 export function missingParams(clueLike) {
   const def = CLUE_TYPES[clueLike.type];
@@ -143,14 +142,17 @@ export function missingParams(clueLike) {
     if (p.kind === "clueRef") {
       if (!v?.type || missingParams(v).length > 0) missing.push(cleanParamLabel(p.label));
     } else if (p.kind === "characterOrObjectMulti") {
-      if (!Array.isArray(v) || v.length === 0) missing.push(cleanParamLabel(p.label));
+      // a set that may stay empty (`optional`: «fra queste stanze», empty = all of them)
+      if (!p.optional && (!Array.isArray(v) || v.length === 0)) missing.push(cleanParamLabel(p.label));
     } else if (p.kind === "character" || p.kind === "zone" || p.kind === "characterOrObject") {
-      if (!p.optional && isEmptyId(v)) missing.push(cleanParamLabel(p.label));
+      // one id, or a list of them when the clue speaks of a set
+      if (!p.optional && idsOf(v).length === 0) missing.push(cleanParamLabel(p.label));
     } else if (p.kind === "number") {
       if (!p.optional && !(Number.isFinite(v) && v >= (p.min ?? 1))) missing.push(cleanParamLabel(p.label));
     } else if (p.kind === "enum") {
       // a choice with a declared default (the usual meaning) may stay absent: older cases and imports never wrote it
       if ((v === undefined || v === null) && p.default === undefined) missing.push(cleanParamLabel(p.label));
+      else if (Array.isArray(v) && idsOf(v).length === 0) missing.push(cleanParamLabel(p.label)); // a set of choices left empty
     }
   }
   return missing;
@@ -175,7 +177,8 @@ const PAIRS = [
 ];
 export function hasDuplicateTargets(clueLike) {
   const params = clueLike.params || {};
-  return PAIRS.some(([a, b]) => !isEmptyId(params[a]) && params[a] === params[b]);
+  // with sets, two parameters that share an element are the same thing named twice
+  return PAIRS.some(([a, b]) => idsOf(params[a]).some((id) => idsOf(params[b]).includes(id)));
 }
 
 // The parameters a clue keeps when it becomes another type: those with the same name and kind
@@ -188,10 +191,10 @@ export function convertParams(oldType, oldParams, newType, puzzle) {
     const before = (oldDef?.params || []).find((q) => q.name === p.name && q.kind === p.kind);
     if (!before || oldParams?.[p.name] === undefined) continue;
     const value = oldParams[p.name];
-    if (p.kind === "enum" && !p.dynamic && !enumValuesFor(p, puzzle.grid).includes(value)) continue;
-    if (p.dynamic === "roles" && !roleChoices(puzzle, p).includes(value)) continue;
-    if (p.dynamic === "placeNames" && !placeNameChoices(puzzle).includes(value)) continue;
-    if (p.dynamic === "floors" && !floorChoices(puzzle).includes(value)) continue;
+    if (p.kind === "enum" && !p.dynamic && !idsOf(value).every((v) => enumValuesFor(p, puzzle.grid).includes(v))) continue;
+    if (p.dynamic === "roles" && !idsOf(value).every((v) => roleChoices(puzzle, p).includes(v))) continue;
+    if (p.dynamic === "placeNames" && !idsOf(value).every((v) => placeNameChoices(puzzle).includes(v))) continue;
+    if (p.dynamic === "floors" && !idsOf(value).every((v) => floorChoices(puzzle).includes(v))) continue;
     next[p.name] = JSON.parse(JSON.stringify(value));
   }
   return next;
@@ -206,8 +209,9 @@ export function targetsAtCell(puzzle, row, col, kinds = ["object", "zone"]) {
   const cell = puzzle.grid.cells[row]?.[col];
   if (!cell || cell.blocked) return out;
   if (kinds.includes("object")) {
-    const wanted = cell.objectId ? puzzle.grid.objects.find((o) => o.id === cell.objectId) : null;
-    if (wanted) out.push({ id: wanted.id, kind: "object", label: objectIcon(wanted.typeId)?.label || t("Oggetto") });
+    for (const wanted of objectsAtCell(puzzle.grid, row, col)) {
+      out.push({ id: wanted.id, kind: "object", label: objectIcon(wanted.typeId)?.label || t("Oggetto") });
+    }
     for (const piece of edgeObjectsAt(puzzle.grid, row, col)) {
       out.push({ id: piece.id, kind: "object", label: objectIcon(piece.typeId)?.label || t("Oggetto") });
     }

@@ -6,8 +6,8 @@ import { t } from "../../i18n/i18n.js";
 export const PLACE_NAME_CLUES = {
   inPlaceNamed: {
     label: t("È nel luogo chiamato…"),
-    params: [{ name: "placeName", kind: "enum", values: [], dynamic: "placeNames", label: t("Nome del luogo") }],
-    describe: (params) => t("È nel luogo chiamato «{name}».", { name: params.placeName }),
-    negatedDescribe: (params) => t("Non è nel luogo chiamato «{name}».", { name: params.placeName }),
+    params: [{ name: "placeName", kind: "enum", multi: true, values: [], dynamic: "placeNames", label: t("Nome del luogo") }],
+    describe: (params) => t("È nel luogo chiamato «{name}».", { name: [].concat(params.placeName).join(t(" o ")) }),
+    negatedDescribe: (params) => t("Non è nel luogo chiamato «{name}».", { name: [].concat(params.placeName).join(t(" o ")) }),
   },
 };

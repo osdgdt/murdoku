@@ -1484,6 +1484,15 @@
   flex-direction: column;
   gap: 0.5rem;
 }
+.clue-set {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.clue-set-switch {
+  align-self: flex-start;
+  font-size: 0.85em;
+}
 .clue-chips {
   display: flex;
   flex-wrap: wrap;

@@ -66,6 +66,7 @@ const PAGES = [
     null,
     async (page) => {
       await page.locator('#clue-panel [data-key^="new-"]').nth(1).click();
+      await page.locator("#clue-wizard .clue-family-tile").first().click();
       await page.locator("#clue-wizard .clue-type-card").first().click();
     },
     "#clue-wizard .clue-sentence",

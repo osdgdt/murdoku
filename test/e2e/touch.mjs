@@ -155,13 +155,13 @@ try {
     // the sheet's list scrolls under a finger
     const body = page.locator("#clue-wizard .clue-wizard-body");
     const top = await body.evaluate((n) => n.scrollTop);
-    await finger.drag(page.locator("#clue-wizard .clue-type-card").nth(2), 0, -220);
+    await finger.drag(page.locator("#clue-wizard .clue-family-tile").nth(2), 0, -220);
     check("touch: the clue sheet scrolls with a finger", (await body.evaluate((n) => n.scrollTop)) > top);
     // buttons and choices are big enough to hit
     const sizes = await page.evaluate(() =>
       [
         ...document.querySelectorAll(
-          "#clue-wizard .clue-type-card, #clue-wizard .clue-wizard-footer button, #clue-wizard .clue-wizard-close"
+          "#clue-wizard .clue-family-tile, #clue-wizard .clue-wizard-footer button, #clue-wizard .clue-wizard-close"
         ),
       ].map((n) => Math.round(n.getBoundingClientRect().height))
     );

@@ -429,15 +429,27 @@ function paramControls(t, fields, self, redraw) {
   }
   return controls;
 }
+// Il menu a due livelli: prima di che cosa parla l'indizio (la famiglia), poi quale indizio. `holder` ricorda la scelta
+// (`type`, `family`, `fields`); cambiare famiglia o indizio azzera i campi.
+function typePicker(catalog, holder, redraw) {
+  const families = [];
+  for (const t of catalog) if (!families.some(f => f.id === t.family)) families.push({ id: t.family, title: t.familyTitle });
+  if (holder.type && !holder.family) holder.family = (catalog.find(t => t.id === holder.type) || {}).family || "";
+  const famSel = el("select", { onchange: e => { holder.family = e.target.value; holder.type = ""; holder.fields = {}; redraw(); } },
+    el("option", { value: "" }, "— di che cosa parla —"), ...families.map(f => el("option", { value: f.id }, f.title)));
+  famSel.value = holder.family || "";
+  const typeSel = el("select", { onchange: e => { holder.type = e.target.value; holder.fields = {}; redraw(); } },
+    el("option", { value: "" }, "— quale indizio —"), ...catalog.filter(t => t.family === holder.family).map(t => el("option", { value: t.id }, t.label)));
+  typeSel.value = holder.type || ""; typeSel.disabled = !holder.family;
+  return [famSel, typeSel];
+}
 function nestedClueControl(p, fields, redraw, scope) {
   const n = fields[p.name] = fields[p.name] || { type: "", negate: false, fields: {} };
   const catalog = (meta.clueTypes || []).filter(t => (t.scope || "character") === scope);
-  const sel = el("select", { onchange: e => { n.type = e.target.value; n.fields = {}; redraw(); } },
-    el("option", { value: "" }, "— quale condizione —"), ...catalog.map(t => el("option", { value: t.id }, t.label)));
-  sel.value = n.type;
+  const pickers = typePicker(catalog, n, redraw);
   const neg = el("input", { type: "checkbox", onchange: e => { n.negate = e.target.checked; } }); neg.checked = n.negate;
   const nt = typeOf(n.type);
-  return el("div", { class: "card" }, el("div", { class: "row" }, el("span", { class: "msg" }, p.label + " "), sel, el("label", {}, neg, " no (il contrario)")),
+  return el("div", { class: "card" }, el("div", { class: "row" }, el("span", { class: "msg" }, p.label + " "), ...pickers, el("label", {}, neg, " no (il contrario)")),
     ...(nt ? [el("div", { class: "row" }, ...paramControls(nt, n.fields, null, redraw))] : []));
 }
 // I parametri scelti, pronti per la bozza (`{ params }`), oppure `{ error }` col nome di quello che manca.
@@ -469,9 +481,7 @@ function buildMenu(host, where) {
     const title = where.scope === "generic" ? "Un fatto sulla scena che non è di una persona sola («nessuno è nella Cucina», «esattamente due persone accanto a un tavolo»…)" : "Quando la frase non si capisce: scegli l'indizio da un menu, come nell'editor";
     host.replaceChildren(el("button", { title, onclick: () => { state.menu = { id: where.id, type: "", negate: false, fields: {} }; redraw(); } }, label)); return;
   }
-  const typeSel = el("select", { onchange: e => { m.type = e.target.value; m.fields = {}; redraw(); } },
-    el("option", { value: "" }, "— che cosa dice l'indizio —"), ...catalog.map(t => el("option", { value: t.id }, t.label)));
-  typeSel.value = m.type;
+  const pickers = typePicker(catalog, m, redraw);
   const t = typeOf(m.type);
   const controls = t ? paramControls(t, m.fields, where.self, redraw) : [];
   const negate = el("input", { type: "checkbox", onchange: e => { m.negate = e.target.checked; } }); negate.checked = m.negate;
@@ -481,7 +491,7 @@ function buildMenu(host, where) {
     if (built.error) { alert(built.error); return; }
     where.list().push({ type: t.id, negate: m.negate, params: built.params }); state.menu = null; renderEditor(); changed();
   } }, "Aggiungi l'indizio");
-  host.replaceChildren(el("div", { class: "card" }, el("div", { class: "row" }, typeSel, el("label", {}, negate, " no (il contrario)")),
+  host.replaceChildren(el("div", { class: "card" }, el("div", { class: "row" }, ...pickers, el("label", {}, negate, " no (il contrario)")),
     el("div", { class: "row" }, ...controls), el("div", { class: "row" }, add, el("button", { onclick: () => { state.menu = null; redraw(); } }, "Annulla"))));
 }
 // Gli indizi generali già composti, con la X per toglierli.

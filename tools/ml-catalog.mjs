@@ -6,6 +6,13 @@
 // tutto: «un'altra condizione» porta dentro un indizio intero (parametro `customClue`, kind "clueRef"), che il menu compone con lo stesso catalogo.
 globalThis.__MURDOKU_LANG__ = "it";
 const { CLUE_TYPES, characterClueTypeIds, genericClueTypeIds } = await import("../src/model/clueTypes.js");
+const { CLUE_FAMILIES, familyIdOf } = await import("../src/model/clueFamilies.js");
+
+// la famiglia di un tipo (il menu sceglie prima di che cosa parla l'indizio, poi l'indizio)
+const familyOf = (id) => {
+  const family = CLUE_FAMILIES.find((f) => f.id === familyIdOf(id));
+  return { family: family ? family.id : "other", familyTitle: family ? family.title() : "Altri indizi" };
+};
 
 const SIMPLE_KINDS = new Set(["character", "characterOrObject", "zone", "enum", "number"]);
 // gli indizi dentro un altro che il menu sa comporre: la condizione di «un'altra condizione» e le due parti di un composto (O / E)
@@ -46,7 +53,14 @@ for (const [scope, ids] of [
     const def = CLUE_TYPES[id];
     // «O»/«E» fra due indizi interi: il menu li compone con due sotto-menu (parti `a` e `b`, dello stesso ambito del composto)
     if (def.combinator && !def.internal) {
-      types.push({ id, scope, label: def.label, combinator: true, params: (def.params || []).map((p) => describeParam(def, p)) });
+      types.push({
+        id,
+        scope,
+        ...familyOf(id),
+        label: def.label,
+        combinator: true,
+        params: (def.params || []).map((p) => describeParam(def, p)),
+      });
       continue;
     }
     const params = def.params || [];
@@ -62,7 +76,7 @@ for (const [scope, ids] of [
       )
     )
       continue;
-    types.push({ id, scope, label: def.label, params: params.map((p) => describeParam(def, p)) });
+    types.push({ id, scope, ...familyOf(id), label: def.label, params: params.map((p) => describeParam(def, p)) });
   }
 }
 process.stdout.write(JSON.stringify({ types }));

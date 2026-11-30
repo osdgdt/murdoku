@@ -18,7 +18,8 @@ import { CLUE_TYPES, describeClue } from "../model/clueTypes.js";
 import { MAX_CLUE_TEXT } from "../model/clueText.js"; // first: clues/shared.js and clueTypes.js import each other
 import { targetLabel } from "../model/clues/shared.js";
 import { addClue, replaceClue } from "../model/puzzle.js";
-import { FAMILIES, ENTRIES } from "../glossary/examples.js";
+import { ENTRIES } from "../glossary/examples.js";
+import { familiesFor, familyIdOf } from "../model/clueFamilies.js";
 import { buildPredicate } from "../solver/predicates/index.js";
 import { roleName } from "../model/roles.js";
 import { enumValuesFor } from "../model/sectors.js";
@@ -264,7 +265,11 @@ function firstSentence(text) {
 
 function renderTypeStep(body, footer, puzzle) {
   const catalog = typeCatalog();
-  const allowed = new Set(typeIdsFor(session.ownerId, puzzle));
+  const allowedIds = typeIdsFor(session.ownerId, puzzle);
+  const families = familiesFor(allowedIds);
+  const change = session.mode === "edit";
+  // when changing a clue, open on the family it is in
+  if (change && session.family === undefined) session.family = familyIdOf(session.draft?.type);
   const search = el("input", {
     type: "search",
     class: "clue-search",
@@ -274,9 +279,8 @@ function renderTypeStep(body, footer, puzzle) {
     value: session.search,
   });
   const results = el("div", { class: "clue-types" });
-  const change = session.mode === "edit";
 
-  const card = (typeId) => {
+  const card = (typeId, withFamily = false) => {
     const entry = catalog[typeId];
     const def = CLUE_TYPES[typeId];
     return el(
@@ -287,7 +291,11 @@ function renderTypeStep(body, footer, puzzle) {
         "data-key": `type-${typeId}`,
         onClick: () => chooseType(typeId),
       },
-      [el("strong", {}, def.label), entry ? el("span", { class: "clue-type-explain" }, firstSentence(entry.explain())) : null]
+      [
+        el("strong", {}, def.label),
+        entry ? el("span", { class: "clue-type-explain" }, firstSentence(entry.explain())) : null,
+        withFamily ? el("span", { class: "clue-type-family" }, families.find((f) => f.ids.includes(typeId))?.title()) : null,
+      ]
     );
   };
 
@@ -295,28 +303,55 @@ function renderTypeStep(body, footer, puzzle) {
     clear(results);
     const q = norm(session.search).split(/\s+/).filter(Boolean);
     const matches = (typeId) => {
-      if (q.length === 0) return true;
       const entry = catalog[typeId];
       const hay = norm(`${CLUE_TYPES[typeId].label} ${entry ? entry.explain() : ""}`);
       return q.every((word) => hay.includes(word));
     };
-    let shown = 0;
-    for (const family of FAMILIES) {
-      const ids = [...allowed].filter((id) => catalog[id]?.family === family.id && matches(id));
-      if (ids.length === 0) continue;
-      shown += ids.length;
-      results.appendChild(
-        el("section", { class: "clue-family" }, [
-          el("h3", {}, family.title()),
-          q.length === 0 ? el("p", { class: "muted" }, family.blurb()) : null,
-          ...ids.map(card),
-        ])
-      );
+    // searching: one list over every family
+    if (q.length > 0) {
+      const found = families.flatMap((family) => family.ids.filter(matches));
+      if (found.length === 0) results.appendChild(el("p", { class: "muted" }, t("Nessun tipo di indizio corrisponde alla ricerca.")));
+      for (const id of found) results.appendChild(card(id, true));
+      return;
     }
-    // types without a glossary family (should not happen) are still reachable
-    const rest = [...allowed].filter((id) => !catalog[id] && matches(id));
-    for (const id of rest) (results.appendChild(card(id)), shown++);
-    if (shown === 0) results.appendChild(el("p", { class: "muted" }, t("Nessun tipo di indizio corrisponde alla ricerca.")));
+    const family = families.find((f) => f.id === session.family);
+    // second level: the clues of one family
+    if (family) {
+      results.append(
+        el(
+          "button",
+          { type: "button", class: "clue-back", "data-key": "family-back", onClick: () => ((session.family = null), fill()) },
+          t("← Tutte le famiglie")
+        ),
+        el("h3", { class: "clue-family-title" }, family.title()),
+        el("p", { class: "muted" }, family.blurb()),
+        ...family.ids.map((id) => card(id))
+      );
+      return;
+    }
+    // first level: the families
+    results.appendChild(
+      el(
+        "div",
+        { class: "clue-family-tiles" },
+        families.map((f) =>
+          el(
+            "button",
+            {
+              type: "button",
+              class: "clue-family-tile clue-family",
+              "data-key": `family-${f.id}`,
+              onClick: () => ((session.family = f.id), fill()),
+            },
+            [
+              el("strong", {}, f.title()),
+              el("span", { class: "clue-type-explain" }, f.blurb()),
+              el("span", { class: "clue-family-count" }, f.ids.length === 1 ? t("1 indizio") : t("{n} indizi", { n: f.ids.length })),
+            ]
+          )
+        )
+      )
+    );
   };
   search.addEventListener("input", () => {
     session.search = search.value;
@@ -569,7 +604,6 @@ function renderNested(spec, path, puzzle) {
   const wrap = el("div", { class: "clue-nested" });
   // the parts of a combination are of the same kind as it: about a character, or general
   const subTypeIds = typeIdsFor(session.ownerId ? "character-scope" : null, puzzle);
-  const catalog = typeCatalog();
   const select = el(
     "select",
     {
@@ -582,16 +616,13 @@ function renderNested(spec, path, puzzle) {
     },
     [
       el("option", { value: "" }, t("-- scegli indizio --")),
-      ...FAMILIES.map((family) => {
-        const ids = subTypeIds.filter((id) => catalog[id]?.family === family.id);
-        return ids.length === 0
-          ? null
-          : el(
-              "optgroup",
-              { label: family.title() },
-              ids.map((id) => el("option", { value: id, selected: spec?.type === id || undefined }, CLUE_TYPES[id].label))
-            );
-      }),
+      ...familiesFor(subTypeIds).map((family) =>
+        el(
+          "optgroup",
+          { label: family.title() },
+          family.ids.map((id) => el("option", { value: id, selected: spec?.type === id || undefined }, CLUE_TYPES[id].label))
+        )
+      ),
     ]
   );
   wrap.appendChild(select);

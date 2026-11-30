@@ -37,6 +37,13 @@ def object_types() -> dict[str, str]:
     return {type_id: label for type_id, label, edge in _icon_types() if not edge}
 
 
+def floor_types() -> dict[str, str]:
+    """id → nome italiano degli oggetti che stanno per terra (`floor: true` in icons.js: i tappeti): sotto un altro oggetto, nella stessa casella."""
+    text = (REPO_ROOT / "src" / "model" / "icons.js").read_text(encoding="utf-8")
+    found = re.finditer(r'^\s{2}(\w+): \{([^\n]*?label: t\("([^"]+)"\)[^\n]*)', text, re.M)
+    return {m.group(1): m.group(3) for m in found if "floor: true" in m.group(2)}
+
+
 # Quello che si segna sul bordo di una casella: un pezzo di muro condiviso fra le due caselle (o sul bordo della mappa).
 EDGE_TYPE_IDS = ("door", "window")
 SIDE_STEP = {"N": (-1, 0), "E": (0, 1), "S": (1, 0), "W": (0, -1)}
@@ -217,8 +224,8 @@ def parse_cards(draft: dict) -> list[dict]:
         parsed = parse_sentence(card.get("sentence", ""), names, rooms)
         extra = [e for e in card.get("extra") or [] if isinstance(e, dict) and e.get("type")]
         covered = set(card.get("covered") or [])
-        if extra:
-            covered.add("")  # una scheda con un indizio composto a mano non è «vuota»
+        if extra or card.get("noClues"):
+            covered.add("")  # una scheda con un indizio composto a mano, o dichiarata «senza indizi», non è «vuota»
         clues = parsed.clues + [{"type": e["type"], "params": e.get("params") or {}, "negate": bool(e.get("negate")), "manual": True} for e in extra]
         out.append({"clues": clues, "unknown": [u for u in parsed.unknown if u not in covered], "unsupported": parsed.unsupported, "victim": parsed.victim})
     return out
@@ -248,12 +255,26 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
         for i, room in enumerate(draft["rooms"])
     ]
     objects, grid_cells = [], []
+    floors = floor_types()
     for r in range(rows):
         line = []
         for c in range(cols):
             cell = draft["cells"][r][c]
             usable = cell["inside"] and not cell["blocked"]
             obj_id = None
+            rug_id = None
+            # un tappeto sotto un altro oggetto (`under`): nella casella il pezzo in cima è `objectId`, quello per terra `rugId`
+            under = cell.get("under") if usable else None
+            if under and under not in floors:
+                problems.append(f"in R{r + 1} C{c + 1} «{under}» non può stare sotto un oggetto (solo i tappeti)")
+                under = None
+            if under and cell.get("object") in floors:
+                problems.append(f"in R{r + 1} C{c + 1} ci sono due tappeti")
+                under = None
+            if under and not cell.get("object"):  # nessun oggetto sopra: il tappeto è l'oggetto della casella
+                obj_id = f"obj_{r}_{c}"
+                objects.append({"id": obj_id, "typeId": under, "row": r, "col": c})
+                under = None
             if usable and cell.get("object"):
                 if cell["object"] == "?":
                     problems.append(f"oggetto senza tipo in R{r + 1} C{c + 1}")
@@ -262,10 +283,14 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
                 else:
                     obj_id = f"obj_{r}_{c}"
                     objects.append({"id": obj_id, "typeId": cell["object"], "row": r, "col": c})
+                    if under and cell["object"] != "?":
+                        rug_id = f"rug_{r}_{c}"
+                        objects.append({"id": rug_id, "typeId": under, "row": r, "col": c})
             room = cell.get("room", 0)
-            line.append(
-                {"zoneId": zone_ids[room] if usable and 0 <= room < len(zone_ids) else None, "objectId": obj_id, "blocked": not usable}
-            )
+            grid_cell = {"zoneId": zone_ids[room] if usable and 0 <= room < len(zone_ids) else None, "objectId": obj_id, "blocked": not usable}
+            if rug_id:
+                grid_cell["rugId"] = rug_id
+            line.append(grid_cell)
         grid_cells.append(line)
 
     # porte e finestre: pezzi di muro sul bordo di una casella (`edges`: tipo, riga e colonna da 0, lato N/E/S/W)

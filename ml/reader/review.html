@@ -290,9 +290,19 @@ function changed() {
   clearTimeout(saveTimer); saveTimer = setTimeout(async () => { try { await api("/api/save", state.draft); $("#saved").textContent = "salvato"; } catch (e) { $("#saved").textContent = "ERRORE: " + e.message; } }, 600);
   scheduleParse(400);
 }
-function scheduleParse(ms) {
+// L'analisi delle schede (la frase letta dalla grammatica) arriva dal server: può tardare, fallire (col telefono la rete va e viene) o
+// arrivare fuori ordine. `sig` dice per quali frasi era stata chiesta: se la bozza è cambiata nel frattempo non si fida di lei, e se la
+// richiesta fallisce si riprova. Gli indizi fatti col menu stanno nella bozza e si vedono sempre, senza aspettare l'analisi.
+let parseSeq = 0;
+function cardsSig() { return state.draft ? JSON.stringify(state.draft.cards.map(c => [c.letter, c.name, c.sentence, !!c.victim])) : ""; }
+function scheduleParse(ms, attempt = 0) {
   clearTimeout(parseTimer);
-  parseTimer = setTimeout(async () => { try { const r = await api("/api/parse", state.draft); state.analysis = r; if (state.tab === "cards") renderResults(); } catch (e) { /* si vede dall'esito */ } }, ms);
+  parseTimer = setTimeout(async () => {
+    const seq = ++parseSeq, sig = cardsSig();
+    try { const r = await api("/api/parse", state.draft); if (seq !== parseSeq) return; r.sig = sig; state.analysis = r; state.parseFailed = false; }
+    catch (e) { if (seq !== parseSeq) return; state.parseFailed = true; if (attempt < 4) scheduleParse(1500 * (attempt + 1), attempt + 1); }
+    if (state.tab === "cards") renderResults();
+  }, ms);
 }
 
 // ---------------------------------------------------------------- editor
@@ -317,10 +327,12 @@ function renderCards(ed) {
     const ta = el("textarea", { oninput: e => { c.sentence = e.target.value; changed(); } }); ta.value = c.sentence;
     const name = el("input", { placeholder: "nome (gotico: da scrivere a mano)", value: c.name || "", oninput: e => { c.name = e.target.value; changed(); } });
     const victim = el("input", { type: "checkbox", onchange: e => { c.victim = e.target.checked; relabel(); renderEditor(); changed(); } }); victim.checked = !!c.victim;
+    const noClues = el("input", { type: "checkbox", onchange: e => { c.noClues = e.target.checked; renderEditor(); changed(); } }); noClues.checked = !!c.noClues;
     const gender = el("select", { title: "Il genere serve agli indizi che lo chiedono («l'unico uomo», «qualcuno era una donna»)", onchange: e => { c.gender = e.target.value; changed(); } },
       el("option", { value: "" }, "genere ?"), el("option", { value: "male" }, "uomo"), el("option", { value: "female" }, "donna")); gender.value = c.gender || "";
     const box = el("div", { class: "card" + (state.selCard === c.letter ? " sel" : ""), onclick: () => { state.selCard = c.letter; drawBoxes(); } },
       el("div", { class: "row" }, el("span", { class: "badge" }, c.letter), name, gender, el("label", {}, victim, " vittima"),
+        el("label", { title: "Il personaggio non ha nessun indizio sul libro: la scheda vuota non è un errore" }, noClues, " senza indizi"),
         el("span", { class: "msg" }, c.conf ? "OCR " + c.conf + "%" : ""), el("span", { style: "flex:1" }),
         el("button", { title: "su", onclick: ev => { ev.stopPropagation(); move(i, -1); } }, "↑"), el("button", { title: "giù", onclick: ev => { ev.stopPropagation(); move(i, 1); } }, "↓"),
         el("button", { title: "elimina la scheda", onclick: ev => { ev.stopPropagation(); if (confirm("Elimino la scheda " + c.letter + "?")) { d.cards.splice(i, 1); relabel(); renderEditor(); changed(); } } }, "✕")),
@@ -336,9 +348,11 @@ function renderCards(ed) {
         : "Attenzione: i nomi non sono stati letti tutti, le lettere (A, B, C…) sono quelle dell'ordine di lettura e possono essere sbagliate. Controlla i nomi sulla foto, correggili e premi «Ordina le lettere per nome»."),
       list, el("button", { onclick: () => { d.cards.push({ letter: "?", name: "", sentence: "", victim: false }); relabel(); renderEditor(); changed(); } }, "+ aggiungi una scheda (persa dalla lettura)"),
       el("button", { onclick: sortByName, title: "Ordina le schede e assegna A, B, C… dall'ordine alfabetico dei nomi (la vittima è V)" }, "Ordina le lettere per nome")), generalList());
-  renderResults();
-  d.cards.forEach(renderClueMenu);
-  renderGeneralMenu();
+  // I pulsanti dei menu per primi, e ognuno per conto suo: se un pezzo della pagina va in errore (un'analisi vecchia, un indizio
+  // strano) gli altri si disegnano lo stesso, e il pulsante «+ indizio con il menu» non scompare.
+  d.cards.forEach(c => { try { renderClueMenu(c); } catch (e) { console.error("menu della scheda " + c.letter, e); } });
+  try { renderGeneralMenu(); } catch (e) { console.error("menu generale", e); }
+  try { renderResults(); } catch (e) { console.error("risultati delle schede", e); }
 }
 function wordingBox() {
   if (meta.grammarError) return el("p", { class: "msg warn" }, "Errore nella tua grammatica personale: " + meta.grammarError);
@@ -383,6 +397,7 @@ function targetValue(v) {
 }
 function typeOf(id) { return (meta.clueTypes || []).find(t => t.id === id); }
 function manualText(e) {
+  if (!e || !e.type) return "?";
   const t = typeOf(e.type); if (!t) return e.type;
   if (t.combinator) { const joiner = e.params.joiner === "and" ? " e inoltre " : " oppure "; return (e.negate ? "NON — " : "") + "(" + manualText(e.params.a) + ")" + joiner + "(" + manualText(e.params.b) + ")"; }
   const bits = t.params.map(p => {
@@ -511,19 +526,25 @@ function generalList() {
     ...rows, el("div", { id: "menuGeneral" }));
 }
 function renderResults() {
-  const a = state.analysis; if (!a || state.tab !== "cards") return;
+  if (state.tab !== "cards") return;
+  const a = state.analysis; const fresh = !!a && a.sig === cardsSig(); // l'analisi vale per queste frasi?
   state.draft.cards.forEach((c, i) => {
-    const box = $("#res" + c.letter); if (!box) return; const r = a.cards[i]; if (!r) return;
-    const manual = r.clues.filter(x => x.manual);
+    const box = $("#res" + c.letter); if (!box) return;
+    // gli indizi fatti col menu stanno nella bozza (`extra`): si vedono sempre, anche se l'analisi manca o è vecchia
+    const menuLines = (c.extra || []).map((e, k) => ({ e, k })).filter(x => x.e && x.e.type).map(({ e, k }) => el("div", { class: "clue" }, "✓ col menu: " + manualText(e) + " ",
+      el("button", { title: "toglie questo indizio", onclick: ev => { ev.stopPropagation(); c.extra.splice(k, 1); renderEditor(); changed(); } }, "✕")));
+    const r = fresh ? a.cards[i] : null;
+    if (!r) { box.replaceChildren(...menuLines, el("div", { class: "msg" }, state.parseFailed ? "⚠ analisi della frase non riuscita (rete?): riprovo…" : "analisi della frase in corso…")); return; }
     box.replaceChildren(
       ...r.clues.filter(x => !x.manual).map(x => el("div", { class: "clue" }, "✓ " + clueText(x) + ((state.draft.wording || meta.defaultWording) === "mio" && x.source ? "  →  nel gioco: «" + x.source + "»" : ""))),
-      ...manual.map((x, k) => el("div", { class: "clue" }, "✓ col menu: " + manualText(c.extra[k]) + " ",
-        el("button", { title: "toglie questo indizio", onclick: ev => { ev.stopPropagation(); c.extra.splice(k, 1); renderEditor(); changed(); } }, "✕"))),
+      ...menuLines,
       ...(r.victim ? [el("div", { class: "clue" }, "✓ vittima, sola con l'assassino")] : []),
       ...r.unknown.filter(Boolean).map(x => el("div", { class: "unk" }, "✗ non capita: " + x + " ",
         el("button", { title: "L'ho scritto col menu: non è più un problema", onclick: ev => { ev.stopPropagation(); (c.covered = c.covered || []).push(x); renderEditor(); changed(); } }, "fatto col menu"))),
       ...r.unsupported.map(x => el("div", { class: "uns" }, "⚠ non supportata dall'app: " + (meta.unsupported[x] || x))),
-      ...(!r.clues.length && !r.unknown.length && !r.unsupported.length && !r.victim ? [el("div", { class: "unk" }, "✗ nessun indizio")] : []));
+      ...(!r.clues.length && !r.unknown.length && !r.unsupported.length && !r.victim
+        ? [c.noClues ? el("div", { class: "clue" }, "✓ senza indizi (come hai spuntato)") : el("div", { class: "unk" }, "✗ nessun indizio (se sul libro non ne ha, spunta «senza indizi»)")]
+        : []));
   });
 }
 
@@ -536,12 +557,30 @@ function resizeGrid(rows, cols) {
 }
 function paint(r, c) {
   const cell = state.draft.cells[r][c]; const t = state.tool;
-  if (t.kind === "out") { cell.inside = false; cell.object = ""; }
+  if (t.kind === "out") { cell.inside = false; cell.object = ""; delete cell.under; }
   else if (t.kind === "in") { cell.inside = true; cell.blocked = false; }
-  else if (t.kind === "blocked") { cell.inside = true; cell.blocked = true; cell.object = ""; }
+  else if (t.kind === "blocked") { cell.inside = true; cell.blocked = true; cell.object = ""; delete cell.under; }
   else if (t.kind === "room") { cell.inside = true; cell.blocked = false; cell.room = t.room; }
-  else if (t.kind === "object") { cell.inside = true; cell.blocked = false; cell.object = t.object; }
-  else if (t.kind === "noobject") cell.object = "";
+  else if (t.kind === "object") { cell.inside = true; cell.blocked = false; putObject(cell, t.object); }
+  else if (t.kind === "noobject") { if (cell.under) { cell.object = cell.under; delete cell.under; } else cell.object = ""; } // il pezzo in cima se ne va e si rivede il tappeto
+  else if (t.kind === "norug") { if (cell.under) delete cell.under; else if (isFloor(cell.object)) cell.object = ""; }
+}
+// Come nell'app: il tappeto sta per terra. Un tappeto su una casella che ha già un oggetto gli va sotto; un oggetto su un tappeto
+// gli sta sopra e il tappeto resta (`cell.under`); un oggetto su un altro oggetto lo sostituisce.
+const isFloor = id => (meta.floorTypes || []).includes(id);
+function putObject(cell, type) {
+  const top = cell.object;
+  if (isFloor(type)) {
+    if (top && !isFloor(top)) cell.under = type; else { cell.object = type; delete cell.under; }
+  } else {
+    if (top && isFloor(top)) cell.under = top;
+    cell.object = type;
+  }
+}
+// quello che si scrive nella casella: l'oggetto in cima, e dopo la barra il tappeto che ha sotto
+function objectLabel(cell) {
+  const name = id => id === "?" ? "?" : (meta.objectTypes[id] || id);
+  return cell.under ? name(cell.object).slice(0, 4) + "/" + name(cell.under).slice(0, 3) : name(cell.object).slice(0, 5);
 }
 // Porte e finestre sul bordo di una casella. In bozza: { type: "door"|"window", row, col (da 0), side: N|E|S|W }; ogni segmento ha
 // una sola scrittura (E e S, tranne sul bordo della mappa), come nell'app: il lato S di una casella è il lato N di quella sotto.
@@ -594,7 +633,7 @@ function renderMap(ed) {
       if (!cell.inside) td.className = "out"; else if (cell.blocked) td.className = "blk";
       else { td.style.background = ROOM_COLORS[cell.room % ROOM_COLORS.length]; const rt = d.cells[r][c + 1], bt = d.cells[r + 1] && d.cells[r + 1][c];
         if (!rt || !rt.inside || rt.blocked || rt.room !== cell.room) td.classList.add("roomedge-r"); if (!bt || !bt.inside || bt.blocked || bt.room !== cell.room) td.classList.add("roomedge-b"); }
-      if (usable && cell.object) td.append(el("span", { class: "o" + (cell.object === "?" ? " q" : "") }, cell.object === "?" ? "?" : (types[cell.object] || cell.object).slice(0, 5)));
+      if (usable && cell.object) td.append(el("span", { class: "o" + (cell.object === "?" ? " q" : ""), title: cell.under ? (types[cell.object] || cell.object) + " sul tappeto" : "" }, objectLabel(cell)));
       td.dataset.r = r; td.dataset.c = c;
       for (const e of (d.edges || [])) if (e.row === r && e.col === c) {
         const name = (meta.edgeTypes || {})[e.type] || e.type;
@@ -624,9 +663,9 @@ function renderMap(ed) {
     el("section", {}, el("h2", {}, "Mappa"),
       el("p", { class: "msg" }, "Guarda la foto della mappa: dipingi le caselle con lo strumento scelto (puoi trascinare). Le righe spesse nere sono i muri fra stanze diverse. «?» in rosso = oggetto di cui manca il tipo. Per le porte (marrone) e le finestre (azzurro) scegli lo strumento e tocca la casella dalla parte del bordo dove stanno: lo stesso tocco le toglie. Stanno su un muro, anche sul bordo della mappa; se il segno ha il contorno rosso non è su un muro."),
       sizeBox(),
-      el("div", { class: "tools" }, toolRadio("room", "stanza ", roomSel), toolRadio("object", "oggetto ", objSel), toolRadio("noobject", "toglie oggetto"), toolRadio("door", "porta (sul bordo)"), toolRadio("window", "finestra (sul bordo)"), toolRadio("noedge", "toglie porta/finestra"), toolRadio("blocked", "casella grigia (bloccata)"), toolRadio("out", "fuori dalla mappa"), toolRadio("in", "dentro (libera)")),
+      el("div", { class: "tools" }, toolRadio("room", "stanza ", roomSel), toolRadio("object", "oggetto ", objSel), toolRadio("noobject", "toglie oggetto"), toolRadio("norug", "toglie il tappeto sotto"), toolRadio("door", "porta (sul bordo)"), toolRadio("window", "finestra (sul bordo)"), toolRadio("noedge", "toglie porta/finestra"), toolRadio("blocked", "casella grigia (bloccata)"), toolRadio("out", "fuori dalla mappa"), toolRadio("in", "dentro (libera)")),
       table, el("h2", {}, "Stanze (nome come scritto sulla mappa)"), roomsBox,
-      el("p", { class: "msg" }, "Il letto, che nel libro occupa due caselle, si segna come «Letto» su tutte e due. Porte e finestre si segnano sui bordi (strumenti «porta» e «finestra»).")));
+      el("p", { class: "msg" }, "Il letto, che nel libro occupa due caselle, si segna come «Letto» su tutte e due. Un oggetto sopra un tappeto: scegli prima il tappeto e poi l'oggetto sulla stessa casella (o al contrario): si legge «Sedia/Tap», l'oggetto e dopo la barra il tappeto. Porte e finestre si segnano sui bordi (strumenti «porta» e «finestra»).")));
 }
 function renderMapKeep() { const s = $("#editor").scrollTop; renderMap($("#editor")); $("#editor").scrollTop = s; changed(); }
 function sizeBox() {
@@ -657,7 +696,7 @@ function pawnPicker(d, get) {
       if (!cell.inside) td.className = "out"; else if (cell.blocked) td.className = "blk";
       else { td.style.background = ROOM_COLORS[cell.room % ROOM_COLORS.length]; const rt = d.cells[r][c + 1], bt = d.cells[r + 1] && d.cells[r + 1][c];
         if (!rt || !rt.inside || rt.blocked || rt.room !== cell.room) td.classList.add("roomedge-r"); if (!bt || !bt.inside || bt.blocked || bt.room !== cell.room) td.classList.add("roomedge-b"); }
-      if (usable && cell.object) td.append(el("span", { class: "o" + (cell.object === "?" ? " q" : "") }, cell.object === "?" ? "?" : (types[cell.object] || cell.object).slice(0, 5)));
+      if (usable && cell.object) td.append(el("span", { class: "o" + (cell.object === "?" ? " q" : ""), title: cell.under ? (types[cell.object] || cell.object) + " sul tappeto" : "" }, objectLabel(cell)));
       for (const letter of at[r + "," + c] || []) td.append(el("span", { class: "pawn" + (letter === state.pawn ? " sel" : "") + (dup.has(letter) ? " dup" : "") }, letter));
       td.onclick = () => {
         const here = at[r + "," + c] || [];
@@ -724,7 +763,7 @@ async function refineSolution() {
 }
 async function runCheck() {
   busy("Il solver sta giudicando…");
-  try { state.outcome = await api("/api/check", state.draft); state.analysis = { cards: state.outcome.cards, problems: state.outcome.problems }; state.tab = "out"; renderEditor(); }
+  try { state.outcome = await api("/api/check", state.draft); state.analysis = { cards: state.outcome.cards, problems: state.outcome.problems, sig: cardsSig() }; state.tab = "out"; renderEditor(); }
   catch (e) { alert(e.message); }
   busy();
 }

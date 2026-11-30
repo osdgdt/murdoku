@@ -158,6 +158,7 @@ class Handler(BaseHTTPRequestHandler):
                         "clueTypesError": catalog_error,
                         "objectTypes": draft.object_types(),
                         "edgeTypes": draft.edge_types(),
+                        "floorTypes": list(draft.floor_types()),
                         "unsupported": {code: text for code, (text, _) in UNSUPPORTED.items()},
                         "defaultWording": wording,
                         "grammarError": grammar_error,

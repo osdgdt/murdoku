@@ -358,3 +358,64 @@ def test_indizio_nella_sua_stanza_solo_queste_persone():
     assert len(clue["params"]["personIds"]) == 1 and clue["characterId"] is not None
     types = {t["id"]: t for t in D.clue_catalog()}
     assert types["onlyTheseInRoom"]["scope"] == "character" and types["onlyTheseInRoom"]["params"][0]["kind"] == "personMulti"
+
+
+# ---- un oggetto sopra un tappeto
+def test_i_tappeti_sono_gli_oggetti_che_stanno_per_terra():
+    assert D.floor_types() == {"carpet": "Tappeto"}
+
+
+def test_una_sedia_su_un_tappeto_ha_il_tappeto_sotto():
+    d = tiny_draft()
+    d["cells"][0][0]["under"] = "carpet"
+    puzzle, _, problems, _ = D.assemble(d)
+    assert problems == []
+    assert puzzle["grid"]["objects"] == [
+        {"id": "obj_0_0", "typeId": "chair", "row": 0, "col": 0},
+        {"id": "rug_0_0", "typeId": "carpet", "row": 0, "col": 0},
+    ]
+    cell = puzzle["grid"]["cells"][0][0]
+    assert cell["objectId"] == "obj_0_0" and cell["rugId"] == "rug_0_0"
+    assert "rugId" not in puzzle["grid"]["cells"][0][1]
+
+
+def test_un_tappeto_senza_nulla_sopra_e_l_oggetto_della_casella():
+    d = tiny_draft()
+    d["cells"][1][1]["under"] = "carpet"
+    puzzle, _, problems, _ = D.assemble(d)
+    assert problems == []
+    cell = puzzle["grid"]["cells"][1][1]
+    assert cell["objectId"] == "obj_1_1" and "rugId" not in cell
+    assert {"id": "obj_1_1", "typeId": "carpet", "row": 1, "col": 1} in puzzle["grid"]["objects"]
+
+
+def test_sotto_un_oggetto_ci_sta_solo_un_tappeto_e_non_due():
+    d = tiny_draft()
+    d["cells"][0][0]["under"] = "table"
+    _, _, problems, _ = D.assemble(d)
+    assert any("sotto" in p for p in problems)
+    d = tiny_draft()
+    d["cells"][0][0]["object"] = "carpet"
+    d["cells"][0][0]["under"] = "carpet"
+    _, _, problems, _ = D.assemble(d)
+    assert any("due tappeti" in p for p in problems)
+
+
+def test_il_tappeto_sotto_sparisce_se_la_casella_non_e_libera():
+    d = tiny_draft()
+    d["cells"][0][0]["under"] = "carpet"
+    d["cells"][0][0]["blocked"] = True
+    puzzle, _, _, _ = D.assemble(d)
+    assert [o for o in puzzle["grid"]["objects"] if o["typeId"] == "carpet"] == []
+
+
+# ---- un personaggio senza indizi
+def test_scheda_vuota_e_un_problema_ma_dichiarata_senza_indizi_no():
+    d = tiny_draft()
+    d["cards"][0]["sentence"] = ""
+    _, _, problems, _ = D.assemble(d)
+    assert any("vuota" in p for p in problems)
+    d["cards"][0]["noClues"] = True
+    puzzle, _, problems, _ = D.assemble(d)
+    assert problems == []
+    assert [c for c in puzzle["clues"] if c["characterId"] == puzzle["characters"][0]["id"]] == []

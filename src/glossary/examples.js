@@ -603,6 +603,28 @@ export const ENTRIES = [
       cast: { b: { at: [1, 1], gender: "male" }, c: { at: [3, 3], gender: "female" }, d: { at: [4, 0], gender: "male" } },
     },
   },
+  {
+    id: "peopleInOwnRoom",
+    type: "peopleInOwnRoom",
+    family: "rooms",
+    owner: "a",
+    params: { count: 2, onlyGender: "male", property: "adjacentTo", targetId: "@o:0" },
+    explain: () =>
+      t(
+        "Nella stanza del personaggio ci sono esattamente quelle persone (lui compreso) che hanno la caratteristica indicata: per esempio due uomini accanto a uno scaffale. Si può dire solo il genere («due uomini») o solo la caratteristica («due persone sedute»)."
+      ),
+    world: {
+      map: FOUR_ROOMS,
+      rooms: ROOM_NAMES,
+      objects: [{ type: "shelf", at: [1, 0] }],
+      cast: {
+        a: { gender: "male" },
+        b: { at: [0, 0], gender: "male" },
+        c: { at: [3, 3], gender: "female" },
+        d: { at: [4, 4], gender: "male" },
+      },
+    },
+  },
 
   // ===================================================================== hidden roles
   {

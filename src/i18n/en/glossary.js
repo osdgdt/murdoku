@@ -82,6 +82,8 @@ export default {
   "Il personaggio è quello più a nord (o sud, est, ovest) di tutti, oppure della sua stanza. Può valere solo tra chi ha una certa caratteristica (un uomo, una donna, chi è in piedi o seduto…). Una persona a pari altezza con lui lo rende falso.":
     "The character is the northernmost (or southernmost, easternmost, westernmost) of everyone, or of their room. It can apply only among people with a certain trait (a man, a woman, someone standing or seated…). Someone level with them makes it false.",
 
+  "Nella stanza del personaggio ci sono esattamente quelle persone (lui compreso) che hanno la caratteristica indicata: per esempio due uomini accanto a uno scaffale. Si può dire solo il genere («due uomini») o solo la caratteristica («due persone sedute»).":
+    "In the character's room there are exactly that many people (the character included) with the given trait: for example two men next to a shelf. You can give only the gender (“two men”) or only the trait (“two seated people”).",
   // lines
   "Il personaggio sta nella riga o nella colonna indicata. Si conta da 1, come le etichette ai bordi della griglia.":
     "The character is in the row or column given. Counting starts at 1, like the labels around the grid.",

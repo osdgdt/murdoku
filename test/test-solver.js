@@ -2359,6 +2359,65 @@ export const tests = [
     },
   },
   {
+    name: "predicate peopleInOwnRoom: esattamente N uomini accanto a uno scaffale nella stanza del personaggio",
+    fn: () => {
+      const puzzle = basePuzzle(3, 4);
+      const a = addCharacter(puzzle, "A", "person1");
+      const b = addCharacter(puzzle, "B", "person2");
+      const c = addCharacter(puzzle, "C", "person3");
+      const d = addCharacter(puzzle, "D", "person4");
+      a.gender = b.gender = c.gender = "male";
+      d.gender = "female";
+      const zone = addZone(puzzle.grid, "Studio", "#fff");
+      for (const [r, col] of [
+        [0, 0],
+        [0, 1],
+        [1, 0],
+        [1, 1],
+      ])
+        paintCellZone(puzzle.grid, r, col, zone.id);
+      const shelf = placeObject(puzzle.grid, "shelf", 0, 1);
+      const clue = addClue(puzzle, a.id, "peopleInOwnRoom", { count: 2, onlyGender: "male", property: "adjacentTo", targetId: shelf.id });
+      const predicate = buildPredicate(clue, puzzle);
+      const at = (...pairs) => mapOf(pairs.map(([who, row, col]) => [who.id, { row, col }]));
+      assertEqual(predicate(at([a, 0, 0]), false), undefined, "gli altri uomini potrebbero ancora arrivare");
+      assertEqual(
+        predicate(at([a, 0, 0], [b, 1, 1], [c, 2, 2], [d, 1, 0]), true),
+        true,
+        "A e B (uomini accanto allo scaffale): due; D è una donna e C è fuori"
+      );
+      assertEqual(
+        predicate(at([a, 0, 0], [b, 1, 0], [c, 2, 2], [d, 1, 1]), true),
+        false,
+        "B non è accanto allo scaffale e D non è un uomo: ne resta uno"
+      );
+      assertEqual(predicate(at([a, 0, 0], [b, 1, 1], [c, 2, 2], [d, 2, 3]), true), true, "una donna in più fuori dalla stanza non conta");
+      // tre uomini accanto: ne servivano due
+      const three = addCharacter(puzzle, "E", "person5");
+      three.gender = "male";
+      paintCellZone(puzzle.grid, 0, 2, zone.id);
+      const wide = buildPredicate(
+        addClue(puzzle, a.id, "peopleInOwnRoom", { count: 2, onlyGender: "male", property: "adjacentTo", targetId: shelf.id }),
+        puzzle
+      );
+      assertEqual(
+        wide(at([a, 0, 0], [b, 1, 1], [c, 2, 2], [d, 2, 3], [three, 0, 2]), false),
+        false,
+        "A, B ed E sono accanto allo scaffale: già troppi"
+      );
+      // senza condizione: solo il genere
+      const plain = buildPredicate(addClue(puzzle, a.id, "peopleInOwnRoom", { count: 2, onlyGender: "female", property: "" }), puzzle);
+      assertEqual(plain(at([a, 0, 0], [b, 1, 1], [c, 2, 2], [d, 1, 0], [three, 2, 3]), true), false, "nella stanza c'è una donna sola");
+      assertEqual(
+        describeClue(clue, puzzle),
+        "Nella sua stanza ci sono esattamente 2 uomini che sono accanto a uno scaffale.",
+        describeClue(clue, puzzle)
+      );
+      const women = addClue(puzzle, a.id, "peopleInOwnRoom", { count: 1, onlyGender: "female", property: "seated" });
+      assertEqual(describeClue(women, puzzle), "Nella sua stanza c'è esattamente una donna che è seduta.", describeClue(women, puzzle));
+    },
+  },
+  {
     name: "predicate someoneInRoomWithProperty (sittingOn): vero se qualcun altro nella stanza è su un oggetto di quel tipo",
     fn: () => {
       const puzzle = basePuzzle();

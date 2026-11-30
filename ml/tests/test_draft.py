@@ -292,14 +292,15 @@ def test_tre_nuovi_indizi_e_il_genere_delle_persone():
     d["cards"][0]["gender"] = "female"
     d["cards"][0]["extra"] = [
         {"type": "sharesWith", "negate": False, "params": {"axis": "col", "targetId": {"object": "chair"}, "where": "ownRoom"}},
-        {"type": "notSharesWith", "negate": False, "params": {"axis": "row", "targetId": {"object": "chair"}, "where": "anywhere"}},
+        {"type": "sharesWith", "negate": False, "params": {"relation": "notSame", "axis": "row", "targetId": {"object": "chair"}, "where": "anywhere"}},
         {"type": "inRooms", "negate": False, "params": {"zoneIds": [{"room": "Sala"}], "count": 1}},
     ]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
+    shares = {c["params"].get("relation", "same"): c for c in puzzle["clues"] if c["type"] == "sharesWith"}
     by_type = {c["type"]: c for c in puzzle["clues"]}
-    assert by_type["sharesWith"]["params"] == {"axis": "col", "targetId": "objtype:chair", "where": "ownRoom"}
-    assert by_type["notSharesWith"]["params"]["where"] == "anywhere"
+    assert shares["same"]["params"] == {"axis": "col", "targetId": "objtype:chair", "where": "ownRoom"}
+    assert shares["notSame"]["params"]["where"] == "anywhere"
     assert by_type["inRooms"]["params"] == {"zoneIds": ["zone_0"], "count": 1}
     assert puzzle["characters"][0]["gender"] == "female" and puzzle["characters"][1]["gender"] is None
 
@@ -309,7 +310,9 @@ def test_il_catalogo_ha_i_tre_nuovi_indizi():
     types = {t["id"]: t for t in D.clue_catalog()}
     where = {p["name"]: p for p in types["sharesWith"]["params"]}["where"]
     assert where["showIf"] == {"axis": ["row", "col"]} and {v["value"] for v in where["values"]} == {"anywhere", "ownRoom"}
-    assert "notSharesWith" in types
+    relation = {p["name"]: p for p in types["sharesWith"]["params"]}["relation"]
+    assert {v["value"] for v in relation["values"]} == {"same", "notSame"} and relation["default"] == "same"
+    assert "notSharesWith" not in types
     rooms = types["inRooms"]["params"][0]
     assert rooms["kind"] == "zoneMulti" and types["inRooms"]["scope"] == "character"
 
@@ -342,3 +345,16 @@ def test_l_unica_persona_accanto_a_una_finestra_arriva_al_caso_dell_app():
     first, second = puzzle["clues"]
     assert first["type"] == "onlyOneWithProperty" and first["params"] == {"property": "adjacentTo", "targetId": "objtype:window"}
     assert second["params"] == {"property": "custom", "customClue": {"type": "inRoom", "params": {"zoneId": "zone_0"}}}
+
+
+@needs_node
+def test_indizio_nella_sua_stanza_solo_queste_persone():
+    d = tiny_draft()
+    names = [c["name"] for c in d["cards"]]
+    d["cards"][0]["extra"] = [{"type": "onlyTheseInRoom", "negate": False, "params": {"personIds": [{"name": names[1]}]}}]
+    puzzle, _, problems, _ = D.assemble(d)
+    assert problems == []
+    clue = next(c for c in puzzle["clues"] if c["type"] == "onlyTheseInRoom")
+    assert len(clue["params"]["personIds"]) == 1 and clue["characterId"] is not None
+    types = {t["id"]: t for t in D.clue_catalog()}
+    assert types["onlyTheseInRoom"]["scope"] == "character" and types["onlyTheseInRoom"]["params"][0]["kind"] == "personMulti"

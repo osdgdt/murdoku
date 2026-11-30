@@ -532,7 +532,7 @@ export const ENTRIES = [
     params: { axis: "col", targetId: "@t:table", where: "ownRoom" },
     explain: () =>
       t(
-        "Il personaggio sta nella stessa riga, colonna o stanza di un bersaglio (una persona, un oggetto, «qualsiasi oggetto di un tipo»). Con «che si trova nella sua stanza» contano solo i bersagli che stanno nella sua stessa stanza: qui il tavolo dell'altra stanza non c'entra. Basta che valga per uno dei bersagli possibili."
+        "Il personaggio sta nella stessa riga, colonna o stanza di un bersaglio (una persona, un oggetto, «qualsiasi oggetto di un tipo»). Con «che si trova nella sua stanza» contano solo i bersagli che stanno nella sua stessa stanza: qui il tavolo dell'altra stanza non c'entra. Basta che valga per uno dei bersagli possibili. Con «non condivide» il senso cambia: deve esserci almeno un bersaglio possibile che NON è nella sua riga, colonna o stanza. Non è il contrario preciso di «condivide» (quello è la casella «no»): se i tavoli della stanza sono due, basta che uno solo non sia nella sua colonna."
       ),
     world: {
       map: TWO_ROOMS,
@@ -541,26 +541,6 @@ export const ENTRIES = [
       objects: [
         { type: "table", at: [3, 1] },
         { type: "table", at: [1, 4] },
-      ],
-    },
-  },
-  {
-    id: "notSharesWith",
-    type: "notSharesWith",
-    family: "lines",
-    owner: "a",
-    params: { axis: "col", targetId: "@t:table", where: "ownRoom" },
-    explain: () =>
-      t(
-        "Il contrario preciso di «sta nella stessa riga/colonna/stanza» NON è questo: qui deve esserci almeno un bersaglio possibile (con «nella sua stanza», uno che sta nella sua stanza) che non è nella sua riga, colonna o stanza. Se i tavoli della stanza sono due, basta che uno solo non sia nella sua colonna."
-      ),
-    world: {
-      map: TWO_ROOMS,
-      rooms: ROOM_NAMES,
-      labels: true,
-      objects: [
-        { type: "table", at: [3, 1] },
-        { type: "table", at: [1, 2] },
       ],
     },
   },
@@ -825,6 +805,19 @@ export const ENTRIES = [
     explain: () => t("Due persone precise si trovano nella stessa stanza (il resto della scena non importa)."),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [1, 0] }, c: { at: [3, 3] } } },
     falseCast: { b: [2, 2] },
+  },
+  {
+    id: "onlyTheseInRoom",
+    type: "onlyTheseInRoom",
+    family: "rooms",
+    owner: "a",
+    params: { personIds: ["@c:b"] },
+    explain: () =>
+      t(
+        "Nella stanza del personaggio può esserci solo chi è nell'insieme scelto: chiunque altro è in un'altra stanza. Non dice che quelle persone ci siano davvero."
+      ),
+    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [2, 0] }, b: { at: [3, 1] }, c: { at: [0, 3] } } },
+    falseCast: { c: [4, 2] },
   },
   {
     id: "roomsWithStateCount",

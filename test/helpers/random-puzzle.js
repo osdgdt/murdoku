@@ -25,7 +25,7 @@ export const NEWER_TYPE_IDS = new Set([
   "exactlyNWithProperty",
   "objectInRoom",
   "sharesWith",
-  "notSharesWith",
+  "onlyTheseInRoom",
   "inRooms",
   "orGeneral",
   "hasRole",

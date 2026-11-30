@@ -23,7 +23,6 @@ const LOCAL_TYPES = new Set([
   "inRoomCorner",
   "objectInRoom",
   "sharesWith",
-  "notSharesWith",
   "inRooms",
   "inCorner",
   "onSeal",

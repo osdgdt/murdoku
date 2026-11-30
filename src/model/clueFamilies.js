@@ -26,7 +26,7 @@ export const CLUE_FAMILIES = [
     id: "lines",
     title: () => t("Righe e colonne"),
     blurb: () => t("Una riga o una colonna precisa, pari o dispari, o la stessa di qualcun altro."),
-    types: ["inRowOrCol", "rowOrColParity", "rowOrColAdjacentTo", "sharesWith", "notSharesWith"],
+    types: ["inRowOrCol", "rowOrColParity", "rowOrColAdjacentTo", "sharesWith"],
   },
   {
     id: "rooms",
@@ -38,7 +38,7 @@ export const CLUE_FAMILIES = [
     id: "people",
     title: () => t("Da solo o con altre persone"),
     blurb: () => t("Da solo con qualcuno, l'unico che…, qualcun altro nella stanza che…"),
-    types: ["aloneWithPerson", "aloneWithPersonProperty", "onlyOneWithProperty", "someoneInRoomWithProperty"],
+    types: ["onlyTheseInRoom", "aloneWithPerson", "aloneWithPersonProperty", "onlyOneWithProperty", "someoneInRoomWithProperty"],
   },
   {
     id: "scene",

@@ -13,6 +13,14 @@ import {
 const LINE_NOUN = () => ({ row: t("riga"), col: t("colonna"), room: t("stanza") });
 const lineParams = [
   {
+    name: "relation",
+    kind: "enum",
+    values: ["same", "notSame"],
+    labels: { same: t("condivide"), notSame: t("non condivide") },
+    label: t("Il personaggio"),
+    default: "same",
+  },
+  {
     name: "axis",
     kind: "enum",
     values: ["row", "col", "room"],
@@ -30,6 +38,7 @@ const lineParams = [
   },
 ];
 const lineSentence = (params, puzzle, negated) => {
+  if (params.relation === "notSame") return notLineSentence(params, puzzle, negated);
   const noun = LINE_NOUN()[params.axis] || "?";
   const target = targetLabel(puzzle, params.targetId);
   const inRoom = params.where === "ownRoom" && params.axis !== "room";
@@ -61,20 +70,20 @@ const roomNames = (params, puzzle) => {
   return names.length ? names.join(", ") : "?";
 };
 
+const personNames = (params, puzzle) => {
+  const names = (params.personIds || []).map((id) => targetLabel(puzzle, id));
+  return names.length ? names.join(", ") : "?";
+};
+
 export const ROOMS_CLUES = {
-  // True when SOME target (of those that count) shares the line with the person.
+  // With `relation: "same"` (the default): true when SOME target (of those that count) shares the line with the person.
+  // With `relation: "notSame"`: true when SOME target (of those that count) does NOT share it ("a TV that is not in their column");
+  // that is not the denial of the first one, which is the clue's own "no" box.
   sharesWith: {
-    label: t("Nella stessa riga/colonna/stanza di un bersaglio"),
+    label: t("Condivide (o non condivide) riga, colonna o stanza con un bersaglio"),
     params: lineParams,
     describe: (params, puzzle) => lineSentence(params, puzzle, false),
     negatedDescribe: (params, puzzle) => lineSentence(params, puzzle, true),
-  },
-  // Not the denial of the one above: it is true when SOME target (of those that count) does NOT share the line ("a TV that is not in their column").
-  notSharesWith: {
-    label: t("Non nella stessa riga/colonna/stanza di un bersaglio"),
-    params: lineParams,
-    describe: (params, puzzle) => notLineSentence(params, puzzle, false),
-    negatedDescribe: (params, puzzle) => notLineSentence(params, puzzle, true),
   },
   // «Era in una delle stanze A e B» (optionally: «e in tutto c'erano N persone»; N = 1 is «c'è solo lui»).
   inRooms: {
@@ -188,6 +197,20 @@ export const ROOMS_CLUES = {
       params.zoneId
         ? t("È l'unica persona nella stanza {v}.", { v: targetLabel(puzzle, params.zoneId) })
         : t("È l'unica persona nella stanza in cui si trova."),
+  },
+  // «Nella sua stanza solo queste persone possono starci»: whoever else is in the owner's room is in the set (nobody is required to be).
+  onlyTheseInRoom: {
+    label: t("Nella sua stanza possono starci solo queste persone"),
+    params: [
+      {
+        name: "personIds",
+        kind: "characterOrObjectMulti",
+        onlyCharacters: true,
+        label: t("Persone (Ctrl/Cmd-click per sceglierne più di una)"),
+      },
+    ],
+    describe: (params, puzzle) => t("Nella sua stanza non c'è nessuno, a parte {names}.", { names: personNames(params, puzzle) }),
+    negatedDescribe: (params, puzzle) => t("Nella sua stanza c'è qualcuno che non è fra {names}.", { names: personNames(params, puzzle) }),
   },
   inRoomCorner: {
     label: t("Si trova in un angolo della sua stanza"),

@@ -149,7 +149,8 @@ export function missingParams(clueLike) {
     } else if (p.kind === "number") {
       if (!p.optional && !(Number.isFinite(v) && v >= (p.min ?? 1))) missing.push(cleanParamLabel(p.label));
     } else if (p.kind === "enum") {
-      if (v === undefined || v === null) missing.push(cleanParamLabel(p.label));
+      // a choice with a declared default (the usual meaning) may stay absent: older cases and imports never wrote it
+      if ((v === undefined || v === null) && p.default === undefined) missing.push(cleanParamLabel(p.label));
     }
   }
   return missing;

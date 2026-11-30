@@ -202,7 +202,7 @@ export const tests = [
     },
   },
   {
-    name: "resolveClueHoverCells: noOneInRowOrCol (riga) risolve a tutte le celle occupabili di quella riga (indice 1-based)",
+    name: "resolveClueHoverCells: peopleIn (riga o colonna) (riga) risolve a tutte le celle occupabili di quella riga (indice 1-based)",
     fn: () => {
       const puzzle = basePuzzle(); // 4x4
       const clue = addClue(puzzle, null, "peopleIn", { axis: "row", index: 2, count: 0 }); // riga 2 -> indice 0-based 1
@@ -212,7 +212,7 @@ export const tests = [
     },
   },
   {
-    name: "resolveClueHoverCells: noOneInRowOrCol (colonna) esclude le celle bloccate, come positionsInZone",
+    name: "resolveClueHoverCells: peopleIn (riga o colonna) (colonna) esclude le celle bloccate, come positionsInZone",
     fn: () => {
       const puzzle = basePuzzle(); // 4x4
       setBlocked(puzzle.grid, 1, 2, true); // riga 1, colonna 2 (indice 0-based) bloccata
@@ -324,7 +324,7 @@ export const tests = [
     },
   },
   {
-    name: "resolveClueHoverCells: exactlyOneNear (generico) risolve al bersaglio come qualunque altro characterOrObject",
+    name: "resolveClueHoverCells: peopleNear (uno) (generico) risolve al bersaglio come qualunque altro characterOrObject",
     fn: () => {
       const puzzle = basePuzzle();
       placeObject(puzzle.grid, "door", 1, 0, "W"); // sul bordo della mappa: una sola casella

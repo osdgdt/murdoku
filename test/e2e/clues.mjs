@@ -67,6 +67,11 @@ async function run(label, viewport) {
   await page.click('[data-key="new-generic"]');
   await page.waitForSelector("#clue-wizard:not([hidden])");
   check(`${label}: step 1 lists families`, (await page.locator("#clue-wizard .clue-family").count()) >= 1);
+  // the second level: a family opens its clues, "all families" goes back to the tiles
+  await page.locator("#clue-wizard .clue-family-tile").first().click();
+  check(`${label}: a family lists its clues`, (await page.locator("#clue-wizard .clue-type-card").count()) >= 1);
+  await page.locator('#clue-wizard [data-key="family-back"]').click();
+  check(`${label}: back to the families`, (await page.locator("#clue-wizard .clue-family-tile").count()) >= 1);
   await page.fill('#clue-wizard [data-key="search"]', "diagonale");
   const found = await page.locator("#clue-wizard .clue-type-card").count();
   check(`${label}: search narrows the types`, found >= 0);

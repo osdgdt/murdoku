@@ -93,13 +93,13 @@ function resolveClueHoverCellsUnsafe(clue, puzzle, placementMap) {
     }
   }
 
-  // noOneInRowOrCol: axis+index individuano geometricamente un'intera riga o
+  // peopleIn (riga o colonna): axis+index individuano geometricamente un'intera riga o
   // colonna (index è 1-based, come le etichette R1/C1... — stessa convenzione
   // -1 già usata dal predicato di inRowOrCol), ma nessun kind dichiarato
   // corrisponde a un ramo del cammino generico sopra. Rispecchia l'esclusione
   // delle sole celle bloccate già usata da positionsInZone (predicates.js) —
   // non la più severa isOccupiable — per coerenza con l'evidenziazione di
-  // noOneInRoom basata su zona, il suo fratello strutturale.
+  // peopleIn (stanza, nessuno) basata su zona, il suo fratello strutturale.
   if (clue.type === "peopleIn" && (clue.params?.axis === "row" || clue.params?.axis === "col") && clue.params?.index != null) {
     const idx = clue.params.index - 1;
     const { rows, cols } = puzzle.grid.size;
@@ -114,11 +114,11 @@ function resolveClueHoverCellsUnsafe(clue, puzzle, placementMap) {
     }
   }
 
-  // inRowOrCol: stessa geometria di noOneInRowOrCol sopra (stessa forma di
+  // inRowOrCol: stessa geometria di peopleIn (riga o colonna) sopra (stessa forma di
   // parametri/convenzione 1-based), solo posseduto da un personaggio invece
   // che generico — il bersaglio dell'indizio È la riga/colonna stessa. Stesso
   // gap di "nessun kind dichiarato corrisponde a un ramo del cammino
-  // generico" già visto per noOneInRowOrCol: senza questo blocco, hoverare
+  // generico" già visto per peopleIn (riga o colonna): senza questo blocco, hoverare
   // questo indizio non evidenziava mai nulla.
   if (clue.type === "inRowOrCol" && clue.params?.axis && clue.params?.index != null) {
     const idx = clue.params.index - 1;

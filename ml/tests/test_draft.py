@@ -1,5 +1,6 @@
 """La bozza corretta a mano → caso dell'app → giudizio del solver (serve Node, come test_validate)."""
 
+import json
 import shutil
 
 import pytest
@@ -419,3 +420,56 @@ def test_scheda_vuota_e_un_problema_ma_dichiarata_senza_indizi_no():
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
     assert [c for c in puzzle["clues"] if c["characterId"] == puzzle["characters"][0]["id"]] == []
+
+
+# ---- bozze fatte con tipi di indizio che l'app ha rinominato
+def _old_draft():
+    d = tiny_draft()
+    d["cards"][0]["extra"] = [
+        {"type": "rowOrColWith", "negate": False, "params": {"axis": "col", "targetId": {"object": "chair"}}},
+        {"type": "sameRoomAs", "negate": True, "params": {"targetId": {"name": "Bors"}}},
+        {"type": "aloneInRooms", "negate": False, "params": {"zoneIds": [{"room": "Sala"}]}},
+        {"type": "orClue", "negate": False, "params": {"joiner": "or", "a": {"type": "sameRoomAs", "params": {"targetId": {"name": "Bors"}}}, "b": {"type": "adjacent", "params": {"targetId": {"object": "chair"}}}}},
+    ]
+    d["general"] = [{"type": "inRowOrColWithAny", "negate": False, "params": {"axis": "row", "targetIds": [{"name": "Anna"}, {"name": "Bors"}]}}]
+    return d
+
+
+def test_i_tipi_vecchi_diventano_quelli_di_oggi_con_lo_stesso_significato():
+    d = _old_draft()
+    assert D.upgrade_clue_types(d) == 5
+    row, room, alone, nested = d["cards"][0]["extra"]
+    assert row == {"type": "sharesWith", "negate": False, "params": {"relation": "same", "axis": "col", "targetId": {"object": "chair"}, "where": "anywhere"}}
+    assert room["type"] == "sharesWith" and room["negate"] is True and room["params"]["axis"] == "room" and room["params"]["targetId"] == {"name": "Bors"}
+    assert alone == {"type": "inRooms", "negate": False, "params": {"zoneIds": [{"room": "Sala"}], "count": 1}}
+    assert nested["params"]["a"]["type"] == "sharesWith" and nested["params"]["b"]["type"] == "adjacent"  # anche dentro un «oppure»
+    either = d["general"][0]
+    assert either["type"] == "orClue" and either["params"]["a"]["params"]["targetId"] == {"name": "Anna"}
+    assert either["params"]["b"]["type"] == "sharesWith" and either["params"]["b"]["params"]["targetId"] == {"name": "Bors"}
+    assert D.upgrade_clue_types(d) == 0  # già convertita: non cambia più nulla
+
+
+def test_gli_indizi_convertiti_sono_tipi_che_il_menu_conosce_e_si_risolvono():
+    d = _old_draft()
+    D.upgrade_clue_types(d)
+    known = {t["id"] for t in D.clue_catalog()}
+    for e in d["cards"][0]["extra"] + d["general"]:
+        assert e["type"] in known
+    puzzle, _, problems, _ = D.assemble(d)
+    assert not [p for p in problems if "sconosciut" in p or "tipo" in p], problems
+    assert {c["type"] for c in puzzle["clues"]} >= {"sharesWith", "inRooms"}
+
+
+def test_aprire_una_bozza_vecchia_la_converte_e_convert_old_drafts_la_riscrive_con_una_copia(tmp_path, monkeypatch):
+    monkeypatch.setattr(D, "drafts_dir", lambda: tmp_path / "bozze")
+    (tmp_path / "bozze").mkdir()
+    d = _old_draft()
+    d["number"] = 7
+    D.draft_path(7).write_text(json.dumps(d), encoding="utf-8")
+    assert D.load_draft(7)["cards"][0]["extra"][0]["type"] == "sharesWith"  # la lettura converte
+    assert D.convert_old_drafts() == [(7, 5)]
+    on_disk = json.loads(D.draft_path(7).read_text(encoding="utf-8"))
+    assert on_disk["cards"][0]["extra"][0]["type"] == "sharesWith"
+    backup = tmp_path / "bozze_prima_della_conversione" / "007.json"
+    assert json.loads(backup.read_text(encoding="utf-8"))["cards"][0]["extra"][0]["type"] == "rowOrColWith"
+    assert D.convert_old_drafts() == []  # niente da rifare, e la copia non si sovrascrive

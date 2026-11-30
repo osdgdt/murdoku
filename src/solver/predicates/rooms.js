@@ -36,16 +36,8 @@ export const builders = {
       if (!a) return undefined;
       const candidates = lineCandidates(puzzle, pm, a, params);
       if (candidates === null) return undefined;
-      return candidates.some((tp) => sharesLine(puzzle, a, tp, params.axis));
-    };
-  },
-  notSharesWith: ({ puzzle, ownerId, params }) => {
-    return (pm) => {
-      const a = posOfCharacter(pm, ownerId);
-      if (!a) return undefined;
-      const candidates = lineCandidates(puzzle, pm, a, params);
-      if (candidates === null) return undefined;
-      return candidates.some((tp) => !sharesLine(puzzle, a, tp, params.axis));
+      const wanted = params.relation !== "notSame";
+      return candidates.some((tp) => sharesLine(puzzle, a, tp, params.axis) === wanted);
     };
   },
   // In one of the rooms; with a count, exactly that many people (the owner included) are in them. Too many already: false early.
@@ -196,6 +188,23 @@ export const builders = {
       if (params.zoneId && za !== params.zoneId) return false;
       for (const c of puzzle.characters) {
         if (c.id === ownerId) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (pos && zoneAt(puzzle, pos) === za) return false;
+      }
+      return isComplete ? true : undefined;
+    };
+  },
+
+  // Everybody else in the owner's room is in the set. Someone outside it there: false at once; all placed and none: true.
+  onlyTheseInRoom: ({ puzzle, ownerId, params }) => {
+    const allowed = new Set(params.personIds || []);
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const za = zoneAt(puzzle, a);
+      if (za === null || za === undefined) return false; // not in any room at all
+      for (const c of puzzle.characters) {
+        if (c.id === ownerId || allowed.has(c.id)) continue;
         const pos = posOfCharacter(pm, c.id);
         if (pos && zoneAt(puzzle, pos) === za) return false;
       }

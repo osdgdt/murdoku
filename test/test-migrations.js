@@ -212,4 +212,27 @@ export const tests = [
       assertEqual(by["3"].params.a.params.joiner, "and");
     },
   },
+  {
+    name: "migratePuzzle 8→9: notSharesWith diventa sharesWith con relation «notSame» (anche annidato)",
+    fn: () => {
+      const side = { type: "notSharesWith", params: { axis: "row", targetId: "x", where: "anywhere" } };
+      const doc = {
+        schemaVersion: 8,
+        characters: [],
+        clues: [
+          { id: "1", type: "notSharesWith", characterId: "a", negate: true, params: { axis: "col", targetId: "x", where: "ownRoom" } },
+          { id: "2", type: "sharesWith", characterId: "a", params: { axis: "col", targetId: "x", where: "anywhere" } },
+          { id: "3", type: "orClue", characterId: "a", params: { a: side, b: side } },
+        ],
+      };
+      migratePuzzle(doc);
+      const by = Object.fromEntries(doc.clues.map((c) => [c.id, c]));
+      assertEqual(by["1"].type, "sharesWith");
+      assertEqual(by["1"].params.relation, "notSame");
+      assert(by["1"].negate === true, "la negazione resta");
+      assertEqual(by["2"].params.relation, undefined);
+      assertEqual(by["3"].params.a.type, "sharesWith");
+      assertEqual(by["3"].params.b.params.relation, "notSame");
+    },
+  },
 ];

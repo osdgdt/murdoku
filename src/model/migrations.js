@@ -219,6 +219,21 @@ const MIGRATIONS = [
     };
     if (Array.isArray(p.clues)) for (const clue of p.clues) upgrade(clue);
   },
+  // 8 -> 9: "does not share a row/column/room with" is no longer a type of its own: `notSharesWith` becomes `sharesWith`
+  // with `relation: "notSame"`. Same meaning, same solutions.
+  (p) => {
+    const upgrade = (spec) => {
+      if (!spec || typeof spec !== "object") return;
+      const params = spec.params && typeof spec.params === "object" ? spec.params : null;
+      if (!params) return;
+      for (const key of ["a", "b", "customClue"]) upgrade(params[key]);
+      if (spec.type === "notSharesWith") {
+        spec.type = "sharesWith";
+        params.relation = "notSame";
+      }
+    };
+    if (Array.isArray(p.clues)) for (const clue of p.clues) upgrade(clue);
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

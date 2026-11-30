@@ -24,6 +24,8 @@ const PROPERTY_PARAM = { targetId: "adjacentTo", objectTypeId: "sittingOn", cust
 
 // le stanze da scegliere in più (un insieme di stanze, «è l'unica persona in A, B o C») si fanno con una lista a scelta multipla
 const isRoomSet = (p) => p.kind === "characterOrObjectMulti" && p.onlyZones;
+// un insieme di persone (le sole che possono stare nella stessa stanza di qualcuno) si fa come un insieme di stanze
+const isPersonSet = (p) => p.kind === "characterOrObjectMulti" && p.onlyCharacters;
 
 function describeParam(def, p) {
   const isProperty = (def.params || []).some((q) => q.name === "property");
@@ -32,7 +34,7 @@ function describeParam(def, p) {
   if (values) values = values.filter((v) => v !== "");
   return {
     name: p.name,
-    kind: isRoomSet(p) ? "zoneMulti" : p.kind,
+    kind: isRoomSet(p) ? "zoneMulti" : isPersonSet(p) ? "personMulti" : p.kind,
     label: p.label || p.name,
     ...(optional ? { optional: true } : {}),
     ...(isProperty && PROPERTY_PARAM[p.name] ? { showIf: { property: PROPERTY_PARAM[p.name] } } : {}),
@@ -70,7 +72,7 @@ for (const [scope, ids] of [
       def.floors ||
       params.some(
         (p) =>
-          (!SIMPLE_KINDS.has(p.kind) && !isNestedCondition(p) && !isRoomSet(p)) ||
+          (!SIMPLE_KINDS.has(p.kind) && !isNestedCondition(p) && !isRoomSet(p) && !isPersonSet(p)) ||
           (p.kind === "enum" && !(p.values || []).length) ||
           HIDDEN_PARAMS.has(p.name)
       )

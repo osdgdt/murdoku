@@ -1687,7 +1687,7 @@ export const tests = [
     },
   },
   {
-    name: "predicate sharesWith / notSharesWith: «nella sua stanza» limita i bersagli; il «non» non è la negazione",
+    name: "predicate sharesWith (relation notSame): «nella sua stanza» limita i bersagli; il «non condivide» non è la negazione",
     fn: () => {
       const puzzle = basePuzzle(4, 4);
       const top = addZone(puzzle.grid, "Nord", "#cfe");
@@ -1701,7 +1701,7 @@ export const tests = [
       const target = objectTypeTargetId("table");
       const shares = addClue(puzzle, a.id, "sharesWith", { axis: "col", targetId: target, where: "ownRoom" });
       const sharesAnywhere = addClue(puzzle, a.id, "sharesWith", { axis: "col", targetId: target, where: "anywhere" });
-      const notShares = addClue(puzzle, a.id, "notSharesWith", { axis: "col", targetId: target, where: "ownRoom" });
+      const notShares = addClue(puzzle, a.id, "sharesWith", { relation: "notSame", axis: "col", targetId: target, where: "ownRoom" });
       assertEqual(at(shares, 1, 0), true, "colonna 0: il tavolo della sua stanza");
       assertEqual(at(shares, 0, 3), false, "colonna 3: il tavolo c'è ma è nell'altra stanza");
       assertEqual(at(sharesAnywhere, 0, 3), true, "ovunque: quel tavolo conta");
@@ -1712,13 +1712,35 @@ export const tests = [
       // «stessa stanza»: l'oggetto è nella stessa stanza di chi? basta uno nella sua stanza
       const room = addClue(puzzle, a.id, "sharesWith", { axis: "room", targetId: target });
       assertEqual(at(room, 1, 1), true, "la stanza Nord ha un tavolo");
-      const notRoom = addClue(puzzle, a.id, "notSharesWith", { axis: "room", targetId: target });
+      const notRoom = addClue(puzzle, a.id, "sharesWith", { relation: "notSame", axis: "room", targetId: target });
       assertEqual(at(notRoom, 1, 1), true, "c'è un tavolo nell'altra stanza");
       assert(describeClue(shares, puzzle).includes("nella sua stanza"), describeClue(shares, puzzle));
       assert(
         describeClue({ ...notShares, negate: true }, puzzle).startsWith("È sempre"),
         describeClue({ ...notShares, negate: true }, puzzle)
       );
+    },
+  },
+  {
+    name: "predicate onlyTheseInRoom: nella stanza del proprietario c'è solo chi è nell'insieme; nessuno è obbligato a esserci",
+    fn: () => {
+      const puzzle = basePuzzle(4, 4);
+      const zones = ["Nord", "Sud"].map((name) => addZone(puzzle.grid, name, "#cfe"));
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) paintCellZone(puzzle.grid, r, c, zones[r < 2 ? 0 : 1].id);
+      const a = addCharacter(puzzle, "A", "person1");
+      const b = addCharacter(puzzle, "B", "person2");
+      const c = addCharacter(puzzle, "C", "person3");
+      const clue = addClue(puzzle, a.id, "onlyTheseInRoom", { personIds: [b.id] });
+      const holds = (cast, complete = true) =>
+        buildPredicate(clue, puzzle)(mapOf(Object.entries(cast).map(([id, [row, col]]) => [id, { row, col }])), complete);
+      assertEqual(holds({ [a.id]: [0, 0], [b.id]: [1, 1], [c.id]: [3, 3] }), true, "B con A: ammesso");
+      assertEqual(holds({ [a.id]: [0, 0], [b.id]: [3, 1], [c.id]: [2, 3] }), true, "A è sola: nessuno è obbligato a esserci");
+      assertEqual(holds({ [a.id]: [0, 0], [b.id]: [3, 1], [c.id]: [1, 3] }), false, "C è nella stanza di A e non è nell'insieme");
+      assertEqual(holds({ [a.id]: [0, 0], [c.id]: [1, 3] }, false), false, "già falso: C con A, B non ancora piazzata");
+      assertEqual(holds({ [a.id]: [0, 0], [b.id]: [1, 1] }, false), undefined, "C non è ancora piazzata");
+      assertEqual(holds({ [b.id]: [1, 1], [c.id]: [3, 3] }, false), undefined, "A non è ancora piazzata");
+      assert(describeClue(clue, puzzle).includes("a parte B"), describeClue(clue, puzzle));
+      assert(describeClue({ ...clue, negate: true }, puzzle).includes("non è fra B"), describeClue({ ...clue, negate: true }, puzzle));
     },
   },
   {

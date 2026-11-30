@@ -290,9 +290,19 @@ function changed() {
   clearTimeout(saveTimer); saveTimer = setTimeout(async () => { try { await api("/api/save", state.draft); $("#saved").textContent = "salvato"; } catch (e) { $("#saved").textContent = "ERRORE: " + e.message; } }, 600);
   scheduleParse(400);
 }
-function scheduleParse(ms) {
+// L'analisi delle schede (la frase letta dalla grammatica) arriva dal server: può tardare, fallire (col telefono la rete va e viene) o
+// arrivare fuori ordine. `sig` dice per quali frasi era stata chiesta: se la bozza è cambiata nel frattempo non si fida di lei, e se la
+// richiesta fallisce si riprova. Gli indizi fatti col menu stanno nella bozza e si vedono sempre, senza aspettare l'analisi.
+let parseSeq = 0;
+function cardsSig() { return state.draft ? JSON.stringify(state.draft.cards.map(c => [c.letter, c.name, c.sentence, !!c.victim])) : ""; }
+function scheduleParse(ms, attempt = 0) {
   clearTimeout(parseTimer);
-  parseTimer = setTimeout(async () => { try { const r = await api("/api/parse", state.draft); state.analysis = r; if (state.tab === "cards") renderResults(); } catch (e) { /* si vede dall'esito */ } }, ms);
+  parseTimer = setTimeout(async () => {
+    const seq = ++parseSeq, sig = cardsSig();
+    try { const r = await api("/api/parse", state.draft); if (seq !== parseSeq) return; r.sig = sig; state.analysis = r; state.parseFailed = false; }
+    catch (e) { if (seq !== parseSeq) return; state.parseFailed = true; if (attempt < 4) scheduleParse(1500 * (attempt + 1), attempt + 1); }
+    if (state.tab === "cards") renderResults();
+  }, ms);
 }
 
 // ---------------------------------------------------------------- editor
@@ -338,9 +348,11 @@ function renderCards(ed) {
         : "Attenzione: i nomi non sono stati letti tutti, le lettere (A, B, C…) sono quelle dell'ordine di lettura e possono essere sbagliate. Controlla i nomi sulla foto, correggili e premi «Ordina le lettere per nome»."),
       list, el("button", { onclick: () => { d.cards.push({ letter: "?", name: "", sentence: "", victim: false }); relabel(); renderEditor(); changed(); } }, "+ aggiungi una scheda (persa dalla lettura)"),
       el("button", { onclick: sortByName, title: "Ordina le schede e assegna A, B, C… dall'ordine alfabetico dei nomi (la vittima è V)" }, "Ordina le lettere per nome")), generalList());
-  renderResults();
-  d.cards.forEach(renderClueMenu);
-  renderGeneralMenu();
+  // I pulsanti dei menu per primi, e ognuno per conto suo: se un pezzo della pagina va in errore (un'analisi vecchia, un indizio
+  // strano) gli altri si disegnano lo stesso, e il pulsante «+ indizio con il menu» non scompare.
+  d.cards.forEach(c => { try { renderClueMenu(c); } catch (e) { console.error("menu della scheda " + c.letter, e); } });
+  try { renderGeneralMenu(); } catch (e) { console.error("menu generale", e); }
+  try { renderResults(); } catch (e) { console.error("risultati delle schede", e); }
 }
 function wordingBox() {
   if (meta.grammarError) return el("p", { class: "msg warn" }, "Errore nella tua grammatica personale: " + meta.grammarError);
@@ -385,6 +397,7 @@ function targetValue(v) {
 }
 function typeOf(id) { return (meta.clueTypes || []).find(t => t.id === id); }
 function manualText(e) {
+  if (!e || !e.type) return "?";
   const t = typeOf(e.type); if (!t) return e.type;
   if (t.combinator) { const joiner = e.params.joiner === "and" ? " e inoltre " : " oppure "; return (e.negate ? "NON — " : "") + "(" + manualText(e.params.a) + ")" + joiner + "(" + manualText(e.params.b) + ")"; }
   const bits = t.params.map(p => {
@@ -513,14 +526,18 @@ function generalList() {
     ...rows, el("div", { id: "menuGeneral" }));
 }
 function renderResults() {
-  const a = state.analysis; if (!a || state.tab !== "cards") return;
+  if (state.tab !== "cards") return;
+  const a = state.analysis; const fresh = !!a && a.sig === cardsSig(); // l'analisi vale per queste frasi?
   state.draft.cards.forEach((c, i) => {
-    const box = $("#res" + c.letter); if (!box) return; const r = a.cards[i]; if (!r) return;
-    const manual = r.clues.filter(x => x.manual);
+    const box = $("#res" + c.letter); if (!box) return;
+    // gli indizi fatti col menu stanno nella bozza (`extra`): si vedono sempre, anche se l'analisi manca o è vecchia
+    const menuLines = (c.extra || []).map((e, k) => ({ e, k })).filter(x => x.e && x.e.type).map(({ e, k }) => el("div", { class: "clue" }, "✓ col menu: " + manualText(e) + " ",
+      el("button", { title: "toglie questo indizio", onclick: ev => { ev.stopPropagation(); c.extra.splice(k, 1); renderEditor(); changed(); } }, "✕")));
+    const r = fresh ? a.cards[i] : null;
+    if (!r) { box.replaceChildren(...menuLines, el("div", { class: "msg" }, state.parseFailed ? "⚠ analisi della frase non riuscita (rete?): riprovo…" : "analisi della frase in corso…")); return; }
     box.replaceChildren(
       ...r.clues.filter(x => !x.manual).map(x => el("div", { class: "clue" }, "✓ " + clueText(x) + ((state.draft.wording || meta.defaultWording) === "mio" && x.source ? "  →  nel gioco: «" + x.source + "»" : ""))),
-      ...manual.map((x, k) => el("div", { class: "clue" }, "✓ col menu: " + manualText(c.extra[k]) + " ",
-        el("button", { title: "toglie questo indizio", onclick: ev => { ev.stopPropagation(); c.extra.splice(k, 1); renderEditor(); changed(); } }, "✕"))),
+      ...menuLines,
       ...(r.victim ? [el("div", { class: "clue" }, "✓ vittima, sola con l'assassino")] : []),
       ...r.unknown.filter(Boolean).map(x => el("div", { class: "unk" }, "✗ non capita: " + x + " ",
         el("button", { title: "L'ho scritto col menu: non è più un problema", onclick: ev => { ev.stopPropagation(); (c.covered = c.covered || []).push(x); renderEditor(); changed(); } }, "fatto col menu"))),
@@ -746,7 +763,7 @@ async function refineSolution() {
 }
 async function runCheck() {
   busy("Il solver sta giudicando…");
-  try { state.outcome = await api("/api/check", state.draft); state.analysis = { cards: state.outcome.cards, problems: state.outcome.problems }; state.tab = "out"; renderEditor(); }
+  try { state.outcome = await api("/api/check", state.draft); state.analysis = { cards: state.outcome.cards, problems: state.outcome.problems, sig: cardsSig() }; state.tab = "out"; renderEditor(); }
   catch (e) { alert(e.message); }
   busy();
 }

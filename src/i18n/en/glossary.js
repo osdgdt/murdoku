@@ -35,8 +35,8 @@ export default {
   "{a}, {b} e {c}: tre persone, tre righe e tre colonne diverse.":
     "{a}, {b} and {c}: three people, three different rows and three different columns.",
   "Il bersaglio di un indizio": "A clue's target",
-  "Molti indizi parlano di un «bersaglio»: può essere un personaggio, un singolo oggetto (una pianta precisa), una stanza, oppure «qualsiasi» oggetto di un tipo (una qualunque pianta, una qualunque porta). Con «qualsiasi» basta che l'indizio sia vero per uno qualunque di quegli oggetti.":
-    "Many clues talk about a “target”: a character, one specific object (a particular plant), a room, or “any” object of a type (any plant, any door). With “any”, the clue only has to hold for one of those objects.",
+  "Molti indizi parlano di un «bersaglio»: può essere un personaggio, un singolo oggetto (una pianta precisa), una stanza, oppure «qualsiasi» oggetto di un tipo (una qualunque pianta, una qualunque porta). Con «qualsiasi» basta che l'indizio sia vero per uno qualunque di quegli oggetti. Con «Più di uno (basta uno qualunque)» si può scegliere anche un insieme di bersagli (due persone, due stanze, due tipi di oggetto…): basta che l'indizio sia vero per uno qualunque di essi.":
+    "Many clues talk about a “target”: a character, one specific object (a particular plant), a room, or “any” object of a type (any plant, any door). With “any”, the clue only has to hold for one of those objects. With “More than one (any one will do)” you can also choose a set of targets (two people, two rooms, two object types…): the clue only has to hold for any one of them.",
   "Una persona collocata e un oggetto contano come bersagli allo stesso modo: l'indizio guarda dove si trovano.":
     "A placed person and an object count as targets in the same way: the clue looks at where they are.",
   "Il riquadro «no»": "The “no” box",
@@ -53,8 +53,8 @@ export default {
     "Only the target's own room counts: the cell to the right of the plant, beyond the wall, is in the Lounge and doesn't count.",
   "Il personaggio sta in una delle quattro caselle in diagonale rispetto al bersaglio. A differenza di «accanto», le stanze qui non contano.":
     "The character stands on one of the four cells diagonal to the target. Unlike “next to”, rooms don't matter here.",
-  "Il personaggio sta proprio sopra un oggetto di quel tipo. Si può stare solo su ciò che è basso e piatto: tappeti, sedie, sgabelli, letti, panche, troni, pozze di fango e cavalli (di un cavallo si dice «in sella a»). Non su uno scaffale o un tavolo.":
-    "The character stands right on an object of that type. You can only stand on things that are low and flat: rugs, chairs, stools, beds, benches, thrones, mud puddles and horses (on a horse you are “riding” it). Not on a shelf or a table.",
+  "Il personaggio sta proprio sopra un oggetto di quel tipo. Si può stare solo su ciò che è basso e piatto: tappeti, sedie, sgabelli, letti, panche, troni, pozze di fango e cavalli (di un cavallo si dice «in sella a»). Non su uno scaffale o un tavolo. Un oggetto può stare sopra un tappeto: chi è su una sedia che sta su un tappeto è su entrambi.":
+    "The character stands right on an object of that type. You can only stand on things that are low and flat: rugs, chairs, stools, beds, benches, thrones, mud puddles and horses (on a horse you are “riding” it). Not on a shelf or a table. An object can stand on a rug: whoever is on a chair that stands on a rug is on both.",
   "Per ogni tipo di oggetto che c'è sulla mappa (un tavolo, una pianta, un animale…) almeno una persona sta accanto a uno di quel tipo. Porte e finestre non contano.":
     "For every type of object on the map (a table, a plant, an animal…) at least one person stands next to one of that type. Doors and windows don't count.",
   "Il personaggio sta su una casella con un sigillo. Il sigillo di Anubi vuole chi ci sta da solo nella sua stanza, quello di Ra vuole chi ci sta in compagnia: l'indizio dice solo su quale dei due sta (o su uno qualsiasi).":
@@ -79,8 +79,8 @@ export default {
     "The character lies in a given direction from the target. With a distance (“2 columns east”) only that column (or row) counts, whatever the other coordinate. Without a distance, being on that side at any distance is enough.",
   "Non dice chi: dice che c'è qualcuno, a quella direzione e distanza dal personaggio. Si può restringere a chi ha una certa caratteristica (un uomo, una donna, chi è accanto a un oggetto…).":
     "It doesn't say who: it says there is someone, in that direction and at that distance from the character. It can be narrowed to people with a certain trait (a man, a woman, someone next to an object…).",
-  "Il personaggio è quello più a nord (o sud, est, ovest) di tutti, oppure della sua stanza. Può valere solo tra chi ha una certa caratteristica. Una persona a pari altezza con lui lo rende falso.":
-    "The character is the northernmost (or southernmost, easternmost, westernmost) of everyone, or of their room. It can apply only among people with a certain trait. Someone level with them makes it false.",
+  "Il personaggio è quello più a nord (o sud, est, ovest) di tutti, oppure della sua stanza. Può valere solo tra chi ha una certa caratteristica (un uomo, una donna, chi è in piedi o seduto…). Una persona a pari altezza con lui lo rende falso.":
+    "The character is the northernmost (or southernmost, easternmost, westernmost) of everyone, or of their room. It can apply only among people with a certain trait (a man, a woman, someone standing or seated…). Someone level with them makes it false.",
 
   // lines
   "Il personaggio sta nella riga o nella colonna indicata. Si conta da 1, come le etichette ai bordi della griglia.":
@@ -154,8 +154,8 @@ export default {
     "Exactly one person is next to the target: not none, not two or more.",
   "Due persone precise si trovano nella stessa stanza (il resto della scena non importa).":
     "Two specific people are in the same room (the rest of the scene doesn't matter).",
-  "Un certo numero di stanze sono vuote (oppure occupate): si contano le stanze, non le persone.":
-    "A certain number of rooms are empty (or occupied): rooms are counted, not people.",
+  "Un certo numero di stanze sono vuote (oppure occupate): si contano le stanze, non le persone. Si può contare solo fra alcune stanze scelte (per esempio «esattamente due delle stanze A, B e C sono vuote»).":
+    "A certain number of rooms are empty (or occupied): rooms are counted, not people. You can count only among some chosen rooms (for example “exactly two of rooms A, B and C are empty”).",
   "Le stanze vuote sono esattamente quel numero, e hanno tutte lo stesso numero di caselle.":
     "The empty rooms are exactly that many, and all have the same number of cells.",
   "Qui Cucina e Bagno hanno 6 caselle ciascuna; Salotto ne ha 4 e Studio 9.":

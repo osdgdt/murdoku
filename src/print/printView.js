@@ -66,9 +66,11 @@ function renderMapGrid(puzzle) {
       if (cellData.objectId) {
         const obj = grid.objects.find((o) => o.id === cellData.objectId);
         const def = obj && objectIcon(obj.typeId);
+        const rug = cellData.rugId ? grid.objects.find((o) => o.id === cellData.rugId) : null;
+        const rugDef = rug && objectIcon(rug.typeId);
         if (def) {
-          const wrap = el("span");
-          wrap.innerHTML = def.icon;
+          const wrap = el("span", { class: rugDef ? "on-rug" : "" });
+          wrap.innerHTML = rugDef ? `<span class="obj-under">${rugDef.icon}</span><span class="obj-over">${def.icon}</span>` : def.icon;
           cellNode.appendChild(wrap);
           const way = wayIdOf(obj);
           if (way) cellNode.appendChild(el("span", { class: "print-way-num" }, String(wayNumber.get(way))));

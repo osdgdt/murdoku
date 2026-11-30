@@ -12,6 +12,7 @@ import {
   characterHasProperty,
   personHasProperty,
 } from "./helpers.js";
+import { idsOf } from "../../model/targetSets.js";
 
 export const builders = {
   // Exactly `count` people in a room, row or column (count 0: nobody). Too many already: false early.
@@ -19,8 +20,9 @@ export const builders = {
     const room = params.axis !== "row" && params.axis !== "col";
     const index = params.index - 1;
     const wanted = params.count;
+    const rooms = idsOf(params.zoneId); // one room, or several: the people in all of them are counted together
     const inside = (pos) =>
-      room ? zoneAt(puzzle, pos) === params.zoneId : params.axis === "row" ? localRow(puzzle.grid, pos.row) === index : pos.col === index;
+      room ? rooms.includes(zoneAt(puzzle, pos)) : params.axis === "row" ? localRow(puzzle.grid, pos.row) === index : pos.col === index;
     return (pm, isComplete) => {
       let count = 0;
       for (const c of puzzle.characters) {
@@ -93,14 +95,17 @@ export const builders = {
   },
 
   roomsWithStateCount: ({ clue, puzzle, ownerId, params }) => {
+    // `zoneIds`: count only among these rooms (none chosen = every room of the map)
+    const among = new Set(params.zoneIds || []);
     return (pm, isComplete) => {
-      const totalZones = puzzle.grid.zones.length;
+      const considered = puzzle.grid.zones.map((z) => z.id).filter((id) => among.size === 0 || among.has(id));
+      const totalZones = considered.length;
       const occupiedZones = new Set();
       for (const c of puzzle.characters) {
         const pos = posOfCharacter(pm, c.id);
         if (!pos) continue;
         const z = zoneAt(puzzle, pos);
-        if (z !== null) occupiedZones.add(z);
+        if (z !== null && considered.includes(z)) occupiedZones.add(z);
       }
       if (params.state === "empty") {
         const guaranteedEmpty = totalZones - occupiedZones.size;
@@ -205,7 +210,7 @@ export const builders = {
           anyUndetermined = true;
           continue;
         }
-        if (params.zoneId && zoneAt(puzzle, pos) !== params.zoneId) continue;
+        if (idsOf(params.zoneId).length > 0 && !idsOf(params.zoneId).includes(zoneAt(puzzle, pos))) continue;
         const has = characterHasProperty(puzzle, pm, c.id, params, isComplete);
         if (has === true) return false;
         if (has === undefined) anyUndetermined = true;

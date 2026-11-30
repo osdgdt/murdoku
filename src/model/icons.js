@@ -13,7 +13,8 @@ import { CHARACTER_ART } from "../skin/paper/characters.js";
 export const OBJECT_TYPES = {
   shelf: { label: t("Scaffale"), article: "uno", icon: paperSvg(OBJECT_ART.shelf) },
   plant: { label: t("Pianta"), article: "una", icon: paperSvg(OBJECT_ART.plant) },
-  carpet: { label: t("Tappeto"), article: "un", occupiable: true, icon: paperSvg(OBJECT_ART.carpet) },
+  // `floor: true`: it lies on the floor, so other furniture can stand ON it (see placeObject in grid.js)
+  carpet: { label: t("Tappeto"), article: "un", occupiable: true, floor: true, icon: paperSvg(OBJECT_ART.carpet) },
   chair: { label: t("Sedia"), article: "una", occupiable: true, seat: true, icon: paperSvg(OBJECT_ART.chair) },
   stool: { label: t("Sgabello"), article: "uno", occupiable: true, seat: true, icon: paperSvg(OBJECT_ART.stool) },
   table: { label: t("Tavolo"), article: "un", icon: paperSvg(OBJECT_ART.table) },
@@ -210,6 +211,11 @@ export function isEdgeObjectType(typeId) {
 // or a stool, not a rug (`seat: true`).
 export function isObjectTypeSeat(typeId) {
   return !!OBJECT_TYPES[typeId]?.seat;
+}
+
+// A rug lies on the floor: furniture can be put on top of it and the rug stays under.
+export function isObjectTypeFloor(typeId) {
+  return !!OBJECT_TYPES[typeId]?.floor;
 }
 
 export function objectIcon(typeId) {

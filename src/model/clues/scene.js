@@ -1,5 +1,5 @@
 import { t } from "../../i18n/i18n.js";
-import { targetLabel, axisNoun, describeProperty, describeNestedClue, propertyParams, objectTypePhrase } from "./shared.js";
+import { targetLabel, joinAnd, axisNoun, describeProperty, describeNestedClue, propertyParams, objectTypePhrase } from "./shared.js";
 
 // "No one [who is X] is in the room Z" and its negation ("Someone ..."), for noOneWithProperty.
 function noOneWithPropertySentence(params, puzzle, negated) {
@@ -32,6 +32,15 @@ function peopleInSentence(params, puzzle, negated) {
   const v = room ? targetLabel(puzzle, params.zoneId) : "";
   const axis = room ? "" : axisNoun(params.axis);
   const index = params.index;
+  if (room && Array.isArray(params.zoneId)) {
+    // several rooms: the people in ALL of them are counted together
+    const rooms = joinAnd(params.zoneId.map((id) => targetLabel(puzzle, id)));
+    if (count === 0)
+      return negated ? t("Qualcuno si trova nelle stanze {rooms}.", { rooms }) : t("Nessuno si trova nelle stanze {rooms}.", { rooms });
+    if (negated) return t("Non è vero che esattamente {count} persone si trovano, in tutto, nelle stanze {rooms}.", { count, rooms });
+    if (count === 1) return t("Esattamente una persona si trova in una delle stanze {rooms}.", { rooms });
+    return t("Esattamente {count} persone si trovano, in tutto, nelle stanze {rooms}.", { count, rooms });
+  }
   if (count === 0) {
     if (negated)
       return room ? t("Qualcuno si trova nella stanza {v}.", { v }) : t("Qualcuno si trova nella {axis} {index}.", { axis, index });
@@ -82,6 +91,8 @@ function exactlyNWithPropertySentence(params, puzzle) {
       return one ? t("Esattamente una donna.") : t("Esattamente {count} donne.", { count });
     case "seated":
       return one ? t("Esattamente una persona è seduta.") : t("Esattamente {count} persone sono sedute.", { count });
+    case "standing":
+      return one ? t("Esattamente una persona è in piedi.") : t("Esattamente {count} persone sono in piedi.", { count });
     case "sittingOn": {
       const object = objectTypePhrase(params.objectTypeId);
       return one
@@ -120,7 +131,7 @@ export const SCENE_CLUES = {
         labels: { room: t("Stanza"), row: t("Riga"), col: t("Colonna") },
         label: t("Dove"),
       },
-      { name: "zoneId", kind: "zone", label: t("Stanza"), showIf: { axis: ["room"] } },
+      { name: "zoneId", kind: "zone", set: true, label: t("Stanza"), showIf: { axis: ["room"] } },
       { name: "index", kind: "number", min: 1, label: t("Numero (1 = la prima)"), showIf: { axis: ["row", "col"] } },
       { name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") },
     ],
@@ -191,9 +202,28 @@ export const SCENE_CLUES = {
         labels: { empty: t("vuote"), occupied: t("piene (almeno una persona)") },
         label: t("Stato"),
       },
+      // «fra queste stanze»: the count is taken among them only (none chosen: every room of the map)
+      {
+        name: "zoneIds",
+        kind: "characterOrObjectMulti",
+        onlyZones: true,
+        optional: true,
+        label: t("Solo fra queste stanze (vuoto = tutte)"),
+      },
     ],
-    describe: (params) => {
+    describe: (params, puzzle) => {
       const count = params.count;
+      if (Array.isArray(params.zoneIds) && params.zoneIds.length > 0) {
+        const rooms = joinAnd(params.zoneIds.map((id) => targetLabel(puzzle, id)));
+        if (params.state === "empty") {
+          return count === 1
+            ? t("Esattamente {count} stanza fra {rooms} è vuota.", { count, rooms })
+            : t("Esattamente {count} stanze fra {rooms} sono vuote.", { count, rooms });
+        }
+        return count === 1
+          ? t("Esattamente {count} stanza fra {rooms} è piena.", { count, rooms })
+          : t("Esattamente {count} stanze fra {rooms} sono piene.", { count, rooms });
+      }
       if (params.state === "empty") {
         return count === 1 ? t("Esattamente {count} stanza è vuota.", { count }) : t("Esattamente {count} stanze sono vuote.", { count });
       }
@@ -232,7 +262,7 @@ export const SCENE_CLUES = {
     scope: "generic",
     label: t("Nessuno è... (ovunque, o in una stanza specifica)"),
     params: [
-      { name: "zoneId", kind: "zone", optional: true, label: t("Solo in questa stanza (vuoto = ovunque)") },
+      { name: "zoneId", kind: "zone", optional: true, set: true, label: t("Solo in questa stanza (vuoto = ovunque)") },
       {
         name: "onlyGender",
         kind: "enum",

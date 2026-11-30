@@ -12,7 +12,20 @@ import { describeClue } from "../clueTypes.js";
 import { t, getLanguage } from "../../i18n/i18n.js";
 import { zoneDisplayName } from "../placeNames.js";
 
+// «A, B o C» / «A, B or C»: the words of a clue that speaks of a set (any one of them will do).
+export function joinOr(items) {
+  if (items.length <= 1) return items[0] ?? "";
+  return t("{list} o {last}", { list: items.slice(0, -1).join(", "), last: items[items.length - 1] });
+}
+
+// «A, B e C» / «A, B and C»: the words for a set whose members are counted together.
+export function joinAnd(items) {
+  if (items.length <= 1) return items[0] ?? "";
+  return t("{list} e {last}", { list: items.slice(0, -1).join(", "), last: items[items.length - 1] });
+}
+
 export function targetLabel(puzzle, targetId) {
+  if (Array.isArray(targetId)) return joinOr(targetId.map((id) => targetLabel(puzzle, id)));
   if (isObjectCategoryTarget(targetId)) return objectCategoryPhrase(parseObjectCategoryTarget(targetId));
   if (isObjectTypeTarget(targetId)) {
     return objectTypePhrase(parseObjectTypeTarget(targetId));
@@ -50,6 +63,7 @@ function specificObjectPhrase(puzzle, object) {
 // doubles as the dictionary key for the English one ("a"); the label is
 // already translated.
 export function objectTypePhrase(typeId) {
+  if (Array.isArray(typeId)) return joinOr(typeId.map(objectTypePhrase)); // a set of types: «una sedia o uno sgabello»
   const def = OBJECT_TYPES[typeId];
   if (!def) return t("un oggetto");
   // "un'incudine" (no space after an elided article); English takes its own article ("an anvil").
@@ -89,7 +103,7 @@ export function distancePhrase(direction, distance, dirLabel) {
 // type, with its own params) to test against the person in question — e.g.
 // "qualcuno due righe a nord di lei [che era] in una stanza adiacente al
 // bagno" nests a `zoneAdjacentTo` clue inside `someoneAtDirectionDistance`.
-export const PERSON_PROPERTIES = ["adjacentTo", "male", "female", "sittingOn", "seated", "custom"];
+export const PERSON_PROPERTIES = ["adjacentTo", "male", "female", "sittingOn", "seated", "standing", "custom"];
 export const PERSON_PROPERTY_LABELS = {
   adjacentTo: t("accanto a..."),
   male: t("un uomo"),
@@ -99,6 +113,8 @@ export const PERSON_PROPERTY_LABELS = {
   // per qualunque oggetto su cui ci si può sedere (sedia, sgabello, ecc.),
   // senza doverne scegliere uno.
   seated: t("seduto/a (su una sedia, uno sgabello, o simili)"),
+  // The opposite of "seduto/a": not on a seat (nor riding a horse). A person on a rug, a bed or the bare floor is standing.
+  standing: t("in piedi (non seduto/a)"),
   custom: t("che soddisfaceva un'altra condizione..."),
 };
 export const OBJECT_TYPE_IDS = Object.keys(OBJECT_TYPES);
@@ -129,6 +145,8 @@ export function describeProperty(params, puzzle) {
       });
     case "seated":
       return params.onlyGender === "female" ? t("seduta") : t("seduto");
+    case "standing":
+      return t("in piedi");
     default:
       return "?"; // no property chosen yet
   }
@@ -160,8 +178,15 @@ export function propertyClause(params, puzzle, verb) {
 
 export const propertyParams = [
   { name: "property", kind: "enum", values: PERSON_PROPERTIES, labels: PERSON_PROPERTY_LABELS, label: t("Proprietà") },
-  { name: "targetId", kind: "characterOrObject", label: t("Bersaglio (se 'accanto a')") },
-  { name: "objectTypeId", kind: "enum", values: SEAT_TYPE_IDS, labels: OBJECT_TYPE_LABELS, label: t("Tipo di oggetto (se 'seduto su')") },
+  { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio (se 'accanto a')") },
+  {
+    name: "objectTypeId",
+    kind: "enum",
+    multi: true,
+    values: SEAT_TYPE_IDS,
+    labels: OBJECT_TYPE_LABELS,
+    label: t("Tipo di oggetto (se 'seduto su')"),
+  },
   { name: "customClue", kind: "clueRef", label: t("Condizione (se 'un'altra condizione')") },
 ];
 // Same, but the property filter itself is optional ("chiunque") — for clue

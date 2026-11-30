@@ -1,5 +1,5 @@
 import { t } from "../../i18n/i18n.js";
-import { targetLabel, SHORT_DIRECTION_LABELS, STANDABLE_TYPE_IDS, OBJECT_TYPE_LABELS, objectTypePhrase } from "./shared.js";
+import { targetLabel, joinOr, SHORT_DIRECTION_LABELS, STANDABLE_TYPE_IDS, OBJECT_TYPE_LABELS, objectTypePhrase } from "./shared.js";
 import { isObjectTypeMount } from "../icons.js";
 import { roleName } from "../roles.js";
 import { DIRECTIONS, DIRECTION_LABELS } from "../../util/geometry.js";
@@ -7,9 +7,10 @@ import { DIRECTIONS, DIRECTION_LABELS } from "../../util/geometry.js";
 // Clues about hidden roles (see model/roles.js). The choices of `roleId` are the roles of the case, so the editor, the
 // suggestions and the checks read them from the puzzle (the wizard knows the parameter by its name); the `values` here
 // only say which special choices exist ("*" = any role at all).
-const roleParam = (label, { any = false } = {}) => ({
+const roleParam = (label, { any = false, multi = false } = {}) => ({
   name: "roleId",
   kind: "enum",
+  ...(multi ? { multi: true } : {}),
   values: any ? ["*"] : [],
   labels: { "*": t("Un ruolo qualsiasi") },
   dynamic: "roles",
@@ -30,11 +31,19 @@ export const ROLES_CLUES = {
   },
   hasRole: {
     label: t("Ha un certo ruolo"),
-    params: [roleParam(t("Ruolo"), { any: true })],
+    params: [roleParam(t("Ruolo"), { any: true, multi: true })],
     describe: (params, puzzle) =>
-      params.roleId === "*" ? t("Ha un ruolo.") : t("È un {role}.", { role: roleName(puzzle, params.roleId) }),
+      Array.isArray(params.roleId)
+        ? t("Ha uno di questi ruoli: {roles}.", { roles: joinOr(params.roleId.map((id) => roleName(puzzle, id))) })
+        : params.roleId === "*"
+          ? t("Ha un ruolo.")
+          : t("È un {role}.", { role: roleName(puzzle, params.roleId) }),
     negatedDescribe: (params, puzzle) =>
-      params.roleId === "*" ? t("Non ha nessun ruolo.") : t("Non è un {role}.", { role: roleName(puzzle, params.roleId) }),
+      Array.isArray(params.roleId)
+        ? t("Non ha nessuno di questi ruoli: {roles}.", { roles: joinOr(params.roleId.map((id) => roleName(puzzle, id))) })
+        : params.roleId === "*"
+          ? t("Non ha nessun ruolo.")
+          : t("Non è un {role}.", { role: roleName(puzzle, params.roleId) }),
   },
   roleDirection: {
     label: t("È a nord/sud/est/ovest di tutte le persone con un ruolo"),
@@ -54,7 +63,14 @@ export const ROLES_CLUES = {
     label: t("Una persona con un ruolo è su un oggetto di un certo tipo"),
     params: [
       roleParam(t("Ruolo")),
-      { name: "objectTypeId", kind: "enum", values: STANDABLE_TYPE_IDS, labels: OBJECT_TYPE_LABELS, label: t("Tipo di oggetto") },
+      {
+        name: "objectTypeId",
+        kind: "enum",
+        multi: true,
+        values: STANDABLE_TYPE_IDS,
+        labels: OBJECT_TYPE_LABELS,
+        label: t("Tipo di oggetto"),
+      },
       {
         name: "quantifier",
         kind: "enum",
@@ -65,7 +81,7 @@ export const ROLES_CLUES = {
     ],
     describe: (params, puzzle) => {
       const vars = { role: quoted(puzzle, params.roleId), v: objectTypePhrase(params.objectTypeId) };
-      const mount = isObjectTypeMount(params.objectTypeId);
+      const mount = [].concat(params.objectTypeId).every(isObjectTypeMount);
       if (params.quantifier === "all") {
         return mount
           ? t("Tutte le persone con il ruolo {role} sono in sella a {v}.", vars)
@@ -77,7 +93,7 @@ export const ROLES_CLUES = {
   roleAllInRoom: {
     scope: "generic",
     label: t("Tutte le persone con un ruolo sono in una stanza"),
-    params: [roleParam(t("Ruolo")), { name: "zoneId", kind: "zone", label: t("Stanza") }],
+    params: [roleParam(t("Ruolo")), { name: "zoneId", kind: "zone", set: true, label: t("Stanza") }],
     describe: (params, puzzle) =>
       t("Tutte le persone con il ruolo {role} si trovano nella stanza {zone}.", {
         role: quoted(puzzle, params.roleId),

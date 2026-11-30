@@ -127,7 +127,7 @@ export const ENTRIES = [
     params: { targetId: "@o:0" },
     explain: () =>
       t(
-        "Molti indizi parlano di un «bersaglio»: può essere un personaggio, un singolo oggetto (una pianta precisa), una stanza, oppure «qualsiasi» oggetto di un tipo (una qualunque pianta, una qualunque porta). Con «qualsiasi» basta che l'indizio sia vero per uno qualunque di quegli oggetti."
+        "Molti indizi parlano di un «bersaglio»: può essere un personaggio, un singolo oggetto (una pianta precisa), una stanza, oppure «qualsiasi» oggetto di un tipo (una qualunque pianta, una qualunque porta). Con «qualsiasi» basta che l'indizio sia vero per uno qualunque di quegli oggetti. Con «Più di uno (basta uno qualunque)» si può scegliere anche un insieme di bersagli (due persone, due stanze, due tipi di oggetto…): basta che l'indizio sia vero per uno qualunque di essi."
       ),
     tip: () => t("Una persona collocata e un oggetto contano come bersagli allo stesso modo: l'indizio guarda dove si trovano."),
     world: {
@@ -220,7 +220,7 @@ export const ENTRIES = [
     params: { objectTypeId: "carpet" },
     explain: () =>
       t(
-        "Il personaggio sta proprio sopra un oggetto di quel tipo. Si può stare solo su ciò che è basso e piatto: tappeti, sedie, sgabelli, letti, panche, troni, pozze di fango e cavalli (di un cavallo si dice «in sella a»). Non su uno scaffale o un tavolo."
+        "Il personaggio sta proprio sopra un oggetto di quel tipo. Si può stare solo su ciò che è basso e piatto: tappeti, sedie, sgabelli, letti, panche, troni, pozze di fango e cavalli (di un cavallo si dice «in sella a»). Non su uno scaffale o un tavolo. Un oggetto può stare sopra un tappeto: chi è su una sedia che sta su un tappeto è su entrambi."
       ),
     world: {
       map: OPEN,
@@ -446,7 +446,7 @@ export const ENTRIES = [
     params: { direction: "north", scope: "map" },
     explain: () =>
       t(
-        "Il personaggio è quello più a nord (o sud, est, ovest) di tutti, oppure della sua stanza. Può valere solo tra chi ha una certa caratteristica. Una persona a pari altezza con lui lo rende falso."
+        "Il personaggio è quello più a nord (o sud, est, ovest) di tutti, oppure della sua stanza. Può valere solo tra chi ha una certa caratteristica (un uomo, una donna, chi è in piedi o seduto…). Una persona a pari altezza con lui lo rende falso."
       ),
     world: { map: OPEN, labels: true, cast: { b: { at: [2, 1] }, c: { at: [3, 3] }, d: { at: [4, 0] } } },
   },
@@ -825,7 +825,10 @@ export const ENTRIES = [
     family: "scene",
     owner: null,
     params: { count: 1, state: "empty" },
-    explain: () => t("Un certo numero di stanze sono vuote (oppure occupate): si contano le stanze, non le persone."),
+    explain: () =>
+      t(
+        "Un certo numero di stanze sono vuote (oppure occupate): si contano le stanze, non le persone. Si può contare solo fra alcune stanze scelte (per esempio «esattamente due delle stanze A, B e C sono vuote»)."
+      ),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [1, 4] } } },
     falseCast: { b: [1, 0], c: [3, 3] },
   },

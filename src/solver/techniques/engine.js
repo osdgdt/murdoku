@@ -1,3 +1,4 @@
+import { idsOf } from "../../model/targetSets.js";
 // The "human solver": solves a case the way a person would, one named reasoning at a time (the catalogue is in
 // catalog.js), always with the easiest reasoning that still gets somewhere, and says which ones it needed.
 //
@@ -427,7 +428,7 @@ function countsOf(ctx) {
           ? localRow(puzzle.grid, cell.row) === index
           : params.axis === "col"
             ? cell.col === index
-            : zoneAt(puzzle, cell) === params.zoneId;
+            : idsOf(params.zoneId).includes(zoneAt(puzzle, cell)); // one room, or several counted together
       [k, region] = [params.count, cells.filter(inside)];
     } else if (clue.type === "peopleNear" && Number.isInteger(params.count) && (params.together !== "same" || params.count === 1)) {
       [k, region] = [params.count, near(params.targetId)];
@@ -634,8 +635,9 @@ const RUNNERS = {
       if (state.dead) break;
       // «somebody near X» with X a person still to place: whether a cell near X exists depends on where X will be, not on the
       // witness's own cell, so the witness cannot be looked for cell by cell (the search would find nobody and call it a contradiction)
-      const aimedAt = clue.params?.targetId;
-      if (aimedAt && ctx.puzzle.characters.some((c) => c.id === aimedAt) && !state.confirmed.has(aimedAt)) continue;
+      // (a set of targets: one person still to place among them is enough to skip it)
+      const aimedAt = idsOf(clue.params?.targetId);
+      if (aimedAt.some((id) => ctx.puzzle.characters.some((c) => c.id === id) && !state.confirmed.has(id))) continue;
       if (base(state.confirmed, false) === false) continue; // somebody placed already is the witness
       const open = unplacedCharacters(ctx, state);
       const cellsOf = new Map(); // character id -> cells where it would be the witness

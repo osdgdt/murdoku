@@ -3,11 +3,11 @@
 // targets. Pure and independent of the clue registry (it goes by the parameters' names), so the model can
 // use it without pulling in the clue types.
 //
-// Which parameters name something: targetId, targetAId, targetBId, zoneId (one id), targetIds (a list),
-// and the nested clues a, b (either/or) and customClue. Of the property family, only the parameter that
+// Which parameters name something: targetId, targetAId, targetBId, zoneId (one id, or a list of them when the clue speaks of
+// a SET: see targetSets.js), targetIds, zoneIds, personIds (always lists), and the nested clues a, b (either/or) and customClue. Of the property family, only the parameter that
 // matches the chosen property counts (the target of "accanto a…" is not part of "un uomo").
 const SINGLE = ["targetId", "targetAId", "targetBId", "zoneId"];
-const LIST = ["targetIds"];
+const LIST = ["targetIds", "zoneIds", "personIds"];
 
 const isSet = (v) => v !== undefined && v !== null && v !== "";
 
@@ -22,7 +22,11 @@ function counts(params, key) {
 // Nested clues are copied with their own parameters mapped; parameters that do not count are left as they are.
 export function mapClueRefs(params, fn) {
   const out = { ...(params || {}) };
-  for (const key of SINGLE) if (isSet(out[key]) && counts(out, key)) out[key] = fn(out[key], key);
+  for (const key of SINGLE) {
+    if (!counts(out, key)) continue;
+    if (Array.isArray(out[key])) out[key] = out[key].map((id) => fn(id, key));
+    else if (isSet(out[key])) out[key] = fn(out[key], key);
+  }
   for (const key of LIST) if (Array.isArray(out[key])) out[key] = out[key].map((id) => fn(id, key));
   for (const key of ["a", "b", "customClue"]) {
     const nested = out[key];
@@ -46,7 +50,15 @@ export function collectClueRefs(params) {
 // list that ended up empty). A clue for which this is true cannot be saved by editing a list.
 export function dropUnknownFromLists(params, isKnown) {
   let broken = false;
-  for (const key of SINGLE) if (isSet(params[key]) && counts(params, key) && !isKnown(params[key])) broken = true;
+  for (const key of SINGLE) {
+    if (!counts(params, key)) continue;
+    if (Array.isArray(params[key])) {
+      // a set loses the ids that are gone; one that ends up empty is broken, one left with a single id is a plain id again
+      params[key] = params[key].filter((id) => isKnown(id));
+      if (params[key].length === 0) broken = true;
+      else if (params[key].length === 1) params[key] = params[key][0];
+    } else if (isSet(params[key]) && !isKnown(params[key])) broken = true;
+  }
   for (const key of LIST) {
     if (!Array.isArray(params[key])) continue;
     params[key] = params[key].filter((id) => isKnown(id));

@@ -471,7 +471,7 @@ function buildParams(t, fields) {
       params[p.name] = { type: n.type, negate: !!n.negate, params: inner.params }; continue;
     }
     const raw = fields[p.name] ?? p.default;
-    if (p.kind === "zoneMulti" || p.kind === "personMulti") { if (!raw || !raw.length) return { error: "Manca: " + p.label }; params[p.name] = raw.map(targetValue); continue; }
+    if (p.kind === "zoneMulti" || p.kind === "personMulti") { if (!raw || !raw.length) { if (p.optional) continue; return { error: "Manca: " + p.label }; } params[p.name] = raw.map(targetValue); continue; }
     if (raw == null || raw === "") { if (p.optional) continue; return { error: "Manca: " + p.label }; }
     if (p.kind === "number" && !(parseInt(raw, 10) >= (p.min == null ? -Infinity : p.min))) return { error: p.label + ": numero non valido" };
     params[p.name] = p.kind === "number" ? parseInt(raw, 10) : p.kind === "enum" ? (p.values.find(v => String(v.value) === raw) || {}).value : targetValue(raw);

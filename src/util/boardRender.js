@@ -588,9 +588,12 @@ export function renderBoard(
       if (cellData.objectId) {
         const obj = grid.objects.find((o) => o.id === cellData.objectId);
         const def = obj && objectIcon(obj.typeId);
+        const rug = cellData.rugId ? grid.objects.find((o) => o.id === cellData.rugId) : null;
+        const rugDef = rug && objectIcon(rug.typeId);
         if (def) {
-          const iconWrap = el("span", { class: "obj-icon" });
-          iconWrap.innerHTML = def.icon;
+          const iconWrap = el("span", { class: "obj-icon" + (rugDef ? " on-rug" : "") });
+          // furniture on a rug: the rug fills the drawing and the piece sits on it
+          iconWrap.innerHTML = rugDef ? `<span class="obj-under">${rugDef.icon}</span><span class="obj-over">${def.icon}</span>` : def.icon;
           cellNode.appendChild(iconWrap);
           // the lift and the stairs: the number of the way, the same on every end of it
           const way = wayIdOf(obj);

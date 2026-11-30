@@ -330,7 +330,7 @@ def test_il_catalogo_ha_i_tipi_generali_e_tutte_le_proprieta_compresa_un_altra_c
     prop = types["noOneWithProperty"]
     names = {p["name"]: p for p in prop["params"]}
     # tutte le proprietà dell'app, anche «un'altra condizione» con la sua condizione annidata
-    assert {v["value"] for v in names["property"]["values"]} == {"adjacentTo", "male", "female", "sittingOn", "seated", "custom"}
+    assert {v["value"] for v in names["property"]["values"]} == {"adjacentTo", "male", "female", "sittingOn", "seated", "standing", "custom"}
     assert names["customClue"]["kind"] == "clueRef" and names["customClue"]["showIf"] == {"property": "custom"}
     assert names["targetId"]["showIf"] == {"property": "adjacentTo"} and names["objectTypeId"]["showIf"] == {"property": "sittingOn"}
     assert names["zoneId"]["optional"] is True and names["onlyGender"]["optional"] is True

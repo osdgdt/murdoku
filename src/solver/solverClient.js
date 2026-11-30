@@ -253,7 +253,7 @@ function settledKey(puzzle) {
     size,
     puzzle.grid.sectorAxis ?? null,
     puzzle.grid.sectors?.map((s) => [s.first, s.last, s.width ?? null]) ?? null,
-    cells.map((row) => row.map((c) => [c.zoneId, c.objectId, !!c.blocked, c.seal ?? null, c.roleCell ?? null])),
+    cells.map((row) => row.map((c) => [c.zoneId, c.objectId, c.rugId ?? null, !!c.blocked, c.seal ?? null, c.roleCell ?? null])),
     zones.map((z) => [z.id, z.kind ?? null, z.terrain ?? null, z.nameHidden ? z.name : null]),
     puzzle.roles ?? null,
     objects.map((o) => [o.id, o.typeId, o.row, o.col, o.side ?? null, o.shaftId ?? o.linkId ?? null]),

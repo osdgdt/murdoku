@@ -1,3 +1,4 @@
+import { idsOf } from "../../model/targetSets.js";
 import { posOfCharacter } from "./helpers.js";
 import { zoneObjectAt } from "../../model/terrain.js";
 import { placeNameOf } from "../../model/placeNames.js";
@@ -14,7 +15,7 @@ export const builders = {
       const zone = zoneObjectAt(puzzle, a);
       if (!zone) return false;
       const name = placeNameOf(puzzle, zone);
-      return name === undefined ? undefined : name === params.placeName;
+      return name === undefined ? undefined : idsOf(params.placeName).includes(name);
     };
   },
 };

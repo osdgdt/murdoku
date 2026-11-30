@@ -1,8 +1,9 @@
 import { isAdjacent } from "../../util/geometry.js";
 import { sameFloor } from "../../model/sectors.js";
 import { joinedByWay } from "../../model/floors.js";
-import { cellAt, edgeCells, isUsable, isOccupiable } from "../../model/grid.js";
-import { isObjectTypeTarget, objectTypeIdsOf, isObjectTypeSeat, isEdgeObjectType } from "../../model/icons.js";
+import { cellAt, edgeCells, isUsable, isOccupiable, objectsAtCell } from "../../model/grid.js";
+import { isObjectTypeTarget, objectTypeIdsOf, isObjectTypeSeat, isObjectTypeMount, isEdgeObjectType } from "../../model/icons.js";
+import { idsOf } from "../../model/targetSets.js";
 import { buildPredicate } from "./index.js";
 
 // A predicate is (placementMap, puzzle) -> true | false | undefined.
@@ -64,7 +65,19 @@ export function positionsInZone(puzzle, zoneId) {
 // the room's cells satisfies the geometric check.
 // Returns null when the target is a character not yet placed (undetermined,
 // distinct from a determined-but-empty list, which is a hard "no such object").
+// A SET of targets (a list of ids) is the union of its members' positions: «next to A or B» holds as soon as one position
+// of any of them does. One member not yet placed leaves the whole set undetermined (null): a verdict on the others alone
+// could be wrong once that one lands.
 export function resolveTargetPositions(placementMap, puzzle, targetId) {
+  if (Array.isArray(targetId)) {
+    const all = [];
+    for (const id of targetId) {
+      const positions = resolveTargetPositions(placementMap, puzzle, id);
+      if (positions === null) return null;
+      all.push(...positions);
+    }
+    return all;
+  }
   if (isObjectTypeTarget(targetId)) {
     const typeIds = objectTypeIdsOf(targetId);
     return puzzle.grid.objects.filter((o) => typeIds.includes(o.typeId)).flatMap((o) => objectPositions(puzzle, o));
@@ -185,17 +198,18 @@ export function characterHasProperty(puzzle, pm, characterId, params, isComplete
     case "female":
       return puzzle.characters.find((c) => c.id === characterId)?.gender === params.property;
     case "sittingOn": {
-      const cell = cellAt(puzzle.grid, pos.row, pos.col);
-      const obj = cell?.objectId ? puzzle.grid.objects.find((o) => o.id === cell.objectId) : null;
-      return !!obj && obj.typeId === params.objectTypeId;
+      // on a chair that stands on a rug, one is on both; a set of types: on any of them
+      const types = idsOf(params.objectTypeId);
+      return objectsAtCell(puzzle.grid, pos.row, pos.col).some((obj) => types.includes(obj.typeId));
     }
     case "seated": {
       // Any seat (a chair, a stool...), not just one specific type — but not
       // a rug: you stand on it, you don't sit on it (`seat` flag in icons.js).
-      const cell = cellAt(puzzle.grid, pos.row, pos.col);
-      const obj = cell?.objectId ? puzzle.grid.objects.find((o) => o.id === cell.objectId) : null;
-      return !!obj && isObjectTypeSeat(obj.typeId);
+      return objectsAtCell(puzzle.grid, pos.row, pos.col).some((obj) => isObjectTypeSeat(obj.typeId));
     }
+    case "standing":
+      // not on a seat and not riding: bare floor, a rug, a bed...
+      return !objectsAtCell(puzzle.grid, pos.row, pos.col).some((obj) => isObjectTypeSeat(obj.typeId) || isObjectTypeMount(obj.typeId));
     case "adjacentTo": {
       const targets = resolveTargetPositions(pm, puzzle, params.targetId);
       if (targets === null) return undefined;
@@ -250,15 +264,16 @@ export function createWitnessCheck(puzzle, ownerId, params) {
   // the cast is read on every call, not captured: a character's gender can change after the predicate is built
   if (property === "male" || property === "female") return () => puzzle.characters.some((c) => c.id !== ownerId && c.gender === property);
   if (property === "sittingOn" || property === "seated") {
+    const types = idsOf(params.objectTypeId);
     const cellsByZone = new Map(); // zoneId -> the cells of that room where somebody could sit as asked
     const { rows, cols } = puzzle.grid.size;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const cell = cellAt(puzzle.grid, r, c);
         if (!cell || !cell.zoneId || !cell.objectId || !isOccupiable(puzzle.grid, r, c)) continue;
-        const obj = puzzle.grid.objects.find((o) => o.id === cell.objectId);
-        if (!obj) continue;
-        const matches = property === "seated" ? isObjectTypeSeat(obj.typeId) : obj.typeId === params.objectTypeId;
+        const matches = objectsAtCell(puzzle.grid, r, c).some((obj) =>
+          property === "seated" ? isObjectTypeSeat(obj.typeId) : types.includes(obj.typeId)
+        );
         if (!matches) continue;
         if (!cellsByZone.has(cell.zoneId)) cellsByZone.set(cell.zoneId, []);
         cellsByZone.get(cell.zoneId).push({ row: r, col: c });

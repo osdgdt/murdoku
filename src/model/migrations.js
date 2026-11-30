@@ -234,6 +234,11 @@ const MIGRATIONS = [
     };
     if (Array.isArray(p.clues)) for (const clue of p.clues) upgrade(clue);
   },
+  // 9 -> 10: a clue parameter that names something may hold a LIST of ids (a set: «accanto a A o B», «una stanza fra tre», the
+  // types «su una sedia o un tappeto»), `roomsWithStateCount` may carry `zoneIds`, and a person may be «in piedi». All of it is new
+  // and optional, so nothing in an older document changes; the version number is there so that an older app refuses a case that
+  // uses a set instead of reading a list as if it were an id.
+  () => {},
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

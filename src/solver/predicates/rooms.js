@@ -13,6 +13,7 @@ import {
   createWitnessCheck,
 } from "./helpers.js";
 import { sameFloor } from "../../model/sectors.js";
+import { idsOf } from "../../model/targetSets.js";
 
 // The positions of a target that count for a «shares with» clue: with `where: "ownRoom"` only those in the owner's room.
 function lineCandidates(puzzle, pm, a, params) {
@@ -71,8 +72,9 @@ export const builders = {
   // lies in the wall between two cells, so it counts for the rooms of both (like "next to a window"). Outside any room: false.
   objectInRoom: ({ clue, puzzle, ownerId, params }) => {
     const rooms = new Set();
+    const types = idsOf(params.objectTypeId);
     for (const obj of puzzle.grid.objects) {
-      if (obj.typeId !== params.objectTypeId) continue;
+      if (!types.includes(obj.typeId)) continue;
       for (const pos of objectPositions(puzzle, obj)) {
         const zone = zoneAt(puzzle, pos);
         if (zone !== null && zone !== undefined) rooms.add(zone);
@@ -185,7 +187,8 @@ export const builders = {
       if (!a) return undefined;
       const za = zoneAt(puzzle, a);
       if (za === null) return false; // not in any room at all
-      if (params.zoneId && za !== params.zoneId) return false;
+      const only = idsOf(params.zoneId); // one room, or several: in any of them
+      if (only.length > 0 && !only.includes(za)) return false;
       for (const c of puzzle.characters) {
         if (c.id === ownerId) continue;
         const pos = posOfCharacter(pm, c.id);
@@ -212,21 +215,33 @@ export const builders = {
     };
   },
 
+  // Alone in the room with that person (or, with a set, with ONE person of the set): nobody else is there. Somebody outside the set
+  // in the room, two of the set, or all of the set placed elsewhere: false at once; all placed and one of the set there: true.
   aloneWithPerson: ({ clue, puzzle, ownerId, params }) => {
+    const set = new Set(idsOf(params.targetId).filter((id) => id !== ownerId));
     return (pm, isComplete) => {
-      if (params.targetId === ownerId) return undefined;
+      if (set.size === 0) return undefined;
       const a = posOfCharacter(pm, ownerId);
-      const t = posOfCharacter(pm, params.targetId);
-      if (!a || !t) return undefined;
+      if (!a) return undefined;
       const za = zoneAt(puzzle, a);
-      if (za === null || za !== zoneAt(puzzle, t)) return false;
-      if (!isComplete) return undefined;
+      if (za === null) return false;
+      let members = 0;
+      let notYetPlaced = false;
       for (const c of puzzle.characters) {
-        if (c.id === ownerId || c.id === params.targetId) continue;
+        if (c.id === ownerId) continue;
         const pos = posOfCharacter(pm, c.id);
-        if (pos && zoneAt(puzzle, pos) === za) return false;
+        const member = set.has(c.id);
+        if (!pos) {
+          if (member) notYetPlaced = true;
+          continue;
+        }
+        if (zoneAt(puzzle, pos) !== za) continue;
+        if (!member) return false;
+        members++;
       }
-      return true;
+      if (members > 1) return false;
+      if (members === 0 && !notYetPlaced) return false;
+      return isComplete ? members === 1 : undefined;
     };
   },
 

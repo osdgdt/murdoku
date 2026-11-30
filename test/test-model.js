@@ -697,4 +697,62 @@ export const tests = [
       assert(validatePuzzleShape(puzzle).valid, "una soluzione incompleta è una forma valida (si ricava dagli indizi)");
     },
   },
+  {
+    name: "un oggetto messo su un tappeto lo lascia sotto; il tappeto messo su un oggetto va sotto; cancellando si scopre il tappeto",
+    fn: () => {
+      const puzzle = buildValidPuzzle();
+      const grid = puzzle.grid;
+      const typeAt = (id) => grid.objects.find((o) => o.id === id)?.typeId ?? null;
+      const rug = placeObject(grid, "carpet", 2, 2);
+      const table = placeObject(grid, "table", 2, 2);
+      assertEqual(typeAt(grid.cells[2][2].objectId), "table", "il tavolo è in cima");
+      assertEqual(grid.cells[2][2].rugId, rug.id, "il tappeto resta sotto");
+      assert(!isOccupiable(grid, 2, 2), "su un tavolo non ci si sta, anche se sotto c'è un tappeto");
+      assertEqual(grid.objects.length, 2);
+      // un altro mobile prende il posto del primo, non quello del tappeto
+      const chair = placeObject(grid, "chair", 2, 2);
+      assertEqual(grid.cells[2][2].objectId, chair.id);
+      assertEqual(grid.cells[2][2].rugId, rug.id);
+      assert(!grid.objects.some((o) => o.id === table.id), "il tavolo è stato sostituito");
+      assert(isOccupiable(grid, 2, 2), "sulla sedia ci si sta");
+      // un altro tappeto prende il posto del primo
+      const rug2 = placeObject(grid, "carpet", 2, 2);
+      assertEqual(grid.cells[2][2].rugId, rug2.id);
+      assertEqual(grid.cells[2][2].objectId, chair.id);
+      assert(!grid.objects.some((o) => o.id === rug.id), "il vecchio tappeto è stato sostituito");
+      // cancellando la sedia si scopre il tappeto
+      removeObject(grid, chair.id);
+      assertEqual(grid.cells[2][2].objectId, rug2.id);
+      assertEqual(grid.cells[2][2].rugId, undefined);
+      // un tappeto su un mobile va sotto
+      const shelf = placeObject(grid, "shelf", 0, 0);
+      const under = placeObject(grid, "carpet", 0, 0);
+      assertEqual(grid.cells[0][0].objectId, shelf.id);
+      assertEqual(grid.cells[0][0].rugId, under.id);
+      // un tappeto sopra un tappeto lo sostituisce
+      const again = placeObject(grid, "carpet", 2, 2);
+      assertEqual(grid.cells[2][2].objectId, again.id);
+      assertEqual(grid.cells[2][2].rugId, undefined);
+      assert(!grid.objects.some((o) => o.id === rug2.id), "il tappeto sotto è stato sostituito");
+    },
+  },
+  {
+    name: "bloccare una cella toglie anche il tappeto sotto; ridimensionare toglie i tappeti fuori dalla griglia",
+    fn: () => {
+      const puzzle = buildValidPuzzle();
+      puzzle.grid = resizeGrid(puzzle.grid, 5, 5);
+      const grid = puzzle.grid;
+      placeObject(grid, "carpet", 1, 1);
+      placeObject(grid, "plant", 1, 1);
+      placeObject(grid, "carpet", 4, 4);
+      placeObject(grid, "plant", 4, 4);
+      const smaller = resizeGrid(grid, 3, 3);
+      assertEqual(smaller.cells[1][1].rugId !== undefined, true, "dentro la griglia resta");
+      assertEqual(smaller.objects.length, 2, "i due oggetti fuori sono spariti");
+      setBlocked(smaller, 1, 1, true);
+      assertEqual(smaller.objects.length, 0, "bloccando la cella sparisce anche il tappeto");
+      assertEqual(smaller.cells[1][1].rugId, undefined);
+      assertEqual(smaller.cells[1][1].objectId, null);
+    },
+  },
 ];

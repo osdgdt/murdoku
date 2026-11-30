@@ -1019,7 +1019,7 @@ export const tests = [
     },
   },
   {
-    name: "predicate generico noOneInRoom: falso appena qualcuno è nella stanza, vero solo a completamento",
+    name: "predicate generico peopleIn (stanza, nessuno): falso appena qualcuno è nella stanza, vero solo a completamento",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
@@ -1044,7 +1044,7 @@ export const tests = [
     },
   },
   {
-    name: "predicate generico exactlyOneInRoom: falso appena sono in due, vero solo con esattamente una persona a completamento",
+    name: "predicate generico peopleIn (stanza, uno): falso appena sono in due, vero solo con esattamente una persona a completamento",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
@@ -1080,7 +1080,7 @@ export const tests = [
     },
   },
   {
-    name: "predicate generico noOneNear: verità vacua con bersaglio generico assente, falso se qualcuno è vicino",
+    name: "predicate generico peopleNear (nessuno): verità vacua con bersaglio generico assente, falso se qualcuno è vicino",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
@@ -1108,7 +1108,7 @@ export const tests = [
     },
   },
   {
-    name: "predicate generico exactlyOneNear: falso appena sono in due vicino al bersaglio, vero solo con esattamente una persona a completamento",
+    name: "predicate generico peopleNear (uno): falso appena sono in due vicino al bersaglio, vero solo con esattamente una persona a completamento",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");
@@ -1148,7 +1148,7 @@ export const tests = [
       assertEqual(
         emptyPredicate(mapOf([[a.id, { row: 0, col: 1 }]]), true),
         false,
-        "nessuna finestra sulla mappa: mai vero, non verità vacua come noOneNear"
+        "nessuna finestra sulla mappa: mai vero, non verità vacua come peopleNear (nessuno)"
       );
     },
   },
@@ -1189,7 +1189,7 @@ export const tests = [
     },
   },
   {
-    name: "solvePuzzle rispetta un indizio generico noOneInRoom durante la ricerca reale",
+    name: "solvePuzzle rispetta un indizio generico peopleIn (stanza, nessuno) durante la ricerca reale",
     fn: () => {
       const puzzle = basePuzzle();
       addCharacter(puzzle, "A", "person1");
@@ -1200,7 +1200,7 @@ export const tests = [
       // Every other cell as one big second room: since the clue above keeps
       // everyone out of Studio anyway, both characters always land in this
       // room together — satisfying the base rule (victim + exactly one
-      // companion) for every solution, on top of the noOneInRoom clue this
+      // companion) for every solution, on top of the peopleIn (stanza, nessuno) clue this
       // test is actually about.
       const restOfHouse = addZone(puzzle.grid, "Casa", "#eee");
       for (let row = 0; row < 3; row++) {
@@ -2904,7 +2904,7 @@ export const tests = [
     },
   },
   {
-    name: "predicate generico noOneInRowOrCol: falso appena qualcuno è lì, vero solo a completamento",
+    name: "predicate generico peopleIn (riga o colonna): falso appena qualcuno è lì, vero solo a completamento",
     fn: () => {
       const puzzle = basePuzzle(4, 4);
       const a = addCharacter(puzzle, "A", "person1");
@@ -2927,7 +2927,7 @@ export const tests = [
     },
   },
   {
-    name: "describeClue: someoneAtDirectionDistance e noOneInRowOrCol producono il testo atteso, negato compreso",
+    name: "describeClue: someoneAtDirectionDistance e peopleIn (riga o colonna) producono il testo atteso, negato compreso",
     fn: () => {
       const puzzle = basePuzzle();
       const a = addCharacter(puzzle, "A", "person1");

@@ -36,6 +36,33 @@ function extremePerson(params, puzzle) {
   }
 }
 
+// «a 1 colonna a ovest e a 2 righe a nord di lui/lei»: what `someoneAtOffset` says about where the person is. A side without a distance
+// is just «a ovest»; a distance without a side is «a 2 righe di distanza»; an axis with neither is not mentioned.
+function offsetAxisPart(dir, dist, axis, last) {
+  if (dir && dist) return distancePhrase(dir, dist, last ? DIRECTION_LABELS[dir] : SUPERLATIVE_DIRECTION_LABELS[dir]);
+  if (dir) return last ? DIRECTION_LABELS[dir] : SUPERLATIVE_DIRECTION_LABELS[dir];
+  if (dist) {
+    const unit = axisNoun(axis, dist !== 1);
+    return last
+      ? t("a {distance} {unit} di distanza da", { distance: dist, unit })
+      : t("a {distance} {unit} di distanza", { distance: dist, unit });
+  }
+  return "";
+}
+function offsetWhere(params) {
+  const hasRow = Boolean(params.rowDirection || params.rows);
+  const cols = offsetAxisPart(params.colDirection, params.cols, "col", !hasRow);
+  const rows = offsetAxisPart(params.rowDirection, params.rows, "row", true);
+  const both = cols && rows ? t("{cols} e {rows}", { cols, rows }) : cols || rows || t("da qualche parte rispetto a");
+  return `${both} ${t("lui/lei")}`;
+}
+function offsetWho(params, puzzle) {
+  if (!params.property) return t("qualcuno");
+  if (params.property === "male") return t("un uomo");
+  if (params.property === "female") return t("una donna");
+  return t("qualcuno {property}", { property: describeProperty(params, puzzle) });
+}
+
 export const PLACEMENT_CLUES = {
   adjacent: {
     label: t("È accanto a"),
@@ -223,6 +250,50 @@ export const PLACEMENT_CLUES = {
       if (params.property === "female") return t("Nessuna donna si trova {where} lui/lei.", { where });
       if (params.property) return t("Nessuno {property} si trova {where} lui/lei.", { property: describeProperty(params, puzzle), where });
       return t("Nessuno si trova {where} lui/lei.", { where });
+    },
+  },
+  // «C'era una donna 1 colonna a ovest e 2 righe a nord di lui»: someone at a given column offset AND row offset. Everything is
+  // flexible: each axis may have a side (or either side), an exact distance (or any), and the person can be filtered (a woman, a man…).
+  someoneAtOffset: {
+    lightSuggestions: true, // the suggested clues stay few: up to 3 columns/rows, and only «un uomo»/«una donna» as filter
+    label: t("C'è qualcuno a N colonne e M righe da lui/lei"),
+    params: [
+      {
+        name: "colDirection",
+        kind: "enum",
+        values: ["west", "east", ""],
+        labels: { west: t("Ovest"), east: t("Est"), "": t("da una parte o dall'altra") },
+        label: t("Colonne: da che parte"),
+      },
+      { name: "cols", kind: "number", min: 1, suggestMax: 3, optional: true, label: t("Colonne di distanza (vuoto = una qualsiasi)") },
+      {
+        name: "rowDirection",
+        kind: "enum",
+        values: ["north", "south", ""],
+        labels: { north: t("Nord"), south: t("Sud"), "": t("da una parte o dall'altra") },
+        label: t("Righe: da che parte"),
+      },
+      { name: "rows", kind: "number", min: 1, suggestMax: 3, optional: true, label: t("Righe di distanza (vuoto = una qualsiasi)") },
+      ...optionalPropertyParams,
+    ],
+    describe: (params, puzzle) => {
+      const where = offsetWhere(params);
+      if (params.property === "custom") {
+        const nested = describeNestedClue(params.customClue, puzzle);
+        return nested ? t("C'è qualcuno {where} che verifica: {nested}.", { where, nested }) : t("C'è qualcuno {where}.", { where });
+      }
+      return t("C'è {who} {where}.", { who: offsetWho(params, puzzle), where });
+    },
+    negatedDescribe: (params, puzzle) => {
+      const where = offsetWhere(params);
+      if (params.property === "custom") {
+        const nested = describeNestedClue(params.customClue, puzzle);
+        return nested ? t("Nessuno {where} verifica: {nested}.", { where, nested }) : t("Nessuno si trova {where}.", { where });
+      }
+      if (params.property === "male") return t("Nessun uomo si trova {where}.", { where });
+      if (params.property === "female") return t("Nessuna donna si trova {where}.", { where });
+      if (params.property) return t("Nessuno {property} si trova {where}.", { property: describeProperty(params, puzzle), where });
+      return t("Nessuno si trova {where}.", { where });
     },
   },
   extremeInDirection: {

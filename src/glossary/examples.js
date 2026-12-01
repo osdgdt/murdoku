@@ -439,6 +439,18 @@ export const ENTRIES = [
     world: { map: OPEN, labels: true, cast: { b: { at: [1, 3] } } },
   },
   {
+    id: "someoneAtOffset",
+    type: "someoneAtOffset",
+    family: "direction",
+    owner: "a",
+    params: { colDirection: "west", cols: 1, rowDirection: "north", rows: 2, property: "female" },
+    explain: () =>
+      t(
+        "C'è qualcuno in un punto preciso rispetto al personaggio: tante colonne a est o a ovest e tante righe a nord o a sud insieme (per esempio «una donna 1 colonna a ovest e 2 righe a nord di lui»). Ogni asse è flessibile: si può dare solo il lato («a ovest»), solo la distanza («a 2 righe, da una parte o dall'altra») o tutti e due, e restringere a chi ha una certa caratteristica."
+      ),
+    world: { map: OPEN, labels: true, cast: { b: { at: [1, 1], gender: "female" } } },
+  },
+  {
     id: "extremeInDirection",
     type: "extremeInDirection",
     family: "direction",

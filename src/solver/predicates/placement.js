@@ -183,6 +183,39 @@ export const builders = {
     };
   },
 
+  someoneAtOffset: ({ puzzle, ownerId, params }) => {
+    // Like someoneAtDirectionDistance, but on both axes: each one may fix a side, an exact distance, both or neither.
+    const axisOk = (delta, positiveDir, dir, dist) => {
+      if (dir) {
+        const sign = dir === positiveDir ? 1 : -1;
+        if (delta * sign <= 0) return false; // wrong side (or the same line)
+      }
+      return dist ? Math.abs(delta) === dist : true;
+    };
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      let anyUndetermined = false;
+      for (const c of puzzle.characters) {
+        if (c.id === ownerId) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) {
+          anyUndetermined = true;
+          continue;
+        }
+        if (!sameFloor(puzzle.grid, a, pos)) continue;
+        if (!axisOk(pos.col - a.col, "east", params.colDirection, params.cols)) continue;
+        if (!axisOk(pos.row - a.row, "south", params.rowDirection, params.rows)) continue;
+        if (!params.property) return true;
+        const has = characterHasProperty(puzzle, pm, c.id, params, isComplete);
+        if (has === true) return true;
+        if (has === undefined) anyUndetermined = true;
+      }
+      if (anyUndetermined) return undefined;
+      return isComplete ? false : undefined;
+    };
+  },
+
   closerTo: ({ clue, puzzle, ownerId, params }) => {
     return (pm) => {
       const a = posOfCharacter(pm, ownerId);

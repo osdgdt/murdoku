@@ -2943,6 +2943,50 @@ export const tests = [
     },
   },
   {
+    name: "predicate someoneAtOffset: colonne E righe insieme, con lato e distanza facoltativi e filtro sul genere",
+    fn: () => {
+      const puzzle = basePuzzle(5, 5);
+      const a = addCharacter(puzzle, "A", "person1");
+      const b = addCharacter(puzzle, "B", "person2");
+      b.gender = "female";
+      const place = (pos) =>
+        mapOf([
+          [a.id, { row: 3, col: 2 }],
+          [b.id, pos],
+        ]);
+      const check = (params, pos) => buildPredicate(addClue(puzzle, a.id, "someoneAtOffset", params), puzzle)(place(pos), true);
+      const exact = { colDirection: "west", cols: 1, rowDirection: "north", rows: 2 };
+      assertEqual(check(exact, { row: 1, col: 1 }), true, "1 colonna a ovest e 2 righe a nord");
+      assertEqual(check(exact, { row: 1, col: 3 }), false, "dalla parte sbagliata (est)");
+      assertEqual(check(exact, { row: 2, col: 1 }), false, "solo 1 riga a nord");
+      assertEqual(check({ ...exact, property: "female" }, { row: 1, col: 1 }), true, "è una donna");
+      assertEqual(check({ ...exact, property: "male" }, { row: 1, col: 1 }), false, "non è un uomo");
+      assertEqual(
+        check({ colDirection: "", cols: 1, rowDirection: "north", rows: 2 }, { row: 1, col: 3 }),
+        true,
+        "una colonna da una parte o dall'altra"
+      );
+      assertEqual(
+        check({ colDirection: "west", rowDirection: "north", rows: 2 }, { row: 1, col: 0 }),
+        true,
+        "a ovest a qualsiasi distanza"
+      );
+      assertEqual(
+        check({ colDirection: "west", rowDirection: "north", rows: 2 }, { row: 1, col: 2 }),
+        false,
+        "stessa colonna non è «a ovest»"
+      );
+      assertEqual(check({ colDirection: "west", cols: 2 }, { row: 0, col: 0 }), true, "solo le colonne: la riga è libera");
+      assertEqual(check({ rowDirection: "", rows: 2 }, { row: 1, col: 4 }), true, "solo le righe, da una parte o dall'altra");
+      const clue = addClue(puzzle, a.id, "someoneAtOffset", { ...exact, property: "female" });
+      assertEqual(describeClue(clue, puzzle), "C'è una donna a 1 colonna a ovest e a 2 righe a nord di lui/lei.");
+      clue.negate = true;
+      assertEqual(describeClue(clue, puzzle), "Nessuna donna si trova a 1 colonna a ovest e a 2 righe a nord di lui/lei.");
+      const loose = addClue(puzzle, a.id, "someoneAtOffset", { colDirection: "", cols: 2, rowDirection: "south" });
+      assertEqual(describeClue(loose, puzzle), "C'è qualcuno a 2 colonne di distanza e a sud di lui/lei.");
+    },
+  },
+  {
     name: "predicate someoneAtDirectionDistance senza distanza: qualsiasi distanza positiva nella direzione va bene",
     fn: () => {
       const puzzle = basePuzzle(5, 5);

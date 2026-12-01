@@ -20,7 +20,7 @@ export const CLUE_FAMILIES = [
     id: "direction",
     title: () => t("Direzioni"),
     blurb: () => t("Nord, sud, est, ovest: a quale distanza e rispetto a chi."),
-    types: ["directionDistance", "someoneAtDirectionDistance", "extremeInDirection"],
+    types: ["directionDistance", "someoneAtDirectionDistance", "someoneAtOffset", "extremeInDirection"],
   },
   {
     id: "lines",

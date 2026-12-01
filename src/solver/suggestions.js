@@ -34,6 +34,7 @@ export function enumerateParams(def, puzzle, ownerId) {
   function valuesFor(p, chosen) {
     if (p.name === "customClue") return [undefined];
     if (isProperty) {
+      if (p.name === "property" && def.lightSuggestions) return ["", ...(hasGender ? ["male", "female"] : [])];
       if (p.name === "property")
         return ["adjacentTo", "seated", "sittingOn", ...(hasGender ? ["male", "female"] : []), ...(p.values.includes("") ? [""] : [])];
       if (p.name === "targetId") return chosen.property === "adjacentTo" ? targetsAny : [undefined];
@@ -53,7 +54,10 @@ export function enumerateParams(def, puzzle, ownerId) {
         // a room whose name is hidden has no words of its own to be named by («la stanza ???» would fit all of them)
         return puzzle.grid.zones.filter((z) => !isNameHidden(z)).map((z) => z.id);
       case "number":
-        return [...Array.from({ length: maxIndex }, (_, i) => i + (p.min ?? 1)), ...(p.optional ? [undefined] : [])];
+        return [
+          ...Array.from({ length: Math.min(maxIndex, p.suggestMax ?? maxIndex) }, (_, i) => i + (p.min ?? 1)),
+          ...(p.optional ? [undefined] : []),
+        ];
       case "enum":
         // Only the seals that are really on the map (none on a map without seals: no clue about them).
         if (p.name === "sealKind")

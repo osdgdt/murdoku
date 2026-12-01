@@ -198,6 +198,33 @@ export const builders = {
     };
   },
 
+  // «Tutti nella sua stanza erano X, lui compreso»: everybody in the owner's room has the property (the owner too if `includeSelf`).
+  // One person who has not: false at once; unplaced people or unknown properties: undetermined.
+  allInOwnRoom: ({ puzzle, ownerId, params }) => {
+    const withSelf = params.includeSelf !== false;
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const za = zoneAt(puzzle, a);
+      if (za === null) return false;
+      let undetermined = false;
+      for (const c of puzzle.characters) {
+        const isOwner = c.id === ownerId;
+        if (isOwner && !withSelf) continue;
+        const pos = isOwner ? a : posOfCharacter(pm, c.id);
+        if (!pos) {
+          undetermined = true; // could still join this room
+          continue;
+        }
+        if (zoneAt(puzzle, pos) !== za) continue;
+        const has = personHasProperty(puzzle, pm, c, params, isComplete);
+        if (has === false) return false;
+        if (has === undefined) undetermined = true;
+      }
+      return undetermined ? undefined : true;
+    };
+  },
+
   // Everybody else in the owner's room is in the set. Someone outside it there: false at once; all placed and none: true.
   onlyTheseInRoom: ({ puzzle, ownerId, params }) => {
     const allowed = new Set(params.personIds || []);

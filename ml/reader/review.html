@@ -406,6 +406,7 @@ function manualText(e) {
     if (Array.isArray(v)) return v.map(x => x.room || x.name || x.object).join(", ");
     if (typeof v === "object") return v.name || v.room || (v.object === "#animal" ? "un animale" : (meta.objectTypes[v.object] || (meta.edgeTypes || {})[v.object] || v.object));
     if (p.kind === "enum") { const o = p.values.find(x => String(x.value) === String(v)); return o ? o.label : v; }
+    if (p.kind === "flag") return v ? p.label : "";
     return v;
   }).filter(Boolean);
   return (e.negate ? "NON — " : "") + t.label + (bits.length ? ": " + bits.join(", ") : "");
@@ -443,6 +444,12 @@ function paramControls(t, fields, self, redraw) {
         ...people.map(x => el("option", { value: "n:" + cardName(x) }, cardName(x))));
       for (const o of input.options) o.selected = (fields[p.name] || []).includes(o.value);
       controls.push(el("label", { class: "msg" }, p.label + " ", input)); continue;
+    }
+    if (p.kind === "flag") {
+      // una spunta (sì/no): vale il valore predefinito finché non la si tocca
+      const box = el("input", { type: "checkbox", onchange: e => { fields[p.name] = e.target.checked; } });
+      box.checked = fields[p.name] ?? p.default ?? false;
+      controls.push(el("label", { class: "msg" }, box, " " + p.label)); continue;
     }
     if (p.kind === "enum") input = el("select", { onchange: onPick }, blank, ...p.values.map(v => el("option", { value: String(v.value) }, v.label)));
     else if (p.kind === "number") input = el("input", { type: "number", min: p.min == null ? "" : String(p.min), class: "small", oninput: e => { fields[p.name] = e.target.value; } });
@@ -486,6 +493,7 @@ function buildParams(t, fields) {
       params[p.name] = { type: n.type, negate: !!n.negate, params: inner.params }; continue;
     }
     const raw = fields[p.name] ?? p.default;
+    if (p.kind === "flag") { params[p.name] = !!raw; continue; }
     if (p.kind === "zoneMulti" || p.kind === "personMulti") { if (!raw || !raw.length) { if (p.optional) continue; return { error: "Manca: " + p.label }; } params[p.name] = raw.map(targetValue); continue; }
     if (raw == null || raw === "") { if (p.optional) continue; return { error: "Manca: " + p.label }; }
     if (p.kind === "number" && !(parseInt(raw, 10) >= (p.min == null ? -Infinity : p.min))) return { error: p.label + ": numero non valido" };

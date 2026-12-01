@@ -14,7 +14,7 @@ const familyOf = (id) => {
   return { family: family ? family.id : "other", familyTitle: family ? family.title() : "Altri indizi" };
 };
 
-const SIMPLE_KINDS = new Set(["character", "characterOrObject", "zone", "enum", "number"]);
+const SIMPLE_KINDS = new Set(["character", "characterOrObject", "zone", "enum", "number", "flag"]);
 // gli indizi dentro un altro che il menu sa comporre: la condizione di «un'altra condizione» e le due parti di un composto (O / E)
 const isNestedCondition = (p) => p.kind === "clueRef" && p.name === "customClue";
 // i ruoli e i luoghi da identificare dipendono dal caso (la bozza non ha né gli uni né gli altri)

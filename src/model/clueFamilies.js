@@ -45,6 +45,7 @@ export const CLUE_FAMILIES = [
       "onlyOneWithProperty",
       "someoneInRoomWithProperty",
       "peopleInOwnRoom",
+      "allInOwnRoom",
     ],
   },
   {

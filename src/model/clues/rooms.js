@@ -46,6 +46,24 @@ function peopleInOwnRoomSentence(params, puzzle) {
   return one ? t("{head} che è {state}.", { head, state }) : t("{head} che sono {state}.", { head, state });
 }
 
+// «Tutti nella sua stanza erano uomini, lui compreso»: what `allInOwnRoom` says (the state is plural: it speaks of everybody).
+function allInOwnRoomSentence(params, puzzle) {
+  const prop = params.property;
+  const withSelf = params.includeSelf !== false;
+  let state;
+  if (prop === "custom") {
+    const condition = describeNestedClue(params.customClue, puzzle);
+    state = condition ? t("persone per cui vale: {condition}", { condition }) : t("persone che ?");
+  } else if (prop === "male") state = t("uomini");
+  else if (prop === "female") state = t("donne");
+  else if (prop === "seated") state = t("seduti");
+  else if (prop === "sittingOn") state = t("seduti su {object}", { object: objectTypePhrase(params.objectTypeId) });
+  else state = describeProperty(params, puzzle);
+  return withSelf
+    ? t("Tutti nella sua stanza sono {state}, lui/lei compreso.", { state })
+    : t("Tutti gli altri nella sua stanza sono {state}.", { state });
+}
+
 // «È nella stessa colonna di un televisore che si trova nella sua stanza»: the line (row, column or room) shared with a target.
 const LINE_NOUN = () => ({ row: t("riga"), col: t("colonna"), room: t("stanza") });
 const lineParams = [
@@ -277,6 +295,12 @@ export const ROOMS_CLUES = {
       ...optionalPropertyParams,
     ],
     describe: (params, puzzle) => peopleInOwnRoomSentence(params, puzzle),
+  },
+  // «Tutti nella sua stanza erano seduti, lui compreso»: everybody in the owner's room has the property (the owner too, if ticked).
+  allInOwnRoom: {
+    label: t("Tutti nella sua stanza sono..."),
+    params: [...propertyParams, { name: "includeSelf", kind: "flag", default: true, label: t("Compreso lui/lei") }],
+    describe: (params, puzzle) => allInOwnRoomSentence(params, puzzle),
   },
   someoneInRoomWithProperty: {
     label: t("Qualcun altro nella sua stanza è..."),

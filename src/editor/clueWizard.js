@@ -711,6 +711,19 @@ function renderParamControl(p, spec, path, puzzle) {
     );
   }
   if (p.kind === "number") return renderNumber(p, value, (n) => setParam(path, p.name, n), keyBase);
+  if (p.kind === "flag") {
+    // a yes/no switch: a tick box
+    return el("label", { class: "clue-check" }, [
+      el("input", {
+        type: "checkbox",
+        "data-key": keyBase,
+        checked: (value ?? p.default ?? false) || undefined,
+        onChange: (e) => setParam(path, p.name, e.target.checked),
+      }),
+      " ",
+      cleanParamLabel(p.label),
+    ]);
+  }
   if (p.kind === "clueRef") return renderNested(value || null, [...path, p.name], puzzle);
   return renderTarget(p, spec, path, puzzle, keyBase);
 }

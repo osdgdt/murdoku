@@ -28,6 +28,7 @@ export const NEWER_TYPE_IDS = new Set([
   "onlyTheseInRoom",
   "peopleInOwnRoom",
   "someoneAtOffset",
+  "allInOwnRoom",
   "inRooms",
   "orGeneral",
   "hasRole",

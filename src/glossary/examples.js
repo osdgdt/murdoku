@@ -439,6 +439,22 @@ export const ENTRIES = [
     world: { map: OPEN, labels: true, cast: { b: { at: [1, 3] } } },
   },
   {
+    id: "allInOwnRoom",
+    type: "allInOwnRoom",
+    family: "rooms",
+    owner: "a",
+    params: { property: "female", includeSelf: true },
+    explain: () =>
+      t(
+        "Tutte le persone nella stanza del personaggio hanno la caratteristica indicata (per esempio sono donne, o sono sedute). Con la spunta «Compreso lui/lei» vale anche per il personaggio stesso; senza, vale solo per gli altri."
+      ),
+    world: {
+      map: FOUR_ROOMS,
+      rooms: ROOM_NAMES,
+      cast: { a: { gender: "female" }, b: { at: [0, 0], gender: "female" }, c: { at: [3, 3], gender: "male" } },
+    },
+  },
+  {
     id: "someoneAtOffset",
     type: "someoneAtOffset",
     family: "direction",

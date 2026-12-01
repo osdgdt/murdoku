@@ -2943,6 +2943,40 @@ export const tests = [
     },
   },
   {
+    name: "predicate allInOwnRoom: tutti nella stanza (lui compreso o no) hanno la proprietà",
+    fn: () => {
+      const puzzle = basePuzzle(3, 4);
+      const a = addCharacter(puzzle, "A", "person1");
+      const b = addCharacter(puzzle, "B", "person2");
+      const c = addCharacter(puzzle, "C", "person3");
+      a.gender = b.gender = "male";
+      c.gender = "female";
+      const zone = addZone(puzzle.grid, "Studio", "#fff");
+      for (const [r, col] of [
+        [0, 0],
+        [0, 1],
+        [1, 0],
+        [1, 1],
+      ])
+        paintCellZone(puzzle.grid, r, col, zone.id);
+      const at = (...pairs) => mapOf(pairs.map(([who, row, col]) => [who.id, { row, col }]));
+      const pred = (params) => buildPredicate(addClue(puzzle, a.id, "allInOwnRoom", params), puzzle);
+      const men = pred({ property: "male", includeSelf: true });
+      assertEqual(men(at([a, 0, 0], [b, 1, 1], [c, 2, 3]), true), true, "lui e B sono uomini, C è fuori");
+      assertEqual(men(at([a, 0, 0], [b, 2, 2], [c, 1, 1]), true), false, "C, donna, è nella stanza");
+      assertEqual(men(at([a, 0, 0], [b, 1, 1]), false), undefined, "C non è ancora piazzata: potrebbe arrivare");
+      assertEqual(men(at([a, 0, 0], [c, 1, 1]), false), false, "C è già nella stanza e non è un uomo");
+      const women = pred({ property: "female", includeSelf: true });
+      assertEqual(women(at([a, 0, 0], [b, 2, 2], [c, 2, 3]), true), false, "lui non è una donna");
+      const othersWomen = pred({ property: "female", includeSelf: false });
+      assertEqual(othersWomen(at([a, 0, 0], [b, 2, 2], [c, 1, 1]), true), true, "senza di lui: gli altri nella stanza sono donne");
+      const clue = addClue(puzzle, a.id, "allInOwnRoom", { property: "male", includeSelf: true });
+      assertEqual(describeClue(clue, puzzle), "Tutti nella sua stanza sono uomini, lui/lei compreso.");
+      clue.params.includeSelf = false;
+      assertEqual(describeClue(clue, puzzle), "Tutti gli altri nella sua stanza sono uomini.");
+    },
+  },
+  {
     name: "predicate someoneAtOffset: colonne E righe insieme, con lato e distanza facoltativi e filtro sul genere",
     fn: () => {
       const puzzle = basePuzzle(5, 5);

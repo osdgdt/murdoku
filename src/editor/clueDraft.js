@@ -64,6 +64,7 @@ export function defaultParams(typeId, puzzle) {
     else if (p.kind === "enum") params[p.name] = p.name === "objectTypeId" ? (objectTypeChoices(puzzle, p)[0] ?? p.values[0]) : p.values[0];
     if (p.kind === "number") params[p.name] = p.optional ? null : (p.default ?? p.min ?? 1);
     if (p.kind === "characterOrObjectMulti") params[p.name] = [];
+    if (p.kind === "flag") params[p.name] = p.default ?? false;
   }
   return params;
 }

@@ -211,7 +211,11 @@ def test_il_catalogo_dei_tipi_viene_dall_app():
     assert [p["kind"] for p in types["adjacent"]["params"]] == ["characterOrObject"]
     direction = next(p for p in types["directionDistance"]["params"] if p["name"] == "direction")
     assert {v["value"] for v in direction["values"]} == {"north", "south", "east", "west"}
-    assert "hasRole" not in types  # quelli che dipendono dal caso non si fanno col menu
+    # i ruoli sono della bozza: i tipi che li nominano ci sono e portano la marca (`roles` / `pieces`) per offrirli solo quando servono
+    assert types["hasRole"]["roles"] and types["hasRole"]["params"][0]["dynamic"] == "roles"
+    assert types["hasPiece"]["pieces"] and types["hasPiece"]["params"][0]["multi"]
+    assert not any(t.get("roles") or t.get("pieces") for t in (types["adjacent"], types["inRoom"]))
+    assert not [t for t in types if t.startswith("inPlaceNamed")]  # i luoghi da identificare no: la bozza non li ha
     # i composti (O / E) ci sono, con due parti: per le persone e per i fatti generali
     assert {i: types[i]["scope"] for i in ("orClue", "orGeneral")} == {"orClue": "character", "orGeneral": "generic"}
     assert all(types[i].get("combinator") and [p["name"] for p in types[i]["params"]] == ["joiner"] for i in ("orClue", "orGeneral"))
@@ -473,3 +477,58 @@ def test_aprire_una_bozza_vecchia_la_converte_e_convert_old_drafts_la_riscrive_c
     backup = tmp_path / "bozze_prima_della_conversione" / "007.json"
     assert json.loads(backup.read_text(encoding="utf-8"))["cards"][0]["extra"][0]["type"] == "rowOrColWith"
     assert D.convert_old_drafts() == []  # niente da rifare, e la copia non si sovrascrive
+
+
+# ---------------------------------------------------------------- ruoli nascosti (anche i pezzi degli scacchi)
+
+
+def roles_draft():
+    d = tiny_draft()
+    d["roles"] = {"everyone": False, "defs": [{"name": "Alfiere", "piece": "bishop"}, {"name": "Pedone", "piece": "pawn", "facing": "south"}, {"name": "Contadino"}], "counts": {"Contadino": 1}}
+    d["cards"][0]["role"] = "Alfiere"
+    d["cards"][0]["extra"] = [
+        {"type": "hasPiece", "negate": False, "params": {"piece": ["bishop", "queen"]}},
+        {"type": "seesCount", "negate": False, "params": {"what": "people", "comparison": "atLeast", "count": 0}},
+        {"type": "hasRole", "negate": True, "params": {"roleId": ["Contadino"]}},
+    ]
+    return d
+
+
+def test_la_bozza_con_ruoli_diventa_un_caso_con_ruoli():
+    puzzle, _, problems, _ = D.assemble(roles_draft())
+    assert problems == []
+    assert puzzle["schemaVersion"] == 11
+    defs = {r["name"]: r for r in puzzle["roles"]["defs"]}
+    assert defs["Alfiere"]["piece"] == "bishop" and "facing" not in defs["Alfiere"]
+    assert defs["Pedone"]["piece"] == "pawn" and defs["Pedone"]["facing"] == "south"
+    assert "piece" not in defs["Contadino"] and defs["Contadino"]["rule"] == "none"
+    assert puzzle["roles"]["counts"] == {defs["Contadino"]["id"]: 1} and puzzle["roles"]["everyone"] is False
+    assert puzzle["solution"]["roles"] == {puzzle["characters"][0]["id"]: defs["Alfiere"]["id"]}
+    clues = {c["type"]: c for c in puzzle["clues"] if c["characterId"] == puzzle["characters"][0]["id"]}
+    assert clues["hasPiece"]["params"] == {"piece": ["bishop", "queen"]}
+    assert clues["seesCount"]["params"]["count"] == 0  # lo zero resta zero
+    assert clues["hasRole"]["params"]["roleId"] == [defs["Contadino"]["id"]] and clues["hasRole"]["negate"] is True
+
+
+def test_una_bozza_senza_ruoli_resta_com_era():
+    puzzle, _, problems, _ = D.assemble(tiny_draft())
+    assert problems == [] and puzzle["schemaVersion"] == 4 and "roles" not in puzzle and "roles" not in puzzle["solution"]
+
+
+def test_ruoli_sbagliati_sono_problemi():
+    d = roles_draft()
+    d["roles"]["defs"].append({"name": "alfiere"})  # stesso nome (senza badare alle maiuscole)
+    d["roles"]["defs"].append({"name": "Drago", "piece": "dragon"})
+    d["cards"][0]["extra"].append({"type": "hasRole", "negate": False, "params": {"roleId": "Fantasma"}})
+    d["cards"][1]["role"] = "Spettro"
+    _, _, problems, _ = D.assemble(d)
+    text = " | ".join(problems)
+    assert "stesso nome" in text and "pezzo che non esiste" in text and "Fantasma" in text and "Spettro" in text
+
+
+@needs_node
+def test_il_solver_giudica_un_caso_con_i_pezzi():
+    d = roles_draft()
+    result = D.check(d)
+    assert result["problems"] == [] or all("solver" not in p for p in result["problems"])
+    assert result["report"] is not None  # il solver ha risposto (con ruoli dichiarati nel caso), senza errori di forma

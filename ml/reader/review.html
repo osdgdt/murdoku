@@ -330,8 +330,11 @@ function renderCards(ed) {
     const noClues = el("input", { type: "checkbox", onchange: e => { c.noClues = e.target.checked; renderEditor(); changed(); } }); noClues.checked = !!c.noClues;
     const gender = el("select", { title: "Il genere serve agli indizi che lo chiedono («l'unico uomo», «qualcuno era una donna»)", onchange: e => { c.gender = e.target.value; changed(); } },
       el("option", { value: "" }, "genere ?"), el("option", { value: "male" }, "uomo"), el("option", { value: "female" }, "donna")); gender.value = c.gender || "";
+    const role = roleDefs().length ? el("select", { title: "Il ruolo di questo personaggio, se lo sai (la soluzione dell'autore: nessuno lo dichiara nel gioco)", onchange: e => { if (e.target.value === "?") delete c.role; else c.role = e.target.value; changed(); } },
+      el("option", { value: "?" }, "ruolo ?"), el("option", { value: "" }, "(nessun ruolo)"), ...roleDefs().map(r => el("option", { value: r.name }, r.name))) : null;
+    if (role) role.value = "role" in c ? c.role : "?";
     const box = el("div", { class: "card" + (state.selCard === c.letter ? " sel" : ""), onclick: () => { state.selCard = c.letter; drawBoxes(); } },
-      el("div", { class: "row" }, el("span", { class: "badge" }, c.letter), name, gender, el("label", {}, victim, " vittima"),
+      el("div", { class: "row" }, el("span", { class: "badge" }, c.letter), name, gender, ...(role ? [role] : []), el("label", {}, victim, " vittima"),
         el("label", { title: "Il personaggio non ha nessun indizio sul libro: la scheda vuota non è un errore" }, noClues, " senza indizi"),
         el("span", { class: "msg" }, c.conf ? "OCR " + c.conf + "%" : ""), el("span", { style: "flex:1" }),
         el("button", { title: "su", onclick: ev => { ev.stopPropagation(); move(i, -1); } }, "↑"), el("button", { title: "giù", onclick: ev => { ev.stopPropagation(); move(i, 1); } }, "↓"),
@@ -340,6 +343,7 @@ function renderCards(ed) {
     list.append(box);
   });
   ed.replaceChildren(
+    rolesBox(),
     el("section", {}, el("h2", {}, "Schede dei personaggi"),
       wordingBox(),
       el("p", { class: "msg" }, "Scrivi la frase come sta sul libro (la grammatica la capisce se è fra quelle note). I nomi servono solo per i riferimenti: «a sud di Bella». Spunta «vittima» sulla scheda «La vittima»; le lettere (A, B, C…, V) si assegnano da sole."),
@@ -396,6 +400,56 @@ function targetValue(v) {
   return kind === "n" ? { name: text } : kind === "o" ? { object: text } : { room: text };
 }
 function typeOf(id) { return (meta.clueTypes || []).find(t => t.id === id); }
+// ---------------------------------------------------------------- ruoli nascosti (anche i pezzi degli scacchi)
+// La bozza ha i suoi ruoli (`d.roles`: { everyone, defs: [{ name, piece?, facing? }], counts }), chiamati per NOME come le stanze e le persone. Gli indizi sui ruoli
+// e sui pezzi si offrono solo quando servono (il catalogo li marca `roles` / `pieces`).
+const CHESS_PIECES = [["pawn", "Pedone"], ["knight", "Cavallo"], ["bishop", "Alfiere"], ["rook", "Torre"], ["queen", "Regina"], ["king", "Re"]];
+const CHESS_PRESET = [["Pedone", "pawn", "north"], ["Cavallo (scacchi)", "knight", null], ["Alfiere", "bishop", null], ["Torre", "rook", null], ["Regina", "queen", null], ["Re", "king", null]];
+function roleDefs() { const d = state.draft; return d && d.roles && Array.isArray(d.roles.defs) ? d.roles.defs : []; }
+function ensureRoles() { const d = state.draft; d.roles = d.roles || { everyone: false, defs: [], counts: {} }; d.roles.defs = d.roles.defs || []; d.roles.counts = d.roles.counts || {}; return d.roles; }
+function typeAvailable(t) { return (!t.roles || roleDefs().length > 0) && (!t.pieces || roleDefs().some(r => r.piece)); }
+function catalogFor(scope) { return (meta.clueTypes || []).filter(t => (t.scope || "character") === scope && typeAvailable(t)); }
+// I valori di un parametro a scelta: quelli del catalogo, più i ruoli della bozza se il parametro li nomina.
+function enumValues(p) { return p.dynamic === "roles" ? [...(p.values || []), ...roleDefs().map(r => ({ value: r.name, label: r.name }))] : (p.values || []); }
+// Cambiare il nome di un ruolo lo cambia anche negli indizi e nelle schede che lo nominano.
+function renameRoleEverywhere(from, to) {
+  const d = state.draft; const fix = spec => {
+    if (!spec || typeof spec !== "object") return;
+    const ps = spec.params || {};
+    if (typeof ps.roleId === "string" && ps.roleId === from) ps.roleId = to; else if (Array.isArray(ps.roleId)) ps.roleId = ps.roleId.map(x => x === from ? to : x);
+    for (const k of ["a", "b", "customClue"]) fix(ps[k]);
+  };
+  for (const c of d.cards) { (c.extra || []).forEach(fix); if (c.role === from) c.role = to; }
+  (d.general || []).forEach(fix);
+  if (d.roles.counts && from in d.roles.counts) { d.roles.counts[to] = d.roles.counts[from]; delete d.roles.counts[from]; }
+}
+function rolesBox() {
+  const d = state.draft; const roles = ensureRoles();
+  const rows = roles.defs.map((r, i) => {
+    const name = el("input", { value: r.name, placeholder: "nome del ruolo", onchange: e => {
+      const to = e.target.value.trim();
+      if (!to || roles.defs.some((x, j) => j !== i && x.name.toLowerCase() === to.toLowerCase())) { e.target.value = r.name; return; }
+      renameRoleEverywhere(r.name, to); r.name = to; changed(); renderEditor();
+    } });
+    const piece = el("select", { title: "Se il ruolo è un pezzo degli scacchi gli indizi possono dire che cosa vede", onchange: e => { r.piece = e.target.value || undefined; if (r.piece !== "pawn") delete r.facing; else r.facing = r.facing || "north"; changed(); renderEditor(); } },
+      el("option", { value: "" }, "nessun pezzo"), ...CHESS_PIECES.map(([v, label]) => el("option", { value: v }, label))); piece.value = r.piece || "";
+    const facing = r.piece === "pawn" ? el("select", { onchange: e => { r.facing = e.target.value; changed(); } }, el("option", { value: "north" }, "verso nord"), el("option", { value: "south" }, "verso sud")) : null;
+    if (facing) facing.value = r.facing || "north";
+    const count = el("input", { type: "number", min: "0", class: "small", placeholder: "quante?", title: "Quante persone hanno questo ruolo (vuoto: non dichiarato)", value: Number.isInteger(roles.counts[r.name]) ? String(roles.counts[r.name]) : "",
+      oninput: e => { const t = e.target.value.trim(); if (t === "") delete roles.counts[r.name]; else roles.counts[r.name] = parseInt(t, 10); changed(); } });
+    const del = el("button", { title: "togli il ruolo", onclick: () => { if (!confirm("Tolgo il ruolo «" + r.name + "»? Gli indizi che lo nominano resteranno da correggere.")) return; delete roles.counts[r.name]; roles.defs.splice(i, 1); changed(); renderEditor(); } }, "✕");
+    return el("div", { class: "row" }, name, piece, ...(facing ? [facing] : []), count, del);
+  });
+  const every = el("input", { type: "checkbox", onchange: e => { roles.everyone = e.target.checked; changed(); } }); every.checked = !!roles.everyone;
+  const addPreset = el("button", { title: "I sei pezzi: pedone, cavallo, alfiere, torre, regina, re", onclick: () => {
+    for (const [name, piece, facing] of CHESS_PRESET) if (!roles.defs.some(x => x.name.toLowerCase() === name.toLowerCase())) roles.defs.push({ name, rule: "none", piece, ...(facing ? { facing } : {}) });
+    changed(); renderEditor();
+  } }, "+ pezzi degli scacchi");
+  const addOne = el("button", { onclick: () => { let n = 1; while (roles.defs.some(x => x.name === "Ruolo " + n)) n++; roles.defs.push({ name: "Ruolo " + n, rule: "none" }); changed(); renderEditor(); } }, "+ ruolo");
+  return el("section", {}, el("h2", {}, "Ruoli nascosti"),
+    el("p", { class: "msg" }, "Per i casi con ruoli (anche i pezzi degli scacchi): nessuno li dichiara, si deducono dagli indizi. Con almeno un ruolo, nel menu degli indizi compaiono «ha un ruolo» e (se un ruolo è un pezzo) «è un cavallo», «vede N persone…». Se sai chi ha quale ruolo, sceglilo sulla scheda."),
+    ...rows, el("div", { class: "row" }, addPreset, addOne, ...(roles.defs.length ? [el("label", {}, every, " ognuno ha uno di questi ruoli")] : [])));
+}
 function manualText(e) {
   if (!e || !e.type) return "?";
   const t = typeOf(e.type); if (!t) return e.type;
@@ -403,9 +457,9 @@ function manualText(e) {
   const bits = t.params.map(p => {
     const v = (e.params || {})[p.name]; if (v == null) return "";
     if (p.kind === "clueRef") return "(" + manualText(v) + ")";
-    if (Array.isArray(v)) return v.map(x => x.room || x.name || x.object).join(", ");
+    if (Array.isArray(v)) return v.map(x => typeof x === "string" ? ((enumValues(p).find(o => String(o.value) === x) || {}).label || x) : x.room || x.name || x.object).join(", ");
     if (typeof v === "object") return v.name || v.room || (v.object === "#animal" ? "un animale" : (meta.objectTypes[v.object] || (meta.edgeTypes || {})[v.object] || v.object));
-    if (p.kind === "enum") { const o = p.values.find(x => String(x.value) === String(v)); return o ? o.label : v; }
+    if (p.kind === "enum") { const o = enumValues(p).find(x => String(x.value) === String(v)); return o ? o.label : v; }
     if (p.kind === "flag") return v ? p.label : "";
     return v;
   }).filter(Boolean);
@@ -451,7 +505,15 @@ function paramControls(t, fields, self, redraw) {
       box.checked = fields[p.name] ?? p.default ?? false;
       controls.push(el("label", { class: "msg" }, box, " " + p.label)); continue;
     }
-    if (p.kind === "enum") input = el("select", { onchange: onPick }, blank, ...p.values.map(v => el("option", { value: String(v.value) }, v.label)));
+    if (p.kind === "enum" && p.multi) {
+      // un insieme di valori (un ruolo fra più, un pezzo fra più): lista a scelta multipla (Ctrl/Cmd-click)
+      const values = enumValues(p);
+      input = el("select", { multiple: true, size: String(Math.min(Math.max(values.length, 2), 6)), onchange: e => { fields[p.name] = [...e.target.selectedOptions].map(o => o.value); } },
+        ...values.map(v => el("option", { value: String(v.value) }, v.label)));
+      for (const o of input.options) o.selected = (fields[p.name] || []).includes(o.value);
+      controls.push(el("label", { class: "msg" }, p.label + " ", input)); continue;
+    }
+    if (p.kind === "enum") input = el("select", { onchange: onPick }, blank, ...enumValues(p).map(v => el("option", { value: String(v.value) }, v.label)));
     else if (p.kind === "number") input = el("input", { type: "number", min: p.min == null ? "" : String(p.min), class: "small", oninput: e => { fields[p.name] = e.target.value; } });
     else input = el("select", { onchange: onPick }, blank, ...targetOptions(p.kind, self));
     input.value = fields[p.name] || p.default || "";
@@ -475,7 +537,7 @@ function typePicker(catalog, holder, redraw) {
 }
 function nestedClueControl(p, fields, redraw, scope) {
   const n = fields[p.name] = fields[p.name] || { type: "", negate: false, fields: {} };
-  const catalog = (meta.clueTypes || []).filter(t => (t.scope || "character") === scope);
+  const catalog = catalogFor(scope);
   const pickers = typePicker(catalog, n, redraw);
   const neg = el("input", { type: "checkbox", onchange: e => { n.negate = e.target.checked; } }); neg.checked = n.negate;
   const nt = typeOf(n.type);
@@ -494,17 +556,18 @@ function buildParams(t, fields) {
     }
     const raw = fields[p.name] ?? p.default;
     if (p.kind === "flag") { params[p.name] = !!raw; continue; }
+    if (p.kind === "enum" && p.multi) { if (!raw || !raw.length) { if (p.optional) continue; return { error: "Manca: " + p.label }; } params[p.name] = [].concat(raw); continue; }
     if (p.kind === "zoneMulti" || p.kind === "personMulti") { if (!raw || !raw.length) { if (p.optional) continue; return { error: "Manca: " + p.label }; } params[p.name] = raw.map(targetValue); continue; }
     if (raw == null || raw === "") { if (p.optional) continue; return { error: "Manca: " + p.label }; }
     if (p.kind === "number" && !(parseInt(raw, 10) >= (p.min == null ? -Infinity : p.min))) return { error: p.label + ": numero non valido" };
-    params[p.name] = p.kind === "number" ? parseInt(raw, 10) : p.kind === "enum" ? (p.values.find(v => String(v.value) === raw) || {}).value : targetValue(raw);
+    params[p.name] = p.kind === "number" ? parseInt(raw, 10) : p.kind === "enum" ? (enumValues(p).find(v => String(v.value) === raw) || {}).value : targetValue(raw);
   }
   return { params };
 }
 function buildMenu(host, where) {
   if (!host) return;
   const m = state.menu; const open = m && m.id === where.id;
-  const catalog = (meta.clueTypes || []).filter(t => (t.scope || "character") === where.scope);
+  const catalog = catalogFor(where.scope);
   if (!catalog.length) { host.replaceChildren(el("p", { class: "msg" }, "Il menu degli indizi non c'è" + (meta.clueTypesError ? ": " + meta.clueTypesError : "") + ".")); return; }
   const redraw = () => buildMenu(host, where);
   if (!open) {

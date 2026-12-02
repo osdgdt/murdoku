@@ -4,7 +4,8 @@
 // The editor shows it under «Come si risolve» (src/editor/replayView.js).
 //
 // The steps come in a compact form, small enough to travel from the worker (analysis.js):
-//   { t: technique id, c: character id, p?: [row, col] (placed there), e?: [[row, col], …] (ruled out for c), k?: [clue ids], b?: [other character ids] }
+//   { t: technique id, c: character id, p?: [row, col] (placed there), e?: [[row, col], …] (ruled out for c), k?: [clue ids], b?: [other character ids],
+//     ro?: [role ids ruled out for c ("" is no role)], r?: the role c has for certain ("" is none) }
 // The state has the shape of the player's board (src/player/board.js createBoardState): placements, xMarks, candidates.
 import { createBoardState, autoMarkRowCol, key } from "../../player/board.js";
 import { isOccupiable } from "../../model/grid.js";
@@ -14,6 +15,9 @@ export const compactSteps = (steps) =>
     const out = { t: step.technique, c: step.characterId };
     if (step.placed) out.p = [step.placed.row, step.placed.col];
     if (step.eliminated?.length) out.e = step.eliminated.map((cell) => [cell.row, cell.col]);
+    // hidden roles: the roles ruled out for the character ("" is no role) and, when one is left, which
+    if (step.rolesOut?.length) out.ro = step.rolesOut;
+    if (step.role !== undefined) out.r = step.role;
     if (step.clueIds?.length) out.k = step.clueIds;
     if (step.byCharacterIds?.length) out.b = step.byCharacterIds;
     return out;

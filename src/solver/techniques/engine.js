@@ -33,6 +33,7 @@ import { applyNakedSubsets, createOpsBudget, PROPAGATION_MAX_SUBSET_OPS } from "
 import { lineKeyFns, makeLineTracker, sharedAxes, hasFloors, localRow } from "../../model/sectors.js";
 import { solvePuzzle } from "../solver.js";
 import { isOccupiable } from "../../model/grid.js";
+import { hasRoles, roleAllowsCell, withRoles } from "../../model/roles.js";
 import { TECHNIQUES, LEVELS, levelIndex, levelOfTechnique, techniquesUpTo } from "./catalog.js";
 
 const ROOM_COUNT_TYPES = new Set(["peopleIn", "peopleNear"]);
@@ -52,7 +53,12 @@ class SoftLimit extends Error {}
 const NESTED_HYPOTHESIS_WORK = 1500000;
 
 // ---- context: what does not change while solving ---------------------------------------------------------------------
-function buildContext(puzzle, { maxWork, deadline, shouldStop }) {
+function buildContext(source, { maxWork, deadline, shouldStop }) {
+  // A case with hidden roles is reasoned about on a VIEW of it whose `roleOf` is a Map that this solver keeps up to date: it holds
+  // the people whose role is certain (every other predicate answers `undefined` about the rest, as it does for a player's board).
+  // `source` stays the case the exact search judges (it enumerates the roles itself).
+  const roleful = hasRoles(source);
+  const puzzle = roleful ? withRoles(source, new Map(source.roleOf ?? [])) : source;
   const predicates = buildPredicates(puzzle);
   const infos = predicates.map(({ clue, predicate }) => {
     const dep = clue.id === null ? { all: true } : dependenciesOf(clue, puzzle);
@@ -69,6 +75,10 @@ function buildContext(puzzle, { maxWork, deadline, shouldStop }) {
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (isOccupiable(puzzle.grid, r, c)) cells.push({ row: r, col: c });
   const ctx = {
     puzzle,
+    source,
+    roleful,
+    // the clues (and the base rule of the roles) that read somebody's role: what the role reasoning evaluates
+    roleInfos: roleful ? infos.filter((info) => info.clue.type === "roleRule" || readsRoles(info.clue)) : [],
     ...lineKeyFns(puzzle.grid), // rowKey, colKey: the line a cell belongs to (a plain number, or (map, number) in a train or a skyscraper)
     // the lines the whole-line reasonings may use: a row is a line of the map only when the map is one grid (a wagon has its own R1…)
     lineAxes: sharedAxes(puzzle.grid),
@@ -103,7 +113,65 @@ function initialState(ctx) {
   const domains = new Map();
   for (const character of ctx.puzzle.characters) domains.set(character.id, ctx.cells.slice());
   // `occupied`: cells where somebody certainly stands though nobody knows who ("row:col" key -> { row, col, clueIds })
-  return { confirmed: new Map(), domains, occupied: new Map(), dead: false, version: 0, tried: new Map(), cv: new Map(), seen: new Map() };
+  return {
+    confirmed: new Map(),
+    domains,
+    occupied: new Map(),
+    // the roles each person can still have (a role id, or null for "no role"); a single one means it is known
+    roles: initialRoles(ctx),
+    dead: false,
+    version: 0,
+    tried: new Map(),
+    cv: new Map(),
+    seen: new Map(),
+  };
+}
+
+// The role clues: types that read the role of their owner or of everybody, and the clues made of other clues.
+const ROLE_CLUE_TYPES = new Set(["hasRole", "hasPiece", "seesCount", "seesTarget", "roleDirection", "roleOnObjectType", "roleAllInRoom"]);
+function readsRoles(spec) {
+  if (!spec || typeof spec !== "object") return false;
+  if (ROLE_CLUE_TYPES.has(spec.type)) return true;
+  const params = spec.params || {};
+  return [params.a, params.b, params.customClue].some(readsRoles);
+}
+
+// What each person can be before anything is known: any role (and "no role" unless everybody has one) that has at least one
+// cell to stand on; the people whose role the case states (`roleOf` given) have just that.
+function initialRoles(ctx) {
+  const roles = new Map();
+  if (!ctx.roleful) return roles;
+  const { source } = ctx;
+  const choices = source.roles.defs.map((d) => d.id);
+  if (!source.roles.everyone) choices.push(null);
+  const usable = choices.filter((role) => ctx.cells.some((cell) => roleAllowsCell(source, role, cell.row, cell.col)));
+  for (const character of source.characters) {
+    roles.set(character.id, source.roleOf?.has(character.id) ? new Set([source.roleOf.get(character.id)]) : new Set(usable));
+  }
+  return roles;
+}
+
+// `ctx.puzzle.roleOf` says what the predicates know: the people with a single possible role.
+function syncRoles(ctx, state) {
+  if (!ctx.roleful) return;
+  const known = ctx.puzzle.roleOf;
+  known.clear();
+  for (const [id, set] of state.roles) if (set.size === 1) known.set(id, set.values().next().value);
+}
+
+// Narrows what a person can be; a role becoming certain changes what the clues can say, so everything is looked at again.
+function narrowRoles(ctx, state, characterId, keep) {
+  state.roles.set(characterId, keep);
+  state.version++;
+  if (keep.size === 0) {
+    state.dead = true;
+    return;
+  }
+  if (keep.size === 1) {
+    ctx.puzzle.roleOf.set(characterId, keep.values().next().value);
+    state.tried.clear();
+    state.seen.clear();
+  }
 }
 
 function cloneState(state) {
@@ -113,6 +181,7 @@ function cloneState(state) {
     confirmed: new Map(state.confirmed),
     domains,
     occupied: new Map(state.occupied),
+    roles: new Map([...state.roles].map(([id, set]) => [id, new Set(set)])),
     dead: state.dead,
     version: state.version,
     tried: new Map(state.tried),
@@ -129,6 +198,7 @@ const READS = {
   clueFilter: "once",
   rowColTaken: "placed",
   onlyCandidate: "domains",
+  roleDeduction: "domains",
   relationalKnown: "placed",
   sceneUnary: "placed",
   roomCapacity: "domains",
@@ -303,6 +373,110 @@ function hasSupport(ctx, state, character, cell, info, refs, openCount) {
     return false;
   };
   return walk(0);
+}
+
+// ---- hidden roles ------------------------------------------------------------------------------------------------------
+// A role given to exactly N people (the declared numbers): when N people already have it nobody else does; when only N people
+// can still have it, they all do.
+function roleCounts(ctx, state, rec) {
+  const counts = ctx.puzzle.roles.counts || {};
+  let total = 0;
+  for (const def of ctx.puzzle.roles.defs) {
+    const need = counts[def.id];
+    if (!Number.isInteger(need)) continue;
+    const holders = [];
+    const candidates = [];
+    for (const [id, set] of state.roles) {
+      if (!set.has(def.id)) continue;
+      candidates.push(id);
+      if (set.size === 1) holders.push(id);
+    }
+    if (holders.length > need || candidates.length < need) {
+      state.dead = true;
+      return total;
+    }
+    const others = candidates.filter((id) => !holders.includes(id));
+    if (others.length === 0) continue;
+    if (holders.length === need) {
+      for (const id of others) {
+        const keep = new Set(state.roles.get(id));
+        keep.delete(def.id);
+        narrowRoles(ctx, state, id, keep);
+        record(ctx, rec, "roleDeduction", { characterId: id, rolesOut: [def.id], byCharacterIds: holders, clueIds: [] });
+        total++;
+      }
+    } else if (candidates.length === need) {
+      for (const id of others) {
+        narrowRoles(ctx, state, id, new Set([def.id]));
+        record(ctx, rec, "roleDeduction", { characterId: id, role: def.id, rolesOut: [], byCharacterIds: holders, clueIds: [] });
+        total++;
+      }
+    }
+    if (state.dead) return total;
+  }
+  return total;
+}
+
+const roleKey = (role) => (role === null ? "" : role);
+
+// For each person whose role is open: try each role they can have in each cell they can take, the clues about roles judging it
+// (the others' roles unknown: a clue only says «false» when nothing can make it true). A role with no good cell is out; a cell
+// with no good role is out.
+function rolesAndCells(ctx, state, rec) {
+  const known = ctx.puzzle.roleOf;
+  const characters = ctx.puzzle.characters;
+  const infos = ctx.roleInfos;
+  let total = 0;
+  for (const character of characters) {
+    if (state.dead) break;
+    const roles = state.roles.get(character.id);
+    if (roles.size < 2) continue;
+    const placed = state.confirmed.get(character.id);
+    const cells = placed ? [placed] : state.domains.get(character.id);
+    const isLast = placed ? state.confirmed.size === characters.length : characters.length - state.confirmed.size === 1;
+    const tentative = new Map(state.confirmed);
+    const goodCells = new Set();
+    const goodRoles = new Set();
+    const clueIds = new Set();
+    try {
+      for (const role of roles) {
+        known.set(character.id, role);
+        for (const cell of cells) {
+          tentative.set(character.id, cell);
+          let ok = true;
+          for (const info of infos) {
+            ctx.tick();
+            if (info.predicate(tentative, isLast) === false) {
+              ok = false;
+              if (info.clue.id !== null) clueIds.add(info.clue.id);
+              break;
+            }
+          }
+          if (ok) {
+            goodRoles.add(role);
+            goodCells.add(cellKey(cell));
+          }
+        }
+      }
+    } finally {
+      known.delete(character.id);
+    }
+    if (goodRoles.size === 0) {
+      state.dead = true;
+      break;
+    }
+    const rolesOut = [...roles].filter((role) => !goodRoles.has(role));
+    const cellsOut = placed ? [] : cells.filter((cell) => !goodCells.has(cellKey(cell)));
+    if (rolesOut.length === 0 && cellsOut.length === 0) continue;
+    if (rolesOut.length > 0) narrowRoles(ctx, state, character.id, goodRoles);
+    if (cellsOut.length > 0) removeCells(state, character.id, cellsOut);
+    const data = { characterId: character.id, rolesOut: rolesOut.map(roleKey), clueIds: [...clueIds] };
+    if (goodRoles.size === 1) data.role = roleKey(goodRoles.values().next().value);
+    if (cellsOut.length > 0) data.eliminated = cellsOut;
+    record(ctx, rec, "roleDeduction", data);
+    total += rolesOut.length + cellsOut.length;
+  }
+  return total;
 }
 
 // ---- the reasonings -----------------------------------------------------------------------------------------------------
@@ -502,6 +676,14 @@ const RUNNERS = {
       RUNNERS.rowColTaken(ctx, state, rec);
     }
     return total;
+  },
+
+  // Hidden roles. What each person can still be, read off the clues about roles and the sight of the pieces: a role is out for a
+  // person when no cell they can still take makes the clues about roles hold; a cell is out when no role they can still have
+  // goes with it; and the declared numbers of each role (three knights) settle the rest.
+  roleDeduction(ctx, state, rec) {
+    if (!ctx.roleful) return 0;
+    return roleCounts(ctx, state, rec) + (state.dead ? 0 : rolesAndCells(ctx, state, rec));
   },
 
   relationalKnown(ctx, state, rec) {
@@ -1023,6 +1205,7 @@ function tryHypotheses(ctx, state, rec, technique, depth) {
     } catch (error) {
       if (!(error instanceof SoftLimit)) throw error;
       ctx.nestedOff = true;
+      syncRoles(ctx, state);
       return 0;
     } finally {
       ctx.soft = null;
@@ -1042,12 +1225,14 @@ function hypothesesSweep(ctx, state, rec, technique, depth) {
     const removed = [];
     for (const cell of state.domains.get(character.id)) {
       const sim = cloneState(state);
+      syncRoles(ctx, sim);
       place(ctx, sim, character.id, cell);
       if (!sim.dead) closure(ctx, sim, null, allowedIds);
       if (sim.dead) removed.push(cell);
     }
     if (removed.length > 0) found.push({ character, removed });
   }
+  syncRoles(ctx, state);
   let total = 0;
   for (const { character, removed } of found) {
     if (state.dead) break;
@@ -1083,6 +1268,7 @@ export function humanSolve(
   const ctx = buildContext(puzzle, { maxWork, deadline, shouldStop });
   const rec = { steps: [] };
   const state = initialState(ctx);
+  syncRoles(ctx, state);
   const allowed = techniquesUpTo(maxLevel).map((t) => t.id);
   const total = puzzle.characters.length;
 
@@ -1147,7 +1333,7 @@ const techniqueIndex = (id) => TECHNIQUES.findIndex((t) => t.id === id);
 
 function exhaustive(ctx, state, rec, result) {
   const stats = {};
-  const solutions = solvePuzzle(ctx.puzzle, {
+  const solutions = solvePuzzle(ctx.source, {
     maxSolutions: 2,
     fixedPlacements: state.confirmed,
     domains: state.domains,

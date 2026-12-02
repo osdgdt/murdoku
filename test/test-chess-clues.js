@@ -6,6 +6,7 @@ import { addRole, setSolutionRole, withRoles, hasPieces } from "../src/model/rol
 import { describeClue } from "../src/model/clueTypes.js";
 import { buildPredicate } from "../src/solver/predicates/index.js";
 import { checkUniqueness } from "../src/solver/validator.js";
+import { roleAssignments } from "../src/solver/roles.js";
 import { suggestClues } from "../src/solver/suggestions.js";
 import { typeIdsFor } from "../src/editor/clueDraft.js";
 import { assert, assertEqual } from "./assert.js";
@@ -313,6 +314,20 @@ export const tests = [
       addClue(three.puzzle, three.people[1].id, "seesCount", { what: "people", comparison: "atMost", count: 1 });
       const expectThree = bruteCount(three.puzzle, ["knight", "queen"], (n) => n <= 1);
       assertEqual(solverCount(three.puzzle), expectThree);
+    },
+  },
+  {
+    name: "indizi pezzi: il ruolo di chi nessun indizio legge non moltiplica le assegnazioni da provare (e uno che lo legge sì)",
+    fn: () => {
+      const count = (puzzle) => [...roleAssignments(puzzle)].length;
+      const { puzzle, people } = scene({ extra: 2 }); // 5 persone, 4 ruoli (+ nessuno)
+      assertEqual(count(puzzle), 1); // nessun indizio sui ruoli: un'assegnazione sola
+      addClue(puzzle, people[1].id, "seesCount", { what: "people", comparison: "atLeast", count: 1 });
+      assertEqual(count(puzzle), 4); // conta solo il ruolo di A: uno dei 4 pezzi (chi non è un pezzo non vede, l'indizio sarebbe falso)
+      addClue(puzzle, people[2].id, "hasPiece", { piece: ["rook"] });
+      assertEqual(count(puzzle), 4); // B deve essere una torre: 1 sola scelta
+      addClue(puzzle, null, "roleDirection", { direction: "north", roleId: puzzle.roles.defs[0].id });
+      assert(count(puzzle) > 4 * 4, "un indizio su tutti i ruoli li rende rilevanti per tutti");
     },
   },
 ];

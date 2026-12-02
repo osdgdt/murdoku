@@ -1,4 +1,4 @@
-import { hasRoles, roleAllowsCell, withRoles } from "../model/roles.js";
+import { hasRoles, roleAllowsCell, withRoles, hasRoleCells } from "../model/roles.js";
 import { isOccupiable } from "../model/grid.js";
 import { buildPredicates } from "./predicates/index.js";
 import { solveOverAssignments } from "./assignments.js";
@@ -16,6 +16,37 @@ import { solveOverAssignments } from "./assignments.js";
 function roleChoices(puzzle) {
   const ids = puzzle.roles.defs.map((d) => d.id);
   return puzzle.roles.everyone ? ids : [...ids, null];
+}
+
+// Clues whose truth depends on the roles of PEOPLE OTHER than their owner (or of nobody in particular): any of them in the
+// case makes everybody's role matter.
+const ABOUT_EVERYBODY = new Set(["roleDirection", "roleOnObjectType", "roleAllInRoom"]);
+// Clues that read the role of their own owner only.
+const ABOUT_OWNER = new Set(["hasRole", "hasPiece", "seesCount", "seesTarget"]);
+
+// Whose role can change anything about the case: a person's role matters through the clues about the role of its owner,
+// through the clues about everybody's, through the rules of the role (where they may stand, numbers, one per wagon). When no
+// rule of the case reads it, a person's role is free: whichever they get, the places that satisfy the case are the same, so
+// the search tries a single one for them instead of all (the pieces of chess give a case a lot of roles: 7 roles for 6
+// people are 117,649 assignments, nearly all of them the same case to the search). Returns the ids of the people whose role matters
+// (null: everybody's does).
+function peopleWhoseRoleMatters(puzzle) {
+  const roles = puzzle.roles;
+  const plainRoles = roles.defs.every((d) => d.rule === "none") && Object.keys(roles.counts || {}).length === 0;
+  if (!plainRoles || hasRoleCells(puzzle.grid)) return null;
+  const owners = new Set();
+  let everybody = false;
+  const visit = (spec, owner) => {
+    if (!spec || typeof spec !== "object") return;
+    if (ABOUT_EVERYBODY.has(spec.type)) everybody = true;
+    if (ABOUT_OWNER.has(spec.type) && owner) owners.add(owner);
+    const params = spec.params || {};
+    // a clue made of other clues (or about "someone who...") may read anybody's role: stay safe, everybody's matters
+    if (spec.type === "orGeneral" || params.customClue) everybody = true;
+    for (const key of ["a", "b"]) visit(params[key], spec.characterId ?? owner);
+  };
+  for (const clue of puzzle.clues) visit(clue, clue.characterId);
+  return everybody ? null : owners;
 }
 
 // The assignments Map<characterId, roleId|null> worth searching: the declared numbers hold, every person can stand
@@ -43,6 +74,7 @@ export function* roleAssignments(puzzle) {
   const empty = new Map();
   const contradicted = () => judge.some(({ predicate }) => predicate(empty, false) === false);
 
+  const matters = peopleWhoseRoleMatters(puzzle);
   const used = new Map(choices.map((role) => [role, 0]));
   const capacityOf = (role) => (role !== null && Number.isInteger(counts[role]) ? counts[role] : Infinity);
 
@@ -60,13 +92,16 @@ export function* roleAssignments(puzzle) {
     if (missing > characters.length - index) return;
 
     const character = characters[index];
-    for (const role of choices) {
+    // a person whose role nobody reads gets one role only: "no role" when that is allowed, else the first
+    const free = matters !== null && !matters.has(character.id);
+    for (const role of free && !puzzle.roles.everyone ? [null] : choices) {
       if (!usable.get(role) || used.get(role) >= capacityOf(role)) continue;
       used.set(role, used.get(role) + 1);
       live.set(character.id, role);
       if (!contradicted()) yield* assign(index + 1);
       live.delete(character.id);
       used.set(role, used.get(role) - 1);
+      if (free) break;
     }
   }
   yield* assign(0);

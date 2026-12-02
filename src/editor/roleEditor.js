@@ -4,6 +4,12 @@ import {
   ROLE_RULES,
   ROLE_RULE_LABELS,
   ROLE_PRESETS,
+  CHESS_PIECES,
+  PIECE_LABELS,
+  PIECE_FACINGS,
+  FACING_LABELS,
+  setRolePiece,
+  setRoleFacing,
   MAX_ROLES,
   MAX_ROLE_NAME,
   addRole,
@@ -31,7 +37,7 @@ export function renderRolePanel(panelEl, puzzle, { tool, selectTool, onChange })
       "p",
       { class: "muted" },
       t(
-        "Ogni persona può avere un ruolo che nessuno dichiara: lo si deduce dagli indizi. Un ruolo può permettere o vietare le aree nobili (♛) e può avere delle caselle riservate. Senza ruoli il caso funziona come sempre."
+        "Ogni persona può avere un ruolo che nessuno dichiara: lo si deduce dagli indizi. Un ruolo può permettere o vietare le aree nobili (♛), può avere delle caselle riservate e può essere un pezzo degli scacchi (che «vede» in modo diverso). Senza ruoli il caso funziona come sempre."
       )
     )
   );
@@ -80,6 +86,40 @@ export function renderRolePanel(panelEl, puzzle, { tool, selectTool, onChange })
           el("option", { value: rule, selected: def.rule === rule || undefined }, ROLE_RULE_LABELS[rule])
         )
       );
+      // a role may be a chess piece: what it sees (see model/sight.js); the pawn also looks north or south
+      const pieceSelect = el(
+        "select",
+        {
+          class: "role-piece",
+          "aria-label": t("Pezzo degli scacchi di {role}", { role: def.name }),
+          title: t("Se il ruolo è un pezzo degli scacchi, gli indizi possono dire che cosa vede"),
+          onChange: (e) => {
+            setRolePiece(puzzle, def.id, e.target.value || null);
+            onChange();
+          },
+        },
+        [
+          el("option", { value: "" }, t("Nessun pezzo")),
+          ...CHESS_PIECES.map((piece) => el("option", { value: piece, selected: def.piece === piece || undefined }, PIECE_LABELS[piece])),
+        ]
+      );
+      const facingSelect =
+        def.piece === "pawn"
+          ? el(
+              "select",
+              {
+                class: "role-facing",
+                "aria-label": t("Direzione del pedone {role}", { role: def.name }),
+                onChange: (e) => {
+                  setRoleFacing(puzzle, def.id, e.target.value);
+                  onChange();
+                },
+              },
+              PIECE_FACINGS.map((facing) =>
+                el("option", { value: facing, selected: def.facing === facing || undefined }, FACING_LABELS[facing])
+              )
+            )
+          : null;
       const countInput = el("input", {
         type: "number",
         min: "0",
@@ -123,7 +163,17 @@ export function renderRolePanel(panelEl, puzzle, { tool, selectTool, onChange })
         },
         "✕"
       );
-      panelEl.appendChild(el("div", { class: "role-item" }, [nameInput, ruleSelect, countInput, cellTool, removeBtn]));
+      panelEl.appendChild(
+        el("div", { class: "role-item" }, [
+          nameInput,
+          ruleSelect,
+          pieceSelect,
+          ...(facingSelect ? [facingSelect] : []),
+          countInput,
+          cellTool,
+          removeBtn,
+        ])
+      );
     }
 
     const everyone = el("input", {

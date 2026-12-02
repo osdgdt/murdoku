@@ -7,6 +7,7 @@ import { describeClue } from "../src/model/clueTypes.js";
 import { buildPredicate } from "../src/solver/predicates/index.js";
 import { checkUniqueness } from "../src/solver/validator.js";
 import { roleAssignments } from "../src/solver/roles.js";
+import { resolveClueHoverCells } from "../src/solver/hoverTargets.js";
 import { suggestClues } from "../src/solver/suggestions.js";
 import { typeIdsFor } from "../src/editor/clueDraft.js";
 import { assert, assertEqual } from "./assert.js";
@@ -328,6 +329,27 @@ export const tests = [
       assertEqual(count(puzzle), 4); // B deve essere una torre: 1 sola scelta
       addClue(puzzle, null, "roleDirection", { direction: "north", roleId: puzzle.roles.defs[0].id });
       assert(count(puzzle) > 4 * 4, "un indizio su tutti i ruoli li rende rilevanti per tutti");
+    },
+  },
+  {
+    name: "indizi pezzi: passando sopra «vede N» si evidenziano le celle viste (con i ruoli della soluzione dell'autore)",
+    fn: () => {
+      const { puzzle, people, defs } = scene();
+      const [v, a, b] = people;
+      setSolutionRole(puzzle, a.id, defs.knight.id);
+      const clue = clueOf(puzzle, a, "seesCount", { what: "people", comparison: "exactly", count: 1 });
+      const placed = at([
+        [a, 1, 1],
+        [v, 3, 2],
+        [b, 0, 3],
+      ]);
+      const cells = resolveClueHoverCells(clue, puzzle, placed)
+        .map((c) => `${c.row},${c.col}`)
+        .sort();
+      assertEqual(cells.join(" "), "0,3 2,3 3,0 3,2"); // i salti del cavallo da 1,1 dentro la mappa 4×4
+      // senza il ruolo dell'autore non si sa che pezzo è: nessuna cella
+      setSolutionRole(puzzle, a.id, undefined);
+      assertEqual(resolveClueHoverCells(clue, puzzle, placed).length, 0);
     },
   },
 ];

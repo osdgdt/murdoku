@@ -71,6 +71,12 @@ export const CLUE_FAMILIES = [
     types: ["hasRole", "roleDirection", "roleOnObjectType", "roleAllInRoom"],
   },
   {
+    id: "pieces",
+    title: () => t("Pezzi degli scacchi"),
+    blurb: () => t("Pedone, cavallo, alfiere, torre, regina, re: che pezzo è e che cosa vede (persone, oggetti, stanze, celle)."),
+    types: ["hasPiece", "seesCount", "seesTarget"],
+  },
+  {
     id: "sea",
     title: () => t("Mare e luoghi"),
     blurb: () => t("Chi è in mare, su una nave o a terra; i luoghi da identificare."),

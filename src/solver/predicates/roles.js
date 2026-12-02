@@ -11,7 +11,7 @@ import { posOfCharacter, zoneAt, characterHasProperty } from "./helpers.js";
 // predicate here answers `undefined` — never a guess.
 
 // Who has which role: the roleId, null (no role) or undefined (not known).
-function roleOfCharacter(puzzle, characterId) {
+export function roleOfCharacter(puzzle, characterId) {
   const map = puzzle.roleOf;
   return map && map.has(characterId) ? map.get(characterId) : undefined;
 }

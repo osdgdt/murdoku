@@ -508,6 +508,9 @@ export default {
   "Ruoli nascosti": "Hidden roles",
   "Nobili, villici, cavalieri, fuorilegge, mansioni: ruoli che nessuno dichiara e che si deducono.":
     "Nobles, peasants, knights, outlaws, duties: roles nobody declares and that are deduced.",
+  "Pezzi degli scacchi": "Chess pieces",
+  "Pedone, cavallo, alfiere, torre, regina, re: che pezzo è e che cosa vede (persone, oggetti, stanze, celle).":
+    "Pawn, knight, bishop, rook, queen, king: which piece it is and what it sees (people, objects, rooms, cells).",
   "Mare e luoghi": "Sea and places",
   "Chi è in mare, su una nave o a terra; i luoghi da identificare.": "Who is at sea, on a ship or on land; the places to identify.",
   "Treno e grattacielo": "Train and skyscraper",

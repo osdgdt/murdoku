@@ -17,7 +17,7 @@ import {
 import { edgeObjectsAt, objectsAtCell } from "../model/grid.js";
 import { idsOf } from "../model/targetSets.js";
 import { lowerLabel } from "../model/clues/shared.js";
-import { hasRoles } from "../model/roles.js";
+import { hasRoles, hasPieces } from "../model/roles.js";
 import { hasFloors, enumValuesFor } from "../model/sectors.js";
 import { placeNameLabels, hasHiddenNames } from "../model/placeNames.js";
 import { t } from "../i18n/i18n.js";
@@ -91,11 +91,13 @@ export function typeIdsFor(characterId, puzzle = null) {
   if (!puzzle) return ids;
   const about = (id, dynamic) => CLUE_TYPES[id].params.some((p) => p.dynamic === dynamic);
   const floors = hasFloors(puzzle.grid);
+  const pieces = hasPieces(puzzle);
   return ids.filter(
     (id) =>
       (hasRoles(puzzle) || !about(id, "roles")) &&
       (hasHiddenNames(puzzle) || !about(id, "placeNames")) &&
-      (floors || !CLUE_TYPES[id].floors)
+      (floors || !CLUE_TYPES[id].floors) &&
+      (pieces || !CLUE_TYPES[id].pieces)
   );
 }
 

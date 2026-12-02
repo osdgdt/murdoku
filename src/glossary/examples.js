@@ -20,6 +20,7 @@ import { setZoneNameHidden } from "../model/placeNames.js";
 import { setZoneTerrain } from "../model/terrain.js";
 import { setSectors, lineTracker } from "../model/sectors.js";
 import { placeElevator, placeStairs } from "../model/floors.js";
+import { PIECE_ENTRIES } from "./examplesPieces.js";
 
 // --- the little worlds ---------------------------------------------------------
 
@@ -76,6 +77,11 @@ export const FAMILIES = [
     id: "roles",
     title: () => t("Ruoli nascosti"),
     blurb: () => t("Nobili, villici, cavalieri, fuorilegge, mansioni: ruoli che nessuno dichiara e che si deducono."),
+  },
+  {
+    id: "pieces",
+    title: () => t("Pezzi degli scacchi"),
+    blurb: () => t("Pedone, cavallo, alfiere, torre, regina, re: che pezzo è e che cosa vede (persone, oggetti, stanze, celle)."),
   },
   {
     id: "sea",
@@ -1126,6 +1132,7 @@ export const ENTRIES = [
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 3] }, c: { at: [4, 4] } } },
     falseCast: { b: [3, 0] },
   },
+  ...PIECE_ENTRIES,
 ];
 
 // --- building a world and judging a clue -------------------------------------------
@@ -1200,10 +1207,11 @@ export function buildWorld(world, ownerKey = null) {
   for (const letter of world.hiddenNames || []) setZoneNameHidden(grid, zones[letter].id, true);
   // Sea and land: { A: "water", B: "ship" } by room letter.
   for (const [letter, kind] of Object.entries(world.terrain || {})) setZoneTerrain(grid, zones[letter].id, kind);
-  // Hidden roles: { defs: { key: [name, rule] }, noble: ["A"] (rooms), who: { a: "key" } (the cast's roles), everyone, counts: { key: n } }
+  // Hidden roles: { defs: { key: [name, rule, piece?, facing?] }, noble: ["A"] (rooms), who: { a: "key" } (the cast's roles), everyone, counts: { key: n } }
   const roles = {};
   if (world.roles) {
-    for (const [key, [name, rule]] of Object.entries(world.roles.defs)) roles[key] = addRole(puzzle, t(name), rule);
+    for (const [key, [name, rule, piece, facing]] of Object.entries(world.roles.defs))
+      roles[key] = addRole(puzzle, t(name), rule, piece, facing);
     for (const letter of world.roles.noble || []) setZoneNoble(grid, zones[letter].id, true);
     if (world.roles.everyone) setEveryoneHasRole(puzzle, true);
     for (const [key, n] of Object.entries(world.roles.counts || {})) setRoleCount(puzzle, roles[key].id, n);

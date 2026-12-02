@@ -7,6 +7,7 @@ import { ROLES_CLUES } from "./clues/roles.js";
 import { TERRAIN_CLUES } from "./clues/terrain.js";
 import { PLACE_NAME_CLUES } from "./clues/placeNames.js";
 import { FLOOR_CLUES } from "./clues/floors.js";
+import { PIECE_CLUES } from "./clues/pieces.js";
 import { t, getLanguage, withTense, getTense } from "../i18n/i18n.js";
 
 // Each clue type declares its label, the shape of its params (for the builder UI),
@@ -35,6 +36,7 @@ export const CLUE_TYPES = {
   ...SCENE_CLUES,
   ...LOGIC_CLUES,
   ...ROLES_CLUES,
+  ...PIECE_CLUES,
   ...TERRAIN_CLUES,
   ...PLACE_NAME_CLUES,
   ...FLOOR_CLUES,

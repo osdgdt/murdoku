@@ -101,6 +101,11 @@ export function hasRoles(puzzle) {
   return Array.isArray(puzzle?.roles?.defs) && puzzle.roles.defs.length > 0;
 }
 
+// Does some role of the case stand for a chess piece (so the clues about what a piece sees make sense)?
+export function hasPieces(puzzle) {
+  return hasRoles(puzzle) && puzzle.roles.defs.some((d) => isChessPiece(d.piece));
+}
+
 export function roleDef(puzzle, roleId) {
   return puzzle?.roles?.defs?.find((d) => d.id === roleId) || null;
 }

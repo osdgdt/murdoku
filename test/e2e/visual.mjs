@@ -172,6 +172,7 @@ try {
       .first()
       .click();
     await page.waitForSelector("#clue-wizard .clue-sentence");
+    await page.mouse.move(0, 0); // the pointer off the wizard: no button of the second step drawn as hovered
     await page.locator("#clue-wizard").evaluate((n) => (n.style.transition = "none"));
     await verify(`clue-wizard-${label}`, await page.locator("#clue-wizard").screenshot(still));
     await context.close();

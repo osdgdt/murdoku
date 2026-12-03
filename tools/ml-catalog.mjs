@@ -19,6 +19,8 @@ const familyOf = (id) => {
 const SIMPLE_KINDS = new Set(["character", "characterOrObject", "zone", "enum", "number", "flag"]);
 // gli indizi dentro un altro che il menu sa comporre: la condizione di «un'altra condizione» e le due parti di un composto (O / E)
 const isNestedCondition = (p) => p.kind === "clueRef" && p.name === "customClue";
+// i parametri di «più condizioni» (una lista di condizioni): il menu semplice non la offre
+const SEVERAL_PARAMS = new Set(["conditions", "conditionJoiner"]);
 // i luoghi da identificare dipendono dal caso (la bozza non li ha)
 const HIDDEN_PARAMS = new Set(["placeName"]);
 // un parametro i cui valori sono i ruoli della bozza: la lista non sta nel catalogo, la pagina di correzione la prende dalla bozza
@@ -33,7 +35,11 @@ const isPersonSet = (p) => p.kind === "characterOrObjectMulti" && p.onlyCharacte
 
 function describeParam(def, p) {
   const isProperty = (def.params || []).some((q) => q.name === "property");
-  let values = p.kind === "enum" ? (p.values || []).filter((v) => !(p.floorValues || []).includes(v)) : null;
+  // «più condizioni» (una lista di condizioni) non si fa col menu semplice: resta fuori, come i suoi due parametri
+  let values =
+    p.kind === "enum"
+      ? (p.values || []).filter((v) => !(p.floorValues || []).includes(v) && !(p.name === "property" && v === "several"))
+      : null;
   const optional = !!p.optional || (values !== null && values.includes(""));
   if (values) values = values.filter((v) => v !== "");
   return {
@@ -71,7 +77,7 @@ for (const [scope, ids] of [
       });
       continue;
     }
-    const params = def.params || [];
+    const params = (def.params || []).filter((p) => !SEVERAL_PARAMS.has(p.name));
     if (
       def.combinator ||
       def.internal ||

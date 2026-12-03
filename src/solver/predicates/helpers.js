@@ -237,15 +237,37 @@ export function characterHasProperty(puzzle, pm, characterId, params, isComplete
       };
       return buildPredicate(sub, puzzle)(pm, isComplete);
     }
+    case "several":
+      return combineConditions(params, (condition) => characterHasProperty(puzzle, pm, characterId, condition, isComplete));
     default:
       return true; // no property filter ("chiunque")
   }
+}
+
+// «più condizioni»: each condition (a `hasProperty` clue: { params: { property, … }, negate }) judged by `judge(params)`, its
+// «non» applied, and the verdicts joined: «e» false as soon as one is false, true when all are; «o» true as soon as one is,
+// false when all are false; undecided otherwise. No condition yet: nothing to filter.
+export function combineConditions(params, judge) {
+  const conditions = Array.isArray(params.conditions) ? params.conditions.filter((c) => c?.params) : [];
+  if (conditions.length === 0) return true;
+  const any = params.conditionJoiner === "or";
+  let undecided = false;
+  for (const condition of conditions) {
+    let verdict = judge(condition.params);
+    if (verdict !== undefined && condition.negate) verdict = !verdict;
+    if (verdict === any) return any;
+    if (verdict === undefined) undecided = true;
+  }
+  return undecided ? undefined : !any;
 }
 
 // Like characterHasProperty for a CHARACTER RECORD, but a gender is settled at once (it is fixed on the record), without waiting
 // for the person to be placed: lets the clues that count or compare people judge before the board is full.
 export function personHasProperty(puzzle, pm, character, params, isComplete) {
   if (params.property === "male" || params.property === "female") return character.gender === params.property;
+  // a gender among the conditions is settled at once too: «una donna e accanto a un tavolo» is false for a man wherever he is
+  if (params.property === "several")
+    return combineConditions(params, (condition) => personHasProperty(puzzle, pm, character, condition, isComplete));
   return characterHasProperty(puzzle, pm, character.id, params, isComplete);
 }
 
@@ -293,6 +315,15 @@ export function createWitnessCheck(puzzle, ownerId, params) {
     return (zoneId, ownerPos) =>
       puzzle.characters.length > 1 &&
       (cellsByZone.get(zoneId) ?? []).some((cell) => !ownerPos || cell.row !== ownerPos.row || cell.col !== ownerPos.col);
+  }
+  if (property === "several") {
+    // «e»: every condition must be possible; «o»: one is enough. A «non» condition says nothing static.
+    const conditions = (Array.isArray(params.conditions) ? params.conditions : []).filter((c) => c?.params && !c.negate);
+    const checks = conditions.map((c) => createWitnessCheck(puzzle, ownerId, c.params));
+    if (checks.length === 0 || (params.conditionJoiner === "or" && conditions.length < params.conditions.length)) return () => true;
+    return params.conditionJoiner === "or"
+      ? (zoneId, ownerPos) => checks.some((check) => check(zoneId, ownerPos))
+      : (zoneId, ownerPos) => checks.every((check) => check(zoneId, ownerPos));
   }
   return () => true; // adjacentTo / custom / no filter: nothing static to say
 }

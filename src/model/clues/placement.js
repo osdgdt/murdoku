@@ -11,6 +11,7 @@ import {
   describeProperty,
   describeNestedClue,
   optionalPropertyParams,
+  propertyAfterSomeone,
 } from "./shared.js";
 import { isObjectTypeMount, carPartOf } from "../icons.js";
 import { DIRECTIONS, DIRECTION_LABELS } from "../../util/geometry.js";
@@ -31,6 +32,8 @@ function extremePerson(params, puzzle) {
       return t("la persona seduta");
     case "standing":
       return t("la persona in piedi");
+    case "several":
+      return t("la persona che è {property}", { property: describeProperty(params, puzzle) });
     default:
       return t("la persona");
   }
@@ -60,7 +63,7 @@ function offsetWho(params, puzzle) {
   if (!params.property) return t("qualcuno");
   if (params.property === "male") return t("un uomo");
   if (params.property === "female") return t("una donna");
-  return t("qualcuno {property}", { property: describeProperty(params, puzzle) });
+  return t("qualcuno {property}", { property: propertyAfterSomeone(params, puzzle) });
 }
 
 export const PLACEMENT_CLUES = {
@@ -247,7 +250,7 @@ export const PLACEMENT_CLUES = {
           ? t("un uomo")
           : params.property === "female"
             ? t("una donna")
-            : t("qualcuno {property}", { property: describeProperty(params, puzzle) })
+            : t("qualcuno {property}", { property: propertyAfterSomeone(params, puzzle) })
         : t("qualcuno");
       return t("C'è {who} {where} lui/lei.", { who, where });
     },
@@ -262,7 +265,8 @@ export const PLACEMENT_CLUES = {
       }
       if (params.property === "male") return t("Nessun uomo si trova {where} lui/lei.", { where });
       if (params.property === "female") return t("Nessuna donna si trova {where} lui/lei.", { where });
-      if (params.property) return t("Nessuno {property} si trova {where} lui/lei.", { property: describeProperty(params, puzzle), where });
+      if (params.property)
+        return t("Nessuno {property} si trova {where} lui/lei.", { property: propertyAfterSomeone(params, puzzle), where });
       return t("Nessuno si trova {where} lui/lei.", { where });
     },
   },
@@ -306,7 +310,7 @@ export const PLACEMENT_CLUES = {
       }
       if (params.property === "male") return t("Nessun uomo si trova {where}.", { where });
       if (params.property === "female") return t("Nessuna donna si trova {where}.", { where });
-      if (params.property) return t("Nessuno {property} si trova {where}.", { property: describeProperty(params, puzzle), where });
+      if (params.property) return t("Nessuno {property} si trova {where}.", { property: propertyAfterSomeone(params, puzzle), where });
       return t("Nessuno si trova {where}.", { where });
     },
   },

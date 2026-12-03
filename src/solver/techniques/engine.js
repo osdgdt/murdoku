@@ -1,4 +1,5 @@
 import { idsOf } from "../../model/targetSets.js";
+import { nestedClues } from "../../model/clueRefs.js";
 // The "human solver": solves a case the way a person would, one named reasoning at a time (the catalogue is in
 // catalog.js), always with the easiest reasoning that still gets somewhere, and says which ones it needed.
 //
@@ -133,7 +134,7 @@ function readsRoles(spec) {
   if (!spec || typeof spec !== "object") return false;
   if (ROLE_CLUE_TYPES.has(spec.type)) return true;
   const params = spec.params || {};
-  return [params.a, params.b, params.customClue].some(readsRoles);
+  return [params.a, params.b, params.customClue, ...nestedClues(params)].some(readsRoles);
 }
 
 // What each person can be before anything is known: any role (and "no role" unless everybody has one) that has at least one

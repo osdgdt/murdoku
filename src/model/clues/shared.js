@@ -109,7 +109,9 @@ export function distancePhrase(direction, distance, dirLabel) {
 // type, with its own params) to test against the person in question — e.g.
 // "qualcuno due righe a nord di lei [che era] in una stanza adiacente al
 // bagno" nests a `zoneAdjacentTo` clue inside `someoneAtDirectionDistance`.
-export const PERSON_PROPERTIES = ["adjacentTo", "male", "female", "sittingOn", "seated", "standing", "custom"];
+export const PERSON_PROPERTIES = ["adjacentTo", "male", "female", "sittingOn", "seated", "standing", "custom", "several"];
+// The properties one condition of «più condizioni» can be (all but «più condizioni» itself: the list is flat).
+export const SINGLE_PERSON_PROPERTIES = PERSON_PROPERTIES.filter((p) => p !== "several");
 export const PERSON_PROPERTY_LABELS = {
   adjacentTo: t("accanto a..."),
   male: t("un uomo"),
@@ -122,6 +124,8 @@ export const PERSON_PROPERTY_LABELS = {
   // The opposite of "seduto/a": not on a seat (nor riding a horse). A person on a rug, a bed or the bare floor is standing.
   standing: t("in piedi (non seduto/a)"),
   custom: t("che soddisfaceva un'altra condizione..."),
+  // «una donna E accanto a un tavolo», «seduto O accanto a Bruno»: two or more of the properties above, all of them or at least one.
+  several: t("più condizioni insieme (e / o)..."),
 };
 export const OBJECT_TYPE_IDS = Object.keys(OBJECT_TYPES);
 // What a character can stand on (rug, chair, stool) and what they can sit on
@@ -153,9 +157,31 @@ export function describeProperty(params, puzzle) {
       return params.onlyGender === "female" ? t("seduta") : t("seduto");
     case "standing":
       return t("in piedi");
+    case "several":
+      return describeConditions(params, puzzle);
     default:
       return "?"; // no property chosen yet
   }
+}
+
+// «una donna e accanto a un tavolo», «seduto o accanto a Bruno», «un uomo e non seduto»: the conditions of «più condizioni», each one
+// as describeProperty says it (a participle agrees with a woman named among them), joined by «e» (all) or «o» (at least one).
+export function describeConditions(params, puzzle) {
+  const conditions = Array.isArray(params.conditions) ? params.conditions : [];
+  if (conditions.length === 0) return "?";
+  const female = params.onlyGender === "female" || conditions.some((c) => !c?.negate && c?.params?.property === "female");
+  const parts = conditions.map((c) => {
+    const p = { ...(c?.params || {}), ...(female ? { onlyGender: "female" } : {}) };
+    const text = p.property === "custom" ? (describeNestedClue(p.customClue, puzzle) ?? "?") : describeProperty(p, puzzle);
+    return c?.negate ? t("non {text}", { text }) : text;
+  });
+  return params.conditionJoiner === "or" ? joinOr(parts) : joinAnd(parts);
+}
+
+// What follows «qualcuno» / «nessuno»: «accanto a X», «seduto», and for «più condizioni» «che è una donna e accanto a un tavolo».
+export function propertyAfterSomeone(params, puzzle) {
+  const text = describeProperty(params, puzzle);
+  return params.property === "several" ? t("che è {property}", { property: text }) : text;
 }
 
 // Strips a nested clue spec down to its own sentence, for embedding in another one
@@ -194,6 +220,16 @@ export const propertyParams = [
     label: t("Tipo di oggetto (se 'seduto su')"),
   },
   { name: "customClue", kind: "clueRef", label: t("Condizione (se 'un'altra condizione')") },
+  // «più condizioni»: each one a `hasProperty` clue ({ type, params: { property, … }, negate }), and how they are joined
+  { name: "conditions", kind: "conditionList", label: t("Condizioni (se 'più condizioni')") },
+  {
+    name: "conditionJoiner",
+    kind: "enum",
+    values: ["and", "or"],
+    labels: { and: t("e (tutte)"), or: t("o (almeno una)") },
+    default: "and",
+    label: t("Unite da (se 'più condizioni')"),
+  },
 ];
 // Same, but the property filter itself is optional ("chiunque") — for clue
 // types where a plain, unfiltered "someone" is the natural default.

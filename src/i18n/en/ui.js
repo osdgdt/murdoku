@@ -820,4 +820,9 @@ export default {
   "{count} caselle riservate": "{count} cells reserved",
   "Casella {place} riservata a {name}": "Cell {place} reserved for {name}",
   "Riserva tolta": "Reservation taken off",
+  non: "not",
+  "La condizione al contrario («non seduto», «non accanto a…»)": "The condition reversed (“not seated”, “not next to…”)",
+  "Togli questa condizione": "Remove this condition",
+  "Condizione {n}": "Condition {n}",
+  "+ Aggiungi una condizione": "+ Add a condition",
 };

@@ -15,7 +15,21 @@ const isSet = (v) => v !== undefined && v !== null && v !== "";
 function counts(params, key) {
   if (key === "targetId" && "property" in params) return params.property === "adjacentTo";
   if (key === "customClue") return !("property" in params) || params.property === "custom";
+  if (key === "conditions") return params.property === "several";
   return true;
+}
+
+// The nested clues of a params bag that count: the two sides of a combination, the clue of «un'altra condizione» / «uno fra queste
+// persone», and the conditions of «più condizioni» (a list).
+export function nestedClues(params) {
+  const out = [];
+  for (const key of ["a", "b", "customClue"]) {
+    const nested = params?.[key];
+    if (nested && typeof nested === "object" && counts(params, key)) out.push(nested);
+  }
+  if (params && Array.isArray(params.conditions) && counts(params, "conditions"))
+    for (const c of params.conditions) if (c && typeof c === "object") out.push(c);
+  return out;
 }
 
 // A copy of `params` with every id replaced by `fn(id)`; `fn` may return anything (a token, an id, null).
@@ -32,6 +46,8 @@ export function mapClueRefs(params, fn) {
     const nested = out[key];
     if (nested && typeof nested === "object" && counts(out, key)) out[key] = { ...nested, params: mapClueRefs(nested.params, fn) };
   }
+  if (Array.isArray(out.conditions) && counts(out, "conditions"))
+    out.conditions = out.conditions.map((c) => (c && typeof c === "object" ? { ...c, params: mapClueRefs(c.params, fn) } : c));
   return out;
 }
 
@@ -64,12 +80,9 @@ export function dropUnknownFromLists(params, isKnown) {
     params[key] = params[key].filter((id) => isKnown(id));
     if (params[key].length === 0) broken = true;
   }
-  for (const key of ["a", "b", "customClue"]) {
-    const nested = params[key];
-    if (nested && typeof nested === "object" && counts(params, key)) {
-      nested.params = nested.params || {};
-      if (dropUnknownFromLists(nested.params, isKnown)) broken = true;
-    }
+  for (const nested of nestedClues(params)) {
+    nested.params = nested.params || {};
+    if (dropUnknownFromLists(nested.params, isKnown)) broken = true;
   }
   return broken;
 }

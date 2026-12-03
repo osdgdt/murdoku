@@ -253,6 +253,9 @@ const MIGRATIONS = [
   // `peopleNear`, both sides of `sameRoomTogether` and `sameRoomSizeAs`. All new and optional, so nothing in an older document
   // changes; the version number is there so that an older app refuses a case that uses a set instead of reading a list as an id.
   () => {},
+  // 14 -> 15: «più condizioni» (`property: "several"` with a list of `conditions`) in the clues about a property of a person. New
+  // and optional, so nothing in an older document changes; an older app refuses a case that uses it.
+  () => {},
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

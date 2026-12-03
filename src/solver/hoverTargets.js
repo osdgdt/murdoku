@@ -29,13 +29,18 @@ function resolvePropertyTargets(params, puzzle, placementMap) {
       return puzzle.grid.objects.filter((o) => isObjectTypeSeat(o.typeId)).map((o) => ({ row: o.row, col: o.col }));
     case "custom":
       return params.customClue?.type ? resolveClueHoverCells(params.customClue, puzzle, placementMap) : [];
+    case "several":
+      // «più condizioni»: ciò a cui punta ciascuna condizione
+      return (Array.isArray(params.conditions) ? params.conditions : []).flatMap((c) =>
+        c?.params ? resolvePropertyTargets(c.params, puzzle, placementMap) : []
+      );
     default:
       // "male"/"female"/non impostato — nessun bersaglio fisso da evidenziare.
       return [];
   }
 }
 
-const PROPERTY_FAMILY_PARAM_NAMES = new Set(["property", "targetId", "objectTypeId", "customClue"]);
+const PROPERTY_FAMILY_PARAM_NAMES = new Set(["property", "targetId", "objectTypeId", "customClue", "conditions", "conditionJoiner"]);
 
 // Risolve un indizio nelle celle della mappa a cui fa riferimento, per
 // l'evidenziazione al passaggio del mouse (src/player/gameScreen.js). Cammina

@@ -39,6 +39,7 @@ import {
   hasDuplicateTargets,
   convertParams,
   defaultParams,
+  newCondition,
   objectTypeChoices,
   roleChoices,
   placeNameChoices,
@@ -397,10 +398,11 @@ function chooseType(typeId) {
 
 // ---------------------------------------------------------------------------- step 2: the sentence
 
-// The spec at `path` of the draft: [] is the clue itself; ["customClue"], ["a"], ["b"] a nested one.
+// The spec at `path` of the draft: [] is the clue itself; ["customClue"], ["a"], ["b"] a nested one; ["conditions", 1] the second
+// condition of «più condizioni» (a number picks an item of the list the key before it names).
 function specAt(path) {
   if (path.length === 0) return session.draft;
-  return path.reduce((spec, key) => spec?.params?.[key], session.draft) ?? null;
+  return path.reduce((spec, key) => (typeof key === "number" ? spec?.[key] : spec?.params?.[key]), session.draft) ?? null;
 }
 
 function setSpecAt(path, spec) {
@@ -408,8 +410,13 @@ function setSpecAt(path, spec) {
     session.draft = spec;
     return;
   }
+  const last = path[path.length - 1];
+  if (typeof last === "number") {
+    specAt(path.slice(0, -1))[last] = spec; // an item of a list
+    return;
+  }
   const parent = specAt(path.slice(0, -1));
-  parent.params = { ...parent.params, [path[path.length - 1]]: spec };
+  parent.params = { ...parent.params, [last]: spec };
 }
 
 function setParam(path, name, value) {
@@ -605,7 +612,8 @@ function renderNested(spec, path, puzzle) {
   const wrap = el("div", { class: "clue-nested" });
   // the parts of a combination are of the same kind as it: about a character, or general; the clue inside «uno fra queste persone»
   // (at any depth) is always about a person
-  const aboutPeople = session.ownerId || path.some((_, i) => specAt(path.slice(0, i))?.type === "someoneOfSet");
+  const aboutPeople =
+    session.ownerId || path.includes("conditions") || path.some((_, i) => specAt(path.slice(0, i))?.type === "someoneOfSet");
   const subTypeIds = typeIdsFor(aboutPeople ? "character-scope" : null, puzzle);
   const select = el(
     "select",
@@ -727,7 +735,67 @@ function renderParamControl(p, spec, path, puzzle) {
     ]);
   }
   if (p.kind === "clueRef") return renderNested(value || null, [...path, p.name], puzzle);
+  if (p.kind === "conditionList") return renderConditions(p, spec, path, puzzle);
   return renderTarget(p, spec, path, puzzle, keyBase);
+}
+
+// «Più condizioni»: one row per condition (its «non», its own choices, a button to take it away) and a button to add one. A list
+// that has fewer than two is completed at once: a single condition would be the plain property.
+function renderConditions(p, spec, path, puzzle) {
+  const puzzleNow = puzzle;
+  let list = Array.isArray(spec.params?.[p.name]) ? spec.params[p.name] : [];
+  if (list.length < 2) {
+    list = [...list];
+    while (list.length < 2) list.push(newCondition(puzzleNow));
+    spec.params = { ...spec.params, [p.name]: list };
+  }
+  const keyBase = `${path.join(".")}|${p.name}`;
+  const rows = list.map((condition, i) => {
+    const itemPath = [...path, p.name, i];
+    const negateChip = chip(
+      t("non"),
+      !!condition.negate,
+      () => {
+        condition.negate = !condition.negate;
+        render();
+      },
+      { key: `${keyBase}|${i}|not`, title: t("La condizione al contrario («non seduto», «non accanto a…»)") }
+    );
+    const remove =
+      list.length > 2
+        ? el(
+            "button",
+            {
+              type: "button",
+              class: "clue-condition-remove",
+              "data-key": `${keyBase}|${i}|remove`,
+              "aria-label": t("Togli questa condizione"),
+              onClick: () =>
+                setParam(
+                  path,
+                  p.name,
+                  list.filter((_, j) => j !== i)
+                ),
+            },
+            "✕"
+          )
+        : null;
+    return el("div", { class: "clue-condition" }, [
+      el("div", { class: "clue-condition-head" }, [el("span", { class: "muted" }, t("Condizione {n}", { n: i + 1 })), negateChip, remove]),
+      renderSlots(condition, itemPath, puzzle),
+    ]);
+  });
+  const add = el(
+    "button",
+    {
+      type: "button",
+      class: "secondary clue-condition-add",
+      "data-key": `${keyBase}|add`,
+      onClick: () => setParam(path, p.name, [...list, newCondition(puzzleNow)]),
+    },
+    t("+ Aggiungi una condizione")
+  );
+  return el("div", { class: "clue-conditions" }, [...rows, add]);
 }
 
 function renderNumber(p, value, onSet, keyBase) {

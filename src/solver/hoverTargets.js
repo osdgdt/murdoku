@@ -8,6 +8,7 @@ import { objectPositions } from "./predicates/helpers.js";
 import { isSeaZone, isShipZone } from "../model/terrain.js";
 import { withDeclaredRoles, rolePiece, roleFacing } from "../model/roles.js";
 import { seenCells } from "../model/sight.js";
+import { currentClue, narrowClue } from "../model/clueUpgrade.js";
 
 // Resolves the "proprietà" (property) family shared by several clue types
 // (someoneInRoomWithProperty, aloneWithPersonProperty, someoneAtDirectionDistance,
@@ -63,7 +64,9 @@ export function resolveClueHoverCells(clue, puzzle, placementMap) {
   }
 }
 
-function resolveClueHoverCellsUnsafe(clue, puzzle, placementMap) {
+function resolveClueHoverCellsUnsafe(original, puzzle, placementMap) {
+  const clue = currentClue(original);
+  const narrow = narrowClue(clue).type; // «seduto/a», «riga pari»…: the case of a merged type
   const type = CLUE_TYPES[clue.type];
   if (!type) return [];
   const cells = [];
@@ -131,7 +134,7 @@ function resolveClueHoverCellsUnsafe(clue, puzzle, placementMap) {
   // gap di "nessun kind dichiarato corrisponde a un ramo del cammino
   // generico" già visto per peopleIn (riga o colonna): senza questo blocco, hoverare
   // questo indizio non evidenziava mai nulla.
-  if (clue.type === "inRowOrCol" && clue.params?.axis && clue.params?.index != null) {
+  if (clue.type === "inRowOrCol" && narrow === "inRowOrCol" && clue.params?.axis && clue.params?.index != null) {
     const idx = clue.params.index - 1;
     const { rows, cols } = puzzle.grid.size;
     if (clue.params.axis === "row") {
@@ -151,7 +154,7 @@ function resolveClueHoverCellsUnsafe(clue, puzzle, placementMap) {
   // isOdd===wantOdd) così l'evidenziazione mostra precisamente le
   // righe/colonne che il predicato considera valide. Stesso gap di kind non
   // risolvibile del blocco sopra.
-  if (clue.type === "rowOrColParity" && clue.params?.axis && clue.params?.parity) {
+  if (narrow === "rowOrColParity" && clue.params?.axis && clue.params?.parity) {
     const { rows, cols } = puzzle.grid.size;
     const wantOdd = clue.params.parity === "odd";
     if (clue.params.axis === "row") {
@@ -170,7 +173,7 @@ function resolveClueHoverCellsUnsafe(clue, puzzle, placementMap) {
   // "seated" è anche un tipo di indizio a sé (params: [], vedi clueTypes.js),
   // distinto dal valore property "seated" già gestito sopra — stessa unione
   // di ogni seduta sulla mappa.
-  if (clue.type === "seated") {
+  if (narrow === "seated") {
     cells.push(...puzzle.grid.objects.filter((o) => isObjectTypeSeat(o.typeId)).map((o) => ({ row: o.row, col: o.col })));
   }
 

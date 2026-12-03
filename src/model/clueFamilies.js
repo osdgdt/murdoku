@@ -1,57 +1,53 @@
 // The families the clue pickers are organized in (the editor's "+ Indizio" window and the review page of the reader): first the
-// subject, then the clue. Not the glossary's families, which are ordered for teaching; these are ordered for choosing.
+// question (where is she? compared with what? who is with her? how many people?), then the clue. Not the glossary's families, which are ordered for teaching; these are ordered for choosing.
 // Every clue type (but the internal rules) is in exactly one family: test/test-clue-families.js fails when a new type is not listed here.
 import { t } from "../i18n/i18n.js";
 
 export const CLUE_FAMILIES = [
   {
-    id: "near",
-    title: () => t("Vicino a qualcosa o a qualcuno"),
-    blurb: () => t("Accanto, in diagonale, tra due, di fronte, più vicino a uno che a un altro."),
-    types: ["adjacent", "diagonal", "sameDiagonal", "between", "facing", "closerTo", "onlyPersonNear"],
+    id: "where",
+    title: () => t("Dov'è"),
+    blurb: () => t("In quale stanza, in un angolo, accanto a un muro, davanti a una finestra, su un oggetto, in quale riga o colonna."),
+    types: ["inRoom", "zoneAdjacentTo", "inCorner", "nextToWall", "inFrontOfWindow", "onObjectType", "inRowOrCol"],
   },
   {
-    id: "objects",
-    title: () => t("Su un oggetto, a un muro, in un angolo"),
-    blurb: () => t("Su una sedia o un tappeto, davanti a una finestra, accanto a un muro, negli angoli."),
-    types: ["onObjectType", "seated", "onSeal", "inFrontOfWindow", "nextToWall", "inCorner", "inRoomCorner"],
-  },
-  {
-    id: "direction",
-    title: () => t("Direzioni"),
-    blurb: () => t("Nord, sud, est, ovest: a quale distanza e rispetto a chi."),
-    types: ["directionDistance", "someoneAtDirectionDistance", "someoneAtOffset", "extremeInDirection"],
-  },
-  {
-    id: "lines",
-    title: () => t("Righe e colonne"),
-    blurb: () => t("Una riga o una colonna precisa, pari o dispari, o la stessa di qualcun altro."),
-    types: ["inRowOrCol", "rowOrColParity", "rowOrColAdjacentTo", "sharesWith"],
-  },
-  {
-    id: "rooms",
-    title: () => t("Stanze"),
-    blurb: () => t("In quale stanza (o gruppo di stanze) si trova un personaggio."),
-    types: ["inRoom", "inRooms", "zoneAdjacentTo", "objectInRoom", "aloneInRoom"],
-  },
-  {
-    id: "people",
-    title: () => t("Da solo o con altre persone"),
-    blurb: () => t("Da solo con qualcuno, l'unico che…, qualcun altro nella stanza che…"),
+    id: "relative",
+    title: () => t("Rispetto a qualcuno o qualcosa"),
+    blurb: () =>
+      t("Accanto, in diagonale, tra due, di fronte, più vicino a…, a nord/sud/est/ovest di…, la stessa riga, colonna, stanza o piano."),
     types: [
-      "onlyTheseInRoom",
-      "aloneWithPerson",
-      "aloneWithPersonProperty",
-      "onlyOneWithProperty",
-      "someoneInRoomWithProperty",
-      "peopleInOwnRoom",
-      "allInOwnRoom",
+      "adjacent",
+      "diagonal",
+      "between",
+      "facing",
+      "closerTo",
+      "directionDistance",
+      "rowOrColAdjacentTo",
+      "sharesWith",
+      "extremeInDirection",
     ],
   },
   {
-    id: "scene",
-    title: () => t("Fatti sulla scena"),
-    blurb: () => t("Indizi generali: non riguardano un personaggio solo, ma tutta la scena."),
+    id: "company",
+    title: () => t("Chi c'è con lei o vicino a lei"),
+    blurb: () => t("Da solo/a, con chi è nella sua stanza, qualcuno a nord/sud/est/ovest, l'unica persona che…"),
+    types: [
+      "aloneInRoom",
+      "someoneInRoomWithProperty",
+      "peopleInOwnRoom",
+      "allInOwnRoom",
+      "onlyTheseInRoom",
+      "aloneWithPerson",
+      "aloneWithPersonProperty",
+      "someoneAtOffset",
+      "onlyOneWithProperty",
+      "onlyPersonNear",
+    ],
+  },
+  {
+    id: "count",
+    title: () => t("Quante persone (la scena)"),
+    blurb: () => t("Indizi generali, su tutta la scena: quante persone in un posto o con una proprietà, le stanze piene o vuote."),
     types: [
       "peopleIn",
       "peopleNear",
@@ -63,6 +59,12 @@ export const CLUE_FAMILIES = [
       "emptyRoomsSameSize",
       "sameRoomSizeAs",
     ],
+  },
+  {
+    id: "logic",
+    title: () => t("Combinare"),
+    blurb: () => t("Due indizi uniti da «oppure» o da «e inoltre», o un indizio su uno fra più persone."),
+    types: ["orClue", "orGeneral", "someoneOfSet"],
   },
   {
     id: "roles",
@@ -77,22 +79,16 @@ export const CLUE_FAMILIES = [
     types: ["hasPiece", "seesCount", "seesTarget"],
   },
   {
-    id: "sea",
-    title: () => t("Mare e luoghi"),
-    blurb: () => t("Chi è in mare, su una nave o a terra; i luoghi da identificare."),
-    types: ["inSea", "onShip", "inPlaceNamed"],
+    id: "places",
+    title: () => t("Luoghi speciali"),
+    blurb: () => t("Chi è in mare, su una nave o a terra; i luoghi da identificare; i sigilli."),
+    types: ["inSea", "onShip", "inPlaceNamed", "onSeal"],
   },
   {
     id: "floors",
     title: () => t("Treno e grattacielo"),
     blurb: () => t("Su quale vagone o piano si trova, rispetto agli altri."),
-    types: ["sameFloor", "floorOrder", "onFloor"],
-  },
-  {
-    id: "logic",
-    title: () => t("Combinare gli indizi"),
-    blurb: () => t("Due indizi uniti da «oppure» o da «e inoltre», o un indizio su un insieme di persone."),
-    types: ["orClue", "orGeneral", "someoneOfSet"],
+    types: ["floorOrder", "onFloor"],
   },
 ];
 

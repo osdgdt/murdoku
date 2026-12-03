@@ -12,20 +12,21 @@ import {
   personHasProperty,
   createWitnessCheck,
 } from "./helpers.js";
-import { sameFloor } from "../../model/sectors.js";
+import { sameFloor, floorOf } from "../../model/sectors.js";
 import { idsOf } from "../../model/targetSets.js";
 
 // The positions of a target that count for a «shares with» clue: with `where: "ownRoom"` only those in the owner's room.
 function lineCandidates(puzzle, pm, a, params) {
   const targets = resolveTargetPositions(pm, puzzle, params.targetId);
   if (targets === null) return null;
-  if (params.where !== "ownRoom" || params.axis === "room") return targets;
+  if (params.where !== "ownRoom" || (params.axis !== "row" && params.axis !== "col")) return targets;
   const za = zoneAt(puzzle, a);
   return za === null ? [] : targets.filter((tp) => zoneAt(puzzle, tp) === za);
 }
 function sharesLine(puzzle, a, tp, axis) {
   if (axis === "row") return a.row === tp.row;
   if (axis === "col") return a.col === tp.col && sameFloor(puzzle.grid, a, tp);
+  if (axis === "floor") return floorOf(puzzle.grid, a.row) >= 0 && floorOf(puzzle.grid, a.row) === floorOf(puzzle.grid, tp.row);
   const za = zoneAt(puzzle, a);
   return za !== null && za === zoneAt(puzzle, tp);
 }

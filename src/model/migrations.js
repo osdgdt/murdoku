@@ -8,6 +8,8 @@
 // follows automatically, and puzzles saved by a NEWER app version are
 // refused by validatePuzzleShape instead of being silently mangled.
 
+import { upgradeClueSpec } from "./clueUpgrade.js";
+
 // The palettes live in puzzle.js, which imports this module for the schema
 // version — so they are duplicated by value here to avoid an import cycle
 // (test/test-palette.js fails if the two copies ever drift apart).
@@ -256,6 +258,12 @@ const MIGRATIONS = [
   // 14 -> 15: «più condizioni» (`property: "several"` with a list of `conditions`) in the clues about a property of a person. New
   // and optional, so nothing in an older document changes; an older app refuses a case that uses it.
   () => {},
+  // 15 -> 16: the clue types that said the same thing twice are merged into one each (inRooms -> inRoom, inRoomCorner -> inCorner,
+  // seated -> onObjectType "anySeat", sameDiagonal -> diagonal, rowOrColParity -> inRowOrCol, someoneAtDirectionDistance ->
+  // someoneAtOffset, sameFloor and objectInRoom -> sharesWith): see clueUpgrade.js. Same meaning, same solutions.
+  (p) => {
+    if (Array.isArray(p.clues)) for (const clue of p.clues) upgradeClueSpec(clue);
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

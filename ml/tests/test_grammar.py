@@ -202,11 +202,11 @@ def test_il_pappagallo_non_e_ancora_supportato():
 # ---- «Nella sua stanza c'era un …»
 def test_nella_sua_stanza_c_era_un_oggetto():
     parsed, found = clues("Nella sua stanza c'era un tavolo.")
-    assert found == [("objectInRoom", {"objectTypeId": "table"}, False)] and not parsed.unknown and not parsed.unsupported
+    assert found == [("sharesWith", {"relation": "same", "axis": "room", "targetId": {"object": "table"}}, False)] and not parsed.unknown and not parsed.unsupported
     _, found = clues("Nella sua stanza non c'era una sedia.")
-    assert found == [("objectInRoom", {"objectTypeId": "chair"}, True)]
+    assert found == [("sharesWith", {"relation": "same", "axis": "room", "targetId": {"object": "chair"}}, True)]
     _, found = clues("Nella stanza c'è una finestra.")
-    assert found == [("objectInRoom", {"objectTypeId": "window"}, False)]
+    assert found == [("sharesWith", {"relation": "same", "axis": "room", "targetId": {"object": "window"}}, False)]
 
 
 def test_nella_sua_stanza_c_era_un_pappagallo_non_e_supportato_e_un_animale_qualunque_non_si_capisce():
@@ -255,3 +255,8 @@ def test_unica_persona_non_capita_o_non_supportata():
     assert found == [] and parsed.unknown
     parsed, found = clues("Era l'unica persona accanto a un leone.")
     assert found == [] and parsed.unsupported == ["animals"] and not parsed.unknown
+
+
+def test_seduto_senza_dire_dove_e_una_seduta_qualsiasi():
+    _, found = clues("Era seduto.")
+    assert found == [("onObjectType", {"objectTypeId": "anySeat"}, False)]

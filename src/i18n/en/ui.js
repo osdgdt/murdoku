@@ -825,4 +825,22 @@ export default {
   "Togli questa condizione": "Remove this condition",
   "Condizione {n}": "Condition {n}",
   "+ Aggiungi una condizione": "+ Add a condition",
+  "Dov'è": "Where is she",
+  "In quale stanza, in un angolo, accanto a un muro, davanti a una finestra, su un oggetto, in quale riga o colonna.":
+    "In which room, in a corner, by a wall, in front of a window, on an object, in which row or column.",
+  "Rispetto a qualcuno o qualcosa": "Compared with someone or something",
+  "Accanto, in diagonale, tra due, di fronte, più vicino a…, a nord/sud/est/ovest di…, la stessa riga, colonna, stanza o piano.":
+    "Next to, diagonal, between two, facing, closer to…, north/south/east/west of…, the same row, column, room or floor.",
+  "Chi c'è con lei o vicino a lei": "Who is with her or near her",
+  "Da solo/a, con chi è nella sua stanza, qualcuno a nord/sud/est/ovest, l'unica persona che…":
+    "Alone, who is in their room, someone north/south/east/west, the only person who…",
+  "Quante persone (la scena)": "How many people (the scene)",
+  "Indizi generali, su tutta la scena: quante persone in un posto o con una proprietà, le stanze piene o vuote.":
+    "General clues, about the whole scene: how many people in a place or with a trait, the full or empty rooms.",
+  Combinare: "Combining",
+  "Due indizi uniti da «oppure» o da «e inoltre», o un indizio su uno fra più persone.":
+    "Two clues joined by “or” or by “and also”, or a clue about one of several people.",
+  "Luoghi speciali": "Special places",
+  "Chi è in mare, su una nave o a terra; i luoghi da identificare; i sigilli.":
+    "Who is at sea, on a ship or ashore; the places to identify; the seals.",
 };

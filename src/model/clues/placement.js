@@ -72,29 +72,46 @@ export const PLACEMENT_CLUES = {
     params: [{ name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],
     describe: (params, puzzle) => t("È accanto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
+  // «È in diagonale rispetto a Anna» (la casella vicina in diagonale) o «È sulla stessa diagonale di Anna» (a qualunque distanza).
   diagonal: {
-    label: t("È in diagonale rispetto a"),
+    label: t("È in diagonale rispetto a (nella casella accanto o sulla stessa diagonale)"),
     // `noZone`: una stanza non è un bersaglio valido (non ha una "diagonale"
     // sensata): né l'editor né il generatore la propongono.
-    params: [{ name: "targetId", kind: "characterOrObject", noZone: true, set: true, label: t("Bersaglio") }],
-    describe: (params, puzzle) => t("È in diagonale rispetto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
+    params: [
+      { name: "targetId", kind: "characterOrObject", noZone: true, set: true, label: t("Bersaglio") },
+      {
+        name: "reach",
+        kind: "enum",
+        values: ["near", "any"],
+        labels: { near: t("nella casella accanto"), any: t("a qualunque distanza") },
+        default: "near",
+        label: t("Quanto lontano"),
+      },
+    ],
+    describe: (params, puzzle) =>
+      params.reach === "any"
+        ? t("È sulla stessa diagonale di {v}.", { v: targetLabel(puzzle, params.targetId) })
+        : t("È in diagonale rispetto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
   onObjectType: {
-    label: t("Si trova su un oggetto di un certo tipo"),
+    label: t("Si trova su un oggetto (o è seduto/a)"),
     params: [
       {
         name: "objectTypeId",
         kind: "enum",
         multi: true,
-        values: STANDABLE_TYPE_IDS,
-        labels: OBJECT_TYPE_LABELS,
+        // «una seduta qualsiasi» first: any seat (a chair, a stool… and every seat type to come), never a rug
+        values: ["anySeat", ...STANDABLE_TYPE_IDS],
+        labels: { anySeat: t("una seduta qualsiasi (sedia, sgabello…)"), ...OBJECT_TYPE_LABELS },
         label: t("Tipo di oggetto"),
       },
     ],
     // on a horse a person rides: "È in sella a un cavallo" (the book's wording), not "Si trova su un cavallo"
     describe: (params) => {
-      // in a car: «È in un'auto», «È nella parte posteriore di un'auto»
       const types = [].concat(params.objectTypeId);
+      // any seat: «È seduto/a.»
+      if (types.length === 1 && types[0] === "anySeat") return t("È seduto/a.");
+      // in a car: «È in un'auto», «È nella parte posteriore di un'auto»
       if (types.length > 0 && types.every((id) => carPartOf(id))) {
         const parts = new Set(types.map(carPartOf));
         if (parts.size === 2) return t("È in un'auto.");
@@ -112,16 +129,6 @@ export const PLACEMENT_CLUES = {
     // parte non c'è una stanza. Nessun parametro: una finestra qualsiasi.
     params: [],
     describe: () => t("È davanti a una finestra."),
-  },
-  seated: {
-    label: t("È seduto/a (su una sedia, uno sgabello, o altro oggetto simile)"),
-    // Nessun parametro: a differenza di "si trova su un oggetto di un certo
-    // tipo" (che richiede di sceglierne uno), questo vale per qualunque
-    // seduta — sedia, sgabello, e ogni futuro tipo di seduta, senza doverli
-    // elencare uno per uno o combinarli con "o uno o l'altro". Un tappeto non
-    // è una seduta: ci si sta sopra, non ci si siede.
-    params: [],
-    describe: () => t("È seduto/a."),
   },
   between: {
     label: t("Si trova tra due bersagli"),
@@ -146,26 +153,29 @@ export const PLACEMENT_CLUES = {
       return t("È {where} {target}.", { where: distancePhrase(params.direction, params.distance, dirLabel), target });
     },
   },
+  // «Si trova nella riga 3», «Si trova in una colonna pari».
   inRowOrCol: {
-    label: t("Si trova nella riga/colonna"),
+    label: t("Si trova nella riga/colonna (numero, pari o dispari)"),
     params: [
       { name: "axis", kind: "enum", values: ["row", "col"], labels: { row: t("Riga"), col: t("Colonna") }, label: t("Riga o colonna") },
-      { name: "index", kind: "number", min: 1, label: t("Numero (1 = la prima)") },
-    ],
-    describe: (params) => t("Si trova nella {axis} {index}.", { axis: axisNoun(params.axis), index: params.index }),
-  },
-  rowOrColParity: {
-    label: t("Si trova in una riga/colonna pari/dispari"),
-    params: [
-      { name: "axis", kind: "enum", values: ["row", "col"], labels: { row: t("Riga"), col: t("Colonna") }, label: t("Riga o colonna") },
-      { name: "parity", kind: "enum", values: ["odd", "even"], labels: { odd: t("Dispari"), even: t("Pari") }, label: t("Parità") },
+      {
+        name: "parity",
+        kind: "enum",
+        values: ["index", "odd", "even"],
+        labels: { index: t("un numero preciso"), odd: t("Dispari"), even: t("Pari") },
+        default: "index",
+        label: t("Quale"),
+      },
+      { name: "index", kind: "number", min: 1, label: t("Numero (1 = la prima)"), showIf: { parity: ["index", undefined] } },
     ],
     describe: (params) =>
-      t("Si trova in una {axis} {parity} (contando da 1, come le etichette {labels}).", {
-        axis: axisNoun(params.axis),
-        parity: params.parity === "odd" ? t("dispari") : t("pari"),
-        labels: params.axis === "row" ? "R1, R2..." : "C1, C2...",
-      }),
+      params.parity === "odd" || params.parity === "even"
+        ? t("Si trova in una {axis} {parity} (contando da 1, come le etichette {labels}).", {
+            axis: axisNoun(params.axis),
+            parity: params.parity === "odd" ? t("dispari") : t("pari"),
+            labels: params.axis === "row" ? "R1, R2..." : "C1, C2...",
+          })
+        : t("Si trova nella {axis} {index}.", { axis: axisNoun(params.axis), index: params.index }),
   },
   rowOrColAdjacentTo: {
     label: t("Si trova in una riga/colonna adiacente a"),
@@ -179,10 +189,21 @@ export const PLACEMENT_CLUES = {
         target: targetLabel(puzzle, params.targetId),
       }),
   },
+  // «In un angolo della mappa» (i 4 angoli del suo piano) o «in un angolo della sua stanza» (qualunque forma abbia la stanza).
   inCorner: {
-    label: t("Si trova in un angolo"),
-    params: [],
-    describe: () => t("Si trova in un angolo della mappa."),
+    label: t("Si trova in un angolo (della mappa o della sua stanza)"),
+    params: [
+      {
+        name: "scope",
+        kind: "enum",
+        values: ["map", "room"],
+        labels: { map: t("della mappa"), room: t("della sua stanza") },
+        default: "map",
+        label: t("Angolo"),
+      },
+    ],
+    describe: (params) =>
+      params.scope === "room" ? t("Si trova in un angolo della sua stanza.") : t("Si trova in un angolo della mappa."),
   },
   nextToWall: {
     label: t("È accanto a un muro"),
@@ -209,12 +230,6 @@ export const PLACEMENT_CLUES = {
           ? t("È sul sigillo di Ra.")
           : t("È su una casella sigillo."),
   },
-  // «Era nella stessa diagonale di Anna»: like `facing` for rows and columns, but along a diagonal, at any distance.
-  sameDiagonal: {
-    label: t("È sulla stessa diagonale di"),
-    params: [{ name: "targetId", kind: "characterOrObject", noZone: true, set: true, label: t("Bersaglio") }],
-    describe: (params, puzzle) => t("È sulla stessa diagonale di {v}.", { v: targetLabel(puzzle, params.targetId) }),
-  },
   facing: {
     label: t("È di fronte a"),
     params: [{ name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],
@@ -229,52 +244,11 @@ export const PLACEMENT_CLUES = {
     describe: (params, puzzle) =>
       t("È più vicino a {v} che a {v2}.", { v: targetLabel(puzzle, params.targetAId), v2: targetLabel(puzzle, params.targetBId) }),
   },
-  someoneAtDirectionDistance: {
-    label: t("C'è qualcuno a N righe/colonne a nord/sud/est/ovest di lui/lei"),
-    params: [
-      { name: "direction", kind: "enum", values: DIRECTIONS, labels: SHORT_DIRECTION_LABELS, label: t("Direzione") },
-      { name: "distance", kind: "number", min: 1, optional: true, label: t("Distanza esatta (vuoto = una qualsiasi)") },
-      ...optionalPropertyParams,
-    ],
-    describe: (params, puzzle) => {
-      const dirLabel = DIRECTION_LABELS[params.direction] || params.direction;
-      const where = params.distance ? distancePhrase(params.direction, params.distance, dirLabel) : dirLabel;
-      if (params.property === "custom") {
-        const nested = describeNestedClue(params.customClue, puzzle);
-        return nested
-          ? t("C'è qualcuno {where} lui/lei che verifica: {nested}.", { where, nested })
-          : t("C'è qualcuno {where} lui/lei.", { where });
-      }
-      const who = params.property
-        ? params.property === "male"
-          ? t("un uomo")
-          : params.property === "female"
-            ? t("una donna")
-            : t("qualcuno {property}", { property: propertyAfterSomeone(params, puzzle) })
-        : t("qualcuno");
-      return t("C'è {who} {where} lui/lei.", { who, where });
-    },
-    negatedDescribe: (params, puzzle) => {
-      const dirLabel = DIRECTION_LABELS[params.direction] || params.direction;
-      const where = params.distance ? distancePhrase(params.direction, params.distance, dirLabel) : dirLabel;
-      if (params.property === "custom") {
-        const nested = describeNestedClue(params.customClue, puzzle);
-        return nested
-          ? t("Nessuno {where} lui/lei verifica: {nested}.", { where, nested })
-          : t("Nessuno si trova {where} lui/lei.", { where });
-      }
-      if (params.property === "male") return t("Nessun uomo si trova {where} lui/lei.", { where });
-      if (params.property === "female") return t("Nessuna donna si trova {where} lui/lei.", { where });
-      if (params.property)
-        return t("Nessuno {property} si trova {where} lui/lei.", { property: propertyAfterSomeone(params, puzzle), where });
-      return t("Nessuno si trova {where} lui/lei.", { where });
-    },
-  },
   // «C'era una donna 1 colonna a ovest e 2 righe a nord di lui»: someone at a given column offset AND row offset. Everything is
   // flexible: each axis may have a side (or either side), an exact distance (or any), and the person can be filtered (a woman, a man…).
   someoneAtOffset: {
     lightSuggestions: true, // the suggested clues stay few: up to 3 columns/rows, and only «un uomo»/«una donna» as filter
-    label: t("C'è qualcuno a N colonne e M righe da lui/lei"),
+    label: t("C'è qualcuno a nord/sud/est/ovest di lui/lei (a N righe e/o colonne)"),
     params: [
       {
         name: "colDirection",

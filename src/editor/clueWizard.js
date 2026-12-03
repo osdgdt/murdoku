@@ -257,6 +257,8 @@ const norm = (s) =>
 
 function typeCatalog() {
   const byType = {};
+  // a type may have several entries (one per option: «in diagonale» and «sulla stessa diagonale»): its own, named after it, first
+  for (const entry of ENTRIES) if (entry.type && entry.id === entry.type) byType[entry.type] = entry;
   for (const entry of ENTRIES) if (entry.type && !byType[entry.type]) byType[entry.type] = entry;
   return byType;
 }

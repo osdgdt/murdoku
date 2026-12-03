@@ -38,12 +38,6 @@ const FLOOR_RELATIONS = ["higher", "lower", "justAbove", "justBelow"];
 export const FLOOR_RELATION_LABELS = Object.fromEntries(FLOOR_RELATIONS.map((r) => [r, floorRelationLabel(r)]));
 
 export const FLOOR_CLUES = {
-  sameFloor: {
-    floors: true,
-    label: t("È allo stesso piano di"),
-    params: [{ name: "targetId", kind: "character", set: true, label: t("Personaggio") }],
-    describe: (params, puzzle) => t("È allo stesso piano di {v}.", { v: targetLabel(puzzle, params.targetId) }),
-  },
   floorOrder: {
     floors: true,
     label: t("È a un piano più alto o più basso di"),

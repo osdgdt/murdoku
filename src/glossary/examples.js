@@ -220,10 +220,10 @@ export const ENTRIES = [
   },
   {
     id: "sameDiagonal",
-    type: "sameDiagonal",
+    type: "diagonal",
     family: "near",
     owner: "a",
-    params: { targetId: "@c:b" },
+    params: { targetId: "@c:b", reach: "any" },
     explain: () =>
       t(
         "Il personaggio sta sulla stessa diagonale del bersaglio, a qualunque distanza (anche nella casella in diagonale subito accanto). Le stanze non contano e nulla la interrompe."
@@ -264,10 +264,10 @@ export const ENTRIES = [
   },
   {
     id: "objectInRoom",
-    type: "objectInRoom",
+    type: "sharesWith",
     family: "rooms",
     owner: "a",
-    params: { objectTypeId: "table" },
+    params: { relation: "same", axis: "room", targetId: "@t:table" },
     explain: () =>
       t(
         "Nella stanza dove sta il personaggio c'è almeno un oggetto di quel tipo, anche se non è accanto a lui. Una porta o una finestra sta nel muro fra due caselle e vale per le stanze di tutte e due."
@@ -326,13 +326,13 @@ export const ENTRIES = [
   },
   {
     id: "seated",
-    type: "seated",
+    type: "onObjectType",
     family: "near",
     owner: "a",
-    params: {},
+    params: { objectTypeId: "anySeat" },
     explain: () =>
       t(
-        "Il personaggio è seduto: su una sedia, uno sgabello, o su qualunque altra seduta. A differenza di «si trova su un oggetto di un certo tipo», non serve dire quale. Un tappeto non è una seduta: ci si sta sopra in piedi, non ci si siede."
+        "Il personaggio è seduto: su una sedia, uno sgabello, o su qualunque altra seduta. Con «una seduta qualsiasi» non serve dire quale. Un tappeto non è una seduta: ci si sta sopra in piedi, non ci si siede."
       ),
     world: {
       map: OPEN,
@@ -446,10 +446,10 @@ export const ENTRIES = [
   },
   {
     id: "someoneAtDirectionDistance",
-    type: "someoneAtDirectionDistance",
+    type: "someoneAtOffset",
     family: "direction",
     owner: "a",
-    params: { direction: "north", distance: 1 },
+    params: { rowDirection: "north", rows: 1, colDirection: "", cols: null },
     explain: () =>
       t(
         "Non dice chi: dice che c'è qualcuno, a quella direzione e distanza dal personaggio. Si può restringere a chi ha una certa caratteristica (un uomo, una donna, chi è accanto a un oggetto…)."
@@ -509,7 +509,7 @@ export const ENTRIES = [
   },
   {
     id: "rowOrColParity",
-    type: "rowOrColParity",
+    type: "inRowOrCol",
     family: "lines",
     owner: "a",
     params: { axis: "col", parity: "even" },
@@ -560,10 +560,10 @@ export const ENTRIES = [
   },
   {
     id: "inRoomCorner",
-    type: "inRoomCorner",
+    type: "inCorner",
     family: "rooms",
     owner: "a",
-    params: {},
+    params: { scope: "room" },
     explain: () =>
       t(
         "Il personaggio sta in un angolo della sua stanza: una casella dove il perimetro della stanza gira ad angolo retto. Diverso da «in un angolo» della mappa, che riguarda solo le quattro caselle d'angolo della griglia."
@@ -592,10 +592,10 @@ export const ENTRIES = [
   },
   {
     id: "inRooms",
-    type: "inRooms",
+    type: "inRoom",
     family: "rooms",
     owner: "a",
-    params: { zoneIds: ["@z:A", "@z:B"], count: 1 },
+    params: { zoneId: ["@z:A", "@z:B"], count: 1 },
     explain: () =>
       t(
         "Il personaggio sta in una delle stanze scelte. Se si indica quante persone c'erano in quelle stanze (lui compreso) il numero deve essere esatto: con 1 vuol dire che c'è solo lui."
@@ -998,10 +998,10 @@ export const ENTRIES = [
   },
   {
     id: "sameFloor",
-    type: "sameFloor",
+    type: "sharesWith",
     family: "floors",
     owner: "a",
-    params: { targetId: "@c:b" },
+    params: { relation: "same", axis: "floor", targetId: "@c:b" },
     explain: () =>
       t(
         "Il caso è un grattacielo: più piani impilati. Questo indizio dice che le due persone sono sullo stesso piano (dove, in quel piano, non importa)."

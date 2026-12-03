@@ -2702,6 +2702,15 @@ export const tests = [
         "aloneWithVictim",
         "eitherAdjacent",
         "emptyRoomsCount",
+        // merged into more general types (schema 16, clueUpgrade.js)
+        "inRooms",
+        "inRoomCorner",
+        "seated",
+        "sameDiagonal",
+        "rowOrColParity",
+        "someoneAtDirectionDistance",
+        "sameFloor",
+        "objectInRoom",
       ]) {
         assert(!(oldId in CLUE_TYPES), `${oldId} non deve più esistere`);
       }

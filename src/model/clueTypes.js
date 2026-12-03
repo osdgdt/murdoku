@@ -1,4 +1,5 @@
 import { customClueText } from "./clueText.js";
+import { currentClue } from "./clueUpgrade.js";
 import { PLACEMENT_CLUES } from "./clues/placement.js";
 import { ROOMS_CLUES } from "./clues/rooms.js";
 import { SCENE_CLUES } from "./clues/scene.js";
@@ -98,7 +99,8 @@ function negateEnglish(text) {
 // A clue may carry its own words (`clue.text`, chosen by the author): they replace the automatic sentence everywhere the clue is
 // shown (editor, game, print). They are shown as written: no tense change, no translation, no negation prefix (the author wrote the
 // whole sentence). `{ auto: true }` asks for the automatic sentence anyway (what the editor shows as the suggestion).
-export function describeClue(clue, puzzle, { auto = false } = {}) {
+export function describeClue(original, puzzle, { auto = false } = {}) {
+  const clue = currentClue(original); // an old clue met outside a document says what it says today
   const custom = auto ? "" : customClueText(clue);
   if (custom) return custom;
   const def = CLUE_TYPES[clue.type];

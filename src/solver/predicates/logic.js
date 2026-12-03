@@ -1,6 +1,7 @@
 // Combinators that wrap other clues.
 // Each builder: ({ clue, puzzle, ownerId, params }) -> predicate (pm, isComplete) -> true|false|undefined.
 import { buildPredicate } from "./index.js";
+import { characterHasProperty } from "./helpers.js";
 
 // "A and B": false as soon as either side is known-false, undefined while one is undecided and none is false, true when both hold.
 function andBuilder({ puzzle, ownerId, params }) {
@@ -16,6 +17,11 @@ function andBuilder({ puzzle, ownerId, params }) {
 }
 
 export const builders = {
+  // one condition of «più condizioni», on its own (the editor's check of a draft, the tests): the property of the owner
+  hasProperty:
+    ({ puzzle, ownerId, params }) =>
+    (pm, isComplete) =>
+      characterHasProperty(puzzle, pm, ownerId, params, isComplete),
   // A set of people: true as soon as one of them satisfies the nested (person) clue, false only when all of them settle on false,
   // undecided while one is and none holds. «no» (outside, in buildPredicate) is «none of them».
   someoneOfSet: ({ puzzle, params }) => {

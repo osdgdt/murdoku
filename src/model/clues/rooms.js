@@ -244,6 +244,8 @@ export const ROOMS_CLUES = {
           const nested = describeNestedClue(params.customClue, puzzle);
           return nested ? t("È l'unica persona per cui vale: {condition}.", { condition: nested }) : t("È l'unica persona che ?.");
         }
+        case "several":
+          return t("È l'unica persona che è {property}.", { property: describeProperty(params, puzzle) });
         default:
           return t("È l'unica persona che ?.");
       }

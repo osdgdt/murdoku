@@ -1,4 +1,13 @@
-import { describeNestedClue, upperFirst, targetLabel, joinOr } from "./shared.js";
+import {
+  describeNestedClue,
+  upperFirst,
+  targetLabel,
+  joinOr,
+  describeProperty,
+  SINGLE_PERSON_PROPERTIES,
+  PERSON_PROPERTY_LABELS,
+  propertyParams,
+} from "./shared.js";
 import { t } from "../../i18n/i18n.js";
 
 // "A, oppure B" / "A, e inoltre B": the same sentence for the clues of a character and for the general ones.
@@ -51,6 +60,25 @@ const setNames = (params, puzzle) => {
 const setCondition = (params, puzzle) => describeNestedClue(params.customClue, puzzle) ?? "?";
 
 export const LOGIC_CLUES = {
+  // One condition of «più condizioni» (the property family, see shared.js): «è una donna», «è accanto a un tavolo», «è seduto»…
+  // Never offered on its own (the same facts have their own clues): it is what a condition of the list is, so the editor, the
+  // solver and the sentences treat it as any other clue about a person.
+  hasProperty: {
+    internal: true,
+    label: t("Ha una caratteristica"),
+    params: [
+      { name: "property", kind: "enum", values: SINGLE_PERSON_PROPERTIES, labels: PERSON_PROPERTY_LABELS, label: t("Condizione") },
+      ...propertyParams.slice(1, 4),
+    ],
+    describe: (params, puzzle) =>
+      params.property === "custom"
+        ? upperFirst(describeNestedClue(params.customClue, puzzle) ?? "?") + "."
+        : t("È {property}.", { property: describeProperty(params, puzzle) }),
+    negatedDescribe: (params, puzzle) =>
+      params.property === "custom"
+        ? t("Non è vero che {text}.", { text: describeNestedClue(params.customClue, puzzle) ?? "?" })
+        : t("Non è {property}.", { property: describeProperty(params, puzzle) }),
+  },
   // A clue about a SET of people instead of one: it holds when at least one of them satisfies the (person) clue inside it, and with
   // «no» when none does. It is the way to give ANY clue of a person to a set of people.
   someoneOfSet: {

@@ -32,7 +32,7 @@ export function enumerateParams(def, puzzle, ownerId) {
   const hasGender = puzzle.characters.some((c) => c.gender);
 
   function valuesFor(p, chosen) {
-    if (p.name === "customClue") return [undefined];
+    if (p.name === "customClue" || p.name === "conditions" || p.name === "conditionJoiner") return [undefined];
     if (isProperty) {
       if (p.name === "property" && def.lightSuggestions) return ["", ...(hasGender ? ["male", "female"] : [])];
       if (p.name === "property")

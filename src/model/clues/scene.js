@@ -124,6 +124,12 @@ function exactlyNWithPropertySentence(params, puzzle) {
         ? t("Esattamente una persona è accanto a {target}.", { target })
         : t("Esattamente {count} persone sono accanto a {target}.", { count, target });
     }
+    case "several": {
+      const property = describeProperty(params, puzzle);
+      return one
+        ? t("Esattamente una persona è {property}.", { property })
+        : t("Esattamente {count} persone sono {property}.", { count, property });
+    }
     case "custom": {
       const condition = describeNestedClue(params.customClue, puzzle);
       if (!condition) return one ? t("Esattamente una persona che ?.") : t("Esattamente {count} persone che ?.", { count });

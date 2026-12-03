@@ -106,7 +106,18 @@ export function typeIdsFor(characterId, puzzle = null) {
 function isPropertyType(def) {
   return (def.params || []).some((p) => p.name === "property");
 }
-const PROPERTY_PARAM = { targetId: "adjacentTo", objectTypeId: "sittingOn", customClue: "custom" };
+const PROPERTY_PARAM = {
+  targetId: "adjacentTo",
+  objectTypeId: "sittingOn",
+  customClue: "custom",
+  conditions: "several",
+  conditionJoiner: "several",
+};
+
+// A new condition of «più condizioni»: a `hasProperty` clue with its default choices.
+export function newCondition(puzzle) {
+  return { type: "hasProperty", params: defaultParams("hasProperty", puzzle), negate: false };
+}
 
 // Whether a parameter is part of the clue as it stands (the target of "accanto a…" does not
 // exist while the property is "un uomo").
@@ -142,7 +153,11 @@ export function missingParams(clueLike) {
   const missing = [];
   for (const p of relevantParams(clueLike.type, params)) {
     const v = params[p.name];
-    if (p.kind === "clueRef") {
+    if (p.kind === "conditionList") {
+      // two conditions at least, each complete
+      const list = Array.isArray(v) ? v : [];
+      if (list.length < 2 || list.some((c) => !c?.type || missingParams(c).length > 0)) missing.push(cleanParamLabel(p.label));
+    } else if (p.kind === "clueRef") {
       if (!v?.type || missingParams(v).length > 0) missing.push(cleanParamLabel(p.label));
     } else if (p.kind === "characterOrObjectMulti") {
       // a set that may stay empty (`optional`: «fra queste stanze», empty = all of them)

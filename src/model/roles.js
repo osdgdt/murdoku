@@ -3,6 +3,7 @@ import { isOccupiable } from "./grid.js";
 import { hasSectors } from "./sectors.js";
 import { isSafeId } from "../util/safe.js";
 import { t } from "../i18n/i18n.js";
+import { nestedClues } from "./clueRefs.js";
 
 // Hidden roles (Medioevo: nobili, villici, cavalieri; Far West: fuorilegge; Preistoria: mansioni).
 //
@@ -210,7 +211,7 @@ function mentionsRole(spec, roleId) {
   if (!spec || typeof spec !== "object") return false;
   const params = spec.params || {};
   if (params.roleId === roleId) return true;
-  return [params.a, params.b, params.customClue].some((nested) => mentionsRole(nested, roleId));
+  return [params.a, params.b, params.customClue, ...nestedClues(params)].some((nested) => mentionsRole(nested, roleId));
 }
 
 // Takes a role out of the case: the cells that were reserved for it are freed, the people that had it in the

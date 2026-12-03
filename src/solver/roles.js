@@ -43,6 +43,8 @@ function peopleWhoseRoleMatters(puzzle) {
     const params = spec.params || {};
     // a clue made of other clues (or about "someone who...") may read anybody's role: stay safe, everybody's matters
     if (spec.type === "orGeneral" || params.customClue) everybody = true;
+    // the conditions of «più condizioni» are about whoever the clue speaks of: one that nests a clue may read anybody's role
+    if (Array.isArray(params.conditions) && params.conditions.some((c) => c?.params?.customClue)) everybody = true;
     for (const key of ["a", "b"]) visit(params[key], spec.characterId ?? owner);
   };
   for (const clue of puzzle.clues) visit(clue, clue.characterId);

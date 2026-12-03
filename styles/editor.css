@@ -1484,6 +1484,29 @@
   flex-direction: column;
   gap: 0.5rem;
 }
+/* «più condizioni»: one framed block per condition */
+.clue-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.clue-condition {
+  border: 1px solid var(--border, #ccc);
+  border-radius: 6px;
+  padding: 0.4rem 0.5rem;
+}
+.clue-condition-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+}
+.clue-condition-remove {
+  margin-left: auto;
+}
+.clue-condition-add {
+  align-self: flex-start;
+}
 .clue-set {
   display: flex;
   flex-direction: column;

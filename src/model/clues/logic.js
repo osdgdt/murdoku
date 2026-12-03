@@ -1,4 +1,4 @@
-import { describeNestedClue, upperFirst } from "./shared.js";
+import { describeNestedClue, upperFirst, targetLabel, joinOr } from "./shared.js";
 import { t } from "../../i18n/i18n.js";
 
 // "A, oppure B" / "A, e inoltre B": the same sentence for the clues of a character and for the general ones.
@@ -43,7 +43,33 @@ const notAndSentence = (params, puzzle) => {
   return t("Non è vero che {descA}, e inoltre {descB}.", { descA, descB });
 };
 
+// «Uno fra Anna, Bruno o Carla è nella stanza X»: the names of the set, and the sentence of the clue they all would satisfy.
+const setNames = (params, puzzle) => {
+  const names = (params.personIds || []).map((id) => targetLabel(puzzle, id));
+  return names.length ? joinOr(names) : "?";
+};
+const setCondition = (params, puzzle) => describeNestedClue(params.customClue, puzzle) ?? "?";
+
 export const LOGIC_CLUES = {
+  // A clue about a SET of people instead of one: it holds when at least one of them satisfies the (person) clue inside it, and with
+  // «no» when none does. It is the way to give ANY clue of a person to a set of people.
+  someoneOfSet: {
+    scope: "generic",
+    label: t("Qualcuno di un insieme di persone soddisfa un indizio"),
+    params: [
+      {
+        name: "personIds",
+        kind: "characterOrObjectMulti",
+        onlyCharacters: true,
+        label: t("Persone (Ctrl/Cmd-click per sceglierne più di una)"),
+      },
+      { name: "customClue", kind: "clueRef", label: t("L'indizio che soddisfa (come se fosse su ciascuna di loro)") },
+    ],
+    describe: (params, puzzle) =>
+      t("Uno fra {names} {condition}.", { names: setNames(params, puzzle), condition: setCondition(params, puzzle) }),
+    negatedDescribe: (params, puzzle) =>
+      t("Nessuno fra {names} {condition}.", { names: setNames(params, puzzle), condition: setCondition(params, puzzle) }),
+  },
   // The same two combinators over general clues (the sides are general clues, about nobody in particular).
   orGeneral: {
     scope: "generic",

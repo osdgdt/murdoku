@@ -76,7 +76,11 @@ function collect(spec, ownerId, characterIds, into) {
 export function dependenciesOf(clue, puzzle) {
   const characterIds = new Set(puzzle.characters.map((c) => c.id));
   const ids = new Set();
-  if (clue.type === "orClue") {
+  if (clue.type === "someoneOfSet") {
+    // local when the clue inside is: it depends on every person of the set and on whatever that clue names
+    const people = Array.isArray(clue.params?.personIds) ? clue.params.personIds : [];
+    if (people.length === 0 || !people.every((id) => collect(clue.params?.customClue, id, characterIds, ids))) return ALL;
+  } else if (clue.type === "orClue") {
     // An OR (or an AND) depends on both sides; if either side is not local, neither is the OR.
     const a = clue.params?.a;
     const b = clue.params?.b;

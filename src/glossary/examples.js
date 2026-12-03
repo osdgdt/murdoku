@@ -1144,6 +1144,19 @@ export const ENTRIES = [
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 3] }, c: { at: [4, 4] } } },
     falseCast: { b: [3, 0] },
   },
+  {
+    id: "someoneOfSet",
+    type: "someoneOfSet",
+    family: "logic",
+    owner: null,
+    params: { personIds: ["@c:b", "@c:c"], customClue: { type: "inRoom", params: { zoneId: "@z:A" } } },
+    explain: () =>
+      t(
+        "Un indizio su un gruppo di persone: basta che UNA di quelle scelte soddisfi l'indizio che indichi (qualunque indizio su una persona: una stanza, accanto a un oggetto, su un tappeto…), senza dire quale. Negato, vale per nessuna di loro."
+      ),
+    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [4, 4] }, b: { at: [0, 1] }, c: { at: [2, 3] } } },
+    falseCast: { b: [3, 0] },
+  },
   ...PIECE_ENTRIES,
 ];
 

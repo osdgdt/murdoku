@@ -518,7 +518,8 @@ export default {
   "Treno e grattacielo": "Train and skyscraper",
   "Su quale vagone o piano si trova, rispetto agli altri.": "Which carriage or floor they are on, compared with the others.",
   "Combinare gli indizi": "Combining clues",
-  "Due indizi uniti da «oppure» o da «e inoltre».": "Two clues joined by “or” or “and also”.",
+  "Due indizi uniti da «oppure» o da «e inoltre», o un indizio su un insieme di persone.":
+    "Two clues joined by “or” or “and also”, or a clue about a set of people.",
   "Altri indizi": "Other clues",
   "← Tutte le famiglie": "← All families",
   "1 indizio": "1 clue",

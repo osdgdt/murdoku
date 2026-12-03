@@ -9,6 +9,7 @@ import { terrainProblems } from "./terrain.js";
 import { placeNameProblems } from "./placeNames.js";
 import { sectorProblems, capacityOf } from "./sectors.js";
 import { wayProblems } from "./floors.js";
+import { carProblems } from "./cars.js";
 
 import { CURRENT_SCHEMA_VERSION, schemaVersionOf } from "./migrations.js";
 import { t } from "../i18n/i18n.js";
@@ -377,7 +378,7 @@ function validateUntrustedStrings(puzzle, errors) {
       continue;
     }
     badId("oggetto", o.id);
-    for (const way of [o.shaftId, o.linkId]) if (way !== undefined) badId("collegamento", way);
+    for (const way of [o.shaftId, o.linkId, o.carId]) if (way !== undefined) badId("collegamento", way);
   }
   for (const cl of Array.isArray(puzzle.clues) ? puzzle.clues : []) {
     if (!cl || typeof cl !== "object") {
@@ -433,6 +434,7 @@ export function validatePuzzleShape(puzzle) {
   errors.push(...placeNameProblems(puzzle));
   errors.push(...(puzzle.grid?.size ? sectorProblems(puzzle.grid) : []));
   errors.push(...(Array.isArray(puzzle.grid?.objects) && puzzle.grid?.size ? wayProblems(puzzle.grid) : []));
+  errors.push(...(Array.isArray(puzzle.grid?.objects) && puzzle.grid?.size ? carProblems(puzzle.grid) : []));
   if (!Array.isArray(puzzle.characters)) errors.push(t("Manca l'elenco personaggi."));
   if (!Array.isArray(puzzle.clues)) errors.push(t("Manca l'elenco indizi."));
   if (!puzzle.solution || !Array.isArray(puzzle.solution.placements)) errors.push(t("Manca la soluzione."));

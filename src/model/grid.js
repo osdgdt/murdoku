@@ -353,9 +353,9 @@ export function removeObject(grid, objectId) {
   } else if (cell && cell.rugId === objectId) {
     delete cell.rugId;
   }
-  // the stairs and the lift are one thing with several ends: take away one, they all go
-  const way = obj.shaftId ?? obj.linkId;
-  if (way) for (const other of grid.objects.filter((o) => (o.shaftId ?? o.linkId) === way)) removeObject(grid, other.id);
+  // the stairs and the lift are one thing with several ends, and a car with two halves: take away one, they all go
+  const way = obj.shaftId ?? obj.linkId ?? obj.carId;
+  if (way) for (const other of grid.objects.filter((o) => (o.shaftId ?? o.linkId ?? o.carId) === way)) removeObject(grid, other.id);
 }
 
 export function zoneOfCell(grid, row, col) {

@@ -243,6 +243,9 @@ const MIGRATIONS = [
   // "sees" exist. All new and optional, so nothing in an older document changes; the version number is there so that an older
   // app refuses a case that uses them instead of playing the pieces as plain roles.
   () => {},
+  // 11 -> 12: the car (`car_front` and `car_back`, two objects of one `carId`). New and optional, so nothing in an older document
+  // changes; the version number is there so that an older app refuses a case with a car instead of drawing two unknown objects.
+  () => {},
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

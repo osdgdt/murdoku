@@ -30,6 +30,7 @@ import { renderSectorPanel } from "./sectorEditor.js";
 import { setRoleCell, roleCellOf } from "../model/roles.js";
 import { hasFloors } from "../model/sectors.js";
 import { placeElevator, placeStairs } from "../model/floors.js";
+import { placeCar } from "../model/cars.js";
 
 const ZONE_COLORS = ["#f4c2c2", "#c2e0f4", "#c9f4c2", "#f4ecc2", "#e0c2f4", "#f4d3c2", "#c2f4e8", "#e8e8e8"];
 
@@ -39,6 +40,7 @@ let edgeSide = "N";
 let edgeNotice = "";
 // Stairs take two clicks (where they start, where they come out): the first cell, while the second is awaited.
 let stairsFrom = null;
+let carFrom = null;
 let tool = null; // { kind: 'zone', zoneId } | { kind: 'object', typeId } | { kind: 'block' } | { kind: 'seal', seal } | { kind: 'roleCell', roleId } | { kind: 'erase' }
 
 // Enter/Space equivalent of a click, for custom (non-<button>) widgets like
@@ -288,27 +290,34 @@ export function renderMapEditor(panelEl, boardEl, puzzle, onChange) {
   // Objects
   panelEl.appendChild(el("h3", { "aria-level": "2" }, t("Oggetti / Mobili")));
   // The classic furniture first, then a group of medieval / dark-fantasy props.
-  for (const group of ["classic", "medieval", "nature", "sea", "building"]) {
+  for (const group of ["classic", "medieval", "nature", "sea", "vehicles", "building"]) {
     if (group === "building" && !hasFloors(puzzle.grid)) continue; // the lift and the stairs only make sense between floors
     if (group === "medieval") panelEl.appendChild(el("h4", { class: "palette-group", "aria-level": "3" }, t("Medioevo e fantasy")));
     if (group === "nature") panelEl.appendChild(el("h4", { class: "palette-group", "aria-level": "3" }, t("Animali e natura")));
     if (group === "sea") panelEl.appendChild(el("h4", { class: "palette-group", "aria-level": "3" }, t("Mare e isole")));
+    if (group === "vehicles") panelEl.appendChild(el("h4", { class: "palette-group", "aria-level": "3" }, t("Veicoli")));
     if (group === "building") panelEl.appendChild(el("h4", { class: "palette-group", "aria-level": "3" }, t("Scale e ascensore")));
     const objectPalette = el("div", { class: "object-palette" });
     for (const [typeId, def] of Object.entries(OBJECT_TYPES)) {
-      if ((def.group || "classic") !== group) continue;
+      if ((def.group || "classic") !== group || def.hidden) continue;
       const selectObject = () => {
         tool = { kind: "object", typeId };
         stairsFrom = null;
-        edgeNotice = typeId === "stairs" ? t("Scale: clicca la casella di partenza, poi quella d'arrivo nel piano sopra o sotto.") : "";
+        carFrom = null;
+        edgeNotice =
+          typeId === "stairs"
+            ? t("Scale: clicca la casella di partenza, poi quella d'arrivo nel piano sopra o sotto.")
+            : typeId === "car_front"
+              ? t("Auto: clicca la casella della parte anteriore, poi quella vicina della parte posteriore.")
+              : "";
         onChange();
       };
       const item = el("div", {
         class: "palette-item" + (tool?.kind === "object" && tool.typeId === typeId ? " selected" : ""),
-        title: def.label,
+        title: def.paletteLabel || def.label,
         tabindex: "0",
         role: "button",
-        "aria-label": t("Oggetto: {label}", { label: def.label }),
+        "aria-label": t("Oggetto: {label}", { label: def.paletteLabel || def.label }),
         onClick: selectObject,
         onKeydown: onActivateKey(selectObject),
       });
@@ -466,6 +475,17 @@ export function renderMapEditor(panelEl, boardEl, puzzle, onChange) {
       } else if (tool.kind === "object" && tool.typeId === "elevator") {
         const result = placeElevator(puzzle.grid, row, col);
         edgeNotice = result.ok ? "" : result.message;
+      } else if (tool.kind === "object" && tool.typeId === "car_front") {
+        if (!carFrom) {
+          carFrom = { row, col };
+          edgeNotice = t("Auto: ora clicca la casella vicina della parte posteriore.");
+        } else {
+          const result = placeCar(puzzle.grid, carFrom, { row, col });
+          carFrom = null;
+          edgeNotice = result.ok
+            ? t("Auto: clicca la casella della parte anteriore, poi quella vicina della parte posteriore.")
+            : result.message;
+        }
       } else if (tool.kind === "object" && tool.typeId === "stairs") {
         if (!stairsFrom) {
           stairsFrom = { row, col };

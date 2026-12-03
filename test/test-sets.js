@@ -66,6 +66,7 @@ function cases(w) {
   return [
     single("adjacent", {}),
     single("diagonal", {}),
+    single("sameDiagonal", {}),
     single("facing", {}),
     single("directionDistance", { direction: "east", distance: null }),
     single("directionDistance", { direction: "north", distance: 1 }),

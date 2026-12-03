@@ -6,6 +6,7 @@ import {
   OBJECT_TYPES,
   isObjectTypeOccupiable,
   isObjectTypeSeat,
+  carPartOf,
   sideLabel,
 } from "../icons.js";
 import { describeClue } from "../clueTypes.js";
@@ -63,7 +64,12 @@ function specificObjectPhrase(puzzle, object) {
 // doubles as the dictionary key for the English one ("a"); the label is
 // already translated.
 export function objectTypePhrase(typeId) {
-  if (Array.isArray(typeId)) return joinOr(typeId.map(objectTypePhrase)); // a set of types: «una sedia o uno sgabello»
+  if (Array.isArray(typeId)) {
+    // both halves of the car are «un'auto»
+    const ids = typeId.includes("car_front") && typeId.includes("car_back") ? [...typeId.filter((id) => !carPartOf(id)), "car"] : typeId;
+    return joinOr(ids.map(objectTypePhrase)); // a set of types: «una sedia o uno sgabello»
+  }
+  if (typeId === "car") return t("un'auto");
   const def = OBJECT_TYPES[typeId];
   if (!def) return t("un oggetto");
   // "un'incudine" (no space after an elided article); English takes its own article ("an anvil").

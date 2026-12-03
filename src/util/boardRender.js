@@ -8,6 +8,7 @@ import { zoneTitle } from "../model/terrain.js";
 import { zoneDisplayName } from "../model/placeNames.js";
 import { hasSectors, sectorAxis, sectorIndexAlong, isFloorPadding, localRow } from "../model/sectors.js";
 import { wayIdOf, wayNumbers } from "../model/floors.js";
+import { carFacing } from "../model/cars.js";
 import { t } from "../i18n/i18n.js";
 import { setGestureCallbacks, isPressActive, startPress, enterCell, beginTouchPress } from "./boardGestures.js";
 
@@ -594,6 +595,12 @@ export function renderBoard(
           const iconWrap = el("span", { class: "obj-icon" + (rugDef ? " on-rug" : "") });
           // furniture on a rug: the rug fills the drawing and the piece sits on it
           iconWrap.innerHTML = rugDef ? `<span class="obj-under">${rugDef.icon}</span><span class="obj-over">${def.icon}</span>` : def.icon;
+          // the halves of a car fill their cell and turn to where the car faces (the drawing looks north)
+          const facing = carFacing(grid, obj);
+          if (facing) {
+            iconWrap.classList.add("car-part");
+            iconWrap.style.transform = `rotate(${{ north: 0, east: 90, south: 180, west: 270 }[facing]}deg)`;
+          }
           cellNode.appendChild(iconWrap);
           // the lift and the stairs: the number of the way, the same on every end of it
           const way = wayIdOf(obj);

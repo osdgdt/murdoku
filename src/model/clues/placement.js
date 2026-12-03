@@ -12,7 +12,7 @@ import {
   describeNestedClue,
   optionalPropertyParams,
 } from "./shared.js";
-import { isObjectTypeMount } from "../icons.js";
+import { isObjectTypeMount, carPartOf } from "../icons.js";
 import { DIRECTIONS, DIRECTION_LABELS } from "../../util/geometry.js";
 
 // Who "the westernmost ..." is about, with the right article and agreement: "l'uomo", "la
@@ -89,10 +89,18 @@ export const PLACEMENT_CLUES = {
       },
     ],
     // on a horse a person rides: "È in sella a un cavallo" (the book's wording), not "Si trova su un cavallo"
-    describe: (params) =>
-      isObjectTypeMount(params.objectTypeId)
+    describe: (params) => {
+      // in a car: «È in un'auto», «È nella parte posteriore di un'auto»
+      const types = [].concat(params.objectTypeId);
+      if (types.length > 0 && types.every((id) => carPartOf(id))) {
+        const parts = new Set(types.map(carPartOf));
+        if (parts.size === 2) return t("È in un'auto.");
+        return parts.has("front") ? t("È nella parte anteriore di un'auto.") : t("È nella parte posteriore di un'auto.");
+      }
+      return isObjectTypeMount(params.objectTypeId)
         ? t("È in sella a {v}.", { v: objectTypePhrase(params.objectTypeId) })
-        : t("Si trova su {v}.", { v: objectTypePhrase(params.objectTypeId) }),
+        : t("Si trova su {v}.", { v: objectTypePhrase(params.objectTypeId) });
+    },
   },
   inFrontOfWindow: {
     label: t("È davanti a una finestra"),
@@ -197,6 +205,12 @@ export const PLACEMENT_CLUES = {
         : params.sealKind === "ra"
           ? t("È sul sigillo di Ra.")
           : t("È su una casella sigillo."),
+  },
+  // «Era nella stessa diagonale di Anna»: like `facing` for rows and columns, but along a diagonal, at any distance.
+  sameDiagonal: {
+    label: t("È sulla stessa diagonale di"),
+    params: [{ name: "targetId", kind: "characterOrObject", noZone: true, set: true, label: t("Bersaglio") }],
+    describe: (params, puzzle) => t("È sulla stessa diagonale di {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
   facing: {
     label: t("È di fronte a"),

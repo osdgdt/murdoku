@@ -51,6 +51,8 @@ export default {
     "The character stands on a cell touching the target (above, below, left or right). Diagonals don't count. A door or a window is a piece of wall between two cells: it counts for whoever stands in either of those two cells, even if they are in different rooms.",
   "Conta solo la stanza del bersaglio: la casella a destra della pianta, oltre il muro, è nel Salotto e non vale.":
     "Only the target's own room counts: the cell to the right of the plant, beyond the wall, is in the Lounge and doesn't count.",
+  "Il personaggio sta sulla stessa diagonale del bersaglio, a qualunque distanza (anche nella casella in diagonale subito accanto). Le stanze non contano e nulla la interrompe.":
+    "The character stands on the same diagonal as the target, at any distance (the cell diagonally next to it included). Rooms do not matter and nothing blocks it.",
   "Il personaggio sta in una delle quattro caselle in diagonale rispetto al bersaglio. A differenza di «accanto», le stanze qui non contano.":
     "The character stands on one of the four cells diagonal to the target. Unlike “next to”, rooms don't matter here.",
   "Il personaggio sta proprio sopra un oggetto di quel tipo. Si può stare solo su ciò che è basso e piatto: tappeti, sedie, sgabelli, letti, panche, troni, pozze di fango e cavalli (di un cavallo si dice «in sella a»). Non su uno scaffale o un tavolo. Un oggetto può stare sopra un tappeto: chi è su una sedia che sta su un tappeto è su entrambi.":

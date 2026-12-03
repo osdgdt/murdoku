@@ -108,6 +108,27 @@ export const OBJECT_TYPES = {
   rock: { label: t("Masso"), article: "un", group: "sea", icon: paperSvg(OBJECT_ART.rock) },
   rope: { label: t("Corda arrotolata"), article: "una", group: "sea", icon: paperSvg(OBJECT_ART.rope) },
 
+  // The car (see model/cars.js): ONE object on TWO neighbouring cells, a front half and a back half, each one a place a person can
+  // be in. `car` says which half; the editor places them together (the palette shows only the front one, as «Auto»).
+  car_front: {
+    label: t("Auto (parte anteriore)"),
+    paletteLabel: t("Auto"),
+    article: "un'",
+    occupiable: true,
+    car: "front",
+    group: "vehicles",
+    icon: paperSvg(OBJECT_ART.car_front),
+  },
+  car_back: {
+    label: t("Auto (parte posteriore)"),
+    article: "un'",
+    occupiable: true,
+    car: "back",
+    group: "vehicles",
+    hidden: true,
+    icon: paperSvg(OBJECT_ART.car_back),
+  },
+
   // The ways between the floors of a skyscraper (see model/floors.js): people can stand on both, and who stands on one end is next
   // to whoever stands on another end of the same way. The editor places them as a whole (the lift through every floor, the stairs
   // as a pair), never one by one.
@@ -269,6 +290,11 @@ export function objectTypeIdsOf(targetId) {
   if (category) return Object.keys(OBJECT_TYPES).filter((id) => OBJECT_TYPES[id].category === category);
   const typeId = parseObjectTypeTarget(targetId);
   return typeId ? [typeId] : [];
+}
+
+// The halves of a car: "front" | "back" (null for any other type).
+export function carPartOf(typeId) {
+  return OBJECT_TYPES[typeId]?.car ?? null;
 }
 
 // You can be "in sella" (riding) a horse: a clue about it says so instead of "su".

@@ -544,6 +544,31 @@ export const tests = [
     },
   },
   {
+    name: "predicate sameDiagonal: vero sulla stessa diagonale a qualunque distanza (anche vicino), falso altrimenti",
+    fn: () => {
+      const puzzle = basePuzzle();
+      const a = addCharacter(puzzle, "A", "person1");
+      const b = addCharacter(puzzle, "B", "person2");
+      const clue = addClue(puzzle, a.id, "sameDiagonal", { targetId: b.id });
+      const predicate = buildPredicate(clue, puzzle);
+      const holds = (pa, pb) =>
+        predicate(
+          mapOf([
+            [a.id, { row: pa[0], col: pa[1] }],
+            [b.id, { row: pb[0], col: pb[1] }],
+          ]),
+          true
+        );
+      assertEqual(holds([0, 0], [1, 1]), true, "diagonale vicina");
+      assertEqual(holds([0, 0], [2, 2]), true, "diagonale a distanza 2");
+      assertEqual(holds([3, 0], [1, 2]), true, "l'altra diagonale");
+      assertEqual(holds([0, 0], [0, 1]), false, "adiacente ortogonale");
+      assertEqual(holds([0, 0], [1, 2]), false, "né diagonale né riga");
+      assertEqual(holds([1, 2], [3, 3]), false, "mossa del cavallo");
+      assertEqual(predicate(mapOf([[a.id, { row: 0, col: 0 }]]), false), undefined, "bersaglio non ancora piazzato");
+    },
+  },
+  {
     name: "predicate diagonal: vero in diagonale, falso se adiacente ortogonalmente o lontano",
     fn: () => {
       const puzzle = basePuzzle();

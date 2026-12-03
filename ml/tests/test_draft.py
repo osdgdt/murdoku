@@ -159,6 +159,26 @@ def test_la_porta_sul_bordo_passa_il_controllo_di_forma_dell_app():
     assert not [p for p in (result["report"] or {}).get("problems", []) if "porta" in p.lower() or "finestra" in p.lower() or "muro" in p.lower()]
 
 
+def test_l_auto_e_fra_gli_oggetti_e_le_due_parti_vicine_diventano_una_sola_auto():
+    types = D.object_types()
+    assert types["car_front"] == "Auto (parte anteriore)" and types["car_back"] == "Auto (parte posteriore)"
+    d = tiny_draft()
+    d["cells"][0][0]["object"] = "car_front"
+    d["cells"][0][1]["object"] = "car_back"
+    puzzle, _, problems, _ = D.assemble(d)
+    assert not [p for p in problems if "auto" in p]
+    cars = [o for o in puzzle["grid"]["objects"] if o["typeId"] in ("car_front", "car_back")]
+    assert len(cars) == 2 and cars[0]["carId"] == cars[1]["carId"]
+
+
+def test_un_auto_con_una_parte_sola_o_lontana_e_un_problema():
+    d = tiny_draft()
+    d["cells"][0][0]["object"] = "car_front"
+    assert any("auto" in p and "posteriore" in p for p in D.assemble(d)[2])
+    d["cells"][2][2]["object"] = "car_back"  # non è vicina
+    assert any("auto" in p for p in D.assemble(d)[2])
+
+
 # ---- indizi composti col menu (quando la frase non si capisce)
 def test_indizio_col_menu_si_aggiunge_a_quelli_della_frase_e_si_risolve():
     d = tiny_draft()

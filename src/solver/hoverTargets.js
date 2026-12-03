@@ -76,6 +76,9 @@ function resolveClueHoverCellsUnsafe(clue, puzzle, placementMap) {
         const resolved = resolveTargetPositions(placementMap, puzzle, id);
         if (resolved) cells.push(...resolved);
       }
+    } else if (paramDef.kind === "clueRef" && value?.type) {
+      // «uno fra queste persone …»: ciò a cui punta l'indizio che esse soddisfano
+      cells.push(...resolveClueHoverCells(value, puzzle, placementMap));
     } else if (paramDef.name === "objectTypeId") {
       // kind è "enum" (renderizzato come <select>), ma il valore referenzia
       // comunque oggetti reali sulla mappa — es. onObjectType, fuori dalla

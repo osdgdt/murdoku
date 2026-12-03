@@ -51,6 +51,8 @@ export default {
     "The character stands on a cell touching the target (above, below, left or right). Diagonals don't count. A door or a window is a piece of wall between two cells: it counts for whoever stands in either of those two cells, even if they are in different rooms.",
   "Conta solo la stanza del bersaglio: la casella a destra della pianta, oltre il muro, è nel Salotto e non vale.":
     "Only the target's own room counts: the cell to the right of the plant, beyond the wall, is in the Lounge and doesn't count.",
+  "Un indizio su un gruppo di persone: basta che UNA di quelle scelte soddisfi l'indizio che indichi (qualunque indizio su una persona: una stanza, accanto a un oggetto, su un tappeto…), senza dire quale. Negato, vale per nessuna di loro.":
+    "A clue about a group of people: it is enough that ONE of those chosen satisfies the clue you give (any clue about a person: a room, next to an object, on a rug…), without saying which. Negated, it holds for none of them.",
   "Il personaggio sta sulla stessa diagonale del bersaglio, a qualunque distanza (anche nella casella in diagonale subito accanto). Le stanze non contano e nulla la interrompe.":
     "The character stands on the same diagonal as the target, at any distance (the cell diagonally next to it included). Rooms do not matter and nothing blocks it.",
   "Il personaggio sta in una delle quattro caselle in diagonale rispetto al bersaglio. A differenza di «accanto», le stanze qui non contano.":

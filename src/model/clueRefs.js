@@ -14,7 +14,7 @@ const isSet = (v) => v !== undefined && v !== null && v !== "";
 // Whether `key` is part of the clue as it stands (see above).
 function counts(params, key) {
   if (key === "targetId" && "property" in params) return params.property === "adjacentTo";
-  if (key === "customClue") return params.property === "custom";
+  if (key === "customClue") return !("property" in params) || params.property === "custom";
   return true;
 }
 

@@ -16,6 +16,25 @@ function andBuilder({ puzzle, ownerId, params }) {
 }
 
 export const builders = {
+  // A set of people: true as soon as one of them satisfies the nested (person) clue, false only when all of them settle on false,
+  // undecided while one is and none holds. «no» (outside, in buildPredicate) is «none of them».
+  someoneOfSet: ({ puzzle, params }) => {
+    const nested = params.customClue;
+    const ids = Array.isArray(params.personIds) ? params.personIds : [];
+    if (!nested?.type || ids.length === 0) return () => undefined;
+    const parts = ids.map((id) =>
+      buildPredicate({ characterId: id, type: nested.type, params: nested.params || {}, negate: nested.negate }, puzzle)
+    );
+    return (pm, isComplete) => {
+      let undecided = false;
+      for (const part of parts) {
+        const result = part(pm, isComplete);
+        if (result === true) return true;
+        if (result === undefined) undecided = true;
+      }
+      return undecided ? undefined : false;
+    };
+  },
   orGeneral: (args) => builders.orClue(args),
   orClue: ({ clue, puzzle, ownerId, params }) => {
     if (params.joiner === "and") return andBuilder({ puzzle, ownerId, params });

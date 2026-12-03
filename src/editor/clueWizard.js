@@ -603,8 +603,10 @@ function renderSlots(spec, path, puzzle) {
 // A nested clue: its type (a grouped list) and then its own parameters.
 function renderNested(spec, path, puzzle) {
   const wrap = el("div", { class: "clue-nested" });
-  // the parts of a combination are of the same kind as it: about a character, or general
-  const subTypeIds = typeIdsFor(session.ownerId ? "character-scope" : null, puzzle);
+  // the parts of a combination are of the same kind as it: about a character, or general; the clue inside «uno fra queste persone»
+  // (at any depth) is always about a person
+  const aboutPeople = session.ownerId || path.some((_, i) => specAt(path.slice(0, i))?.type === "someoneOfSet");
+  const subTypeIds = typeIdsFor(aboutPeople ? "character-scope" : null, puzzle);
   const select = el(
     "select",
     {

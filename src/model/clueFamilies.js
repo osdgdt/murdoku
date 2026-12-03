@@ -91,8 +91,8 @@ export const CLUE_FAMILIES = [
   {
     id: "logic",
     title: () => t("Combinare gli indizi"),
-    blurb: () => t("Due indizi uniti da «oppure» o da «e inoltre»."),
-    types: ["orClue", "orGeneral"],
+    blurb: () => t("Due indizi uniti da «oppure» o da «e inoltre», o un indizio su un insieme di persone."),
+    types: ["orClue", "orGeneral", "someoneOfSet"],
   },
 ];
 

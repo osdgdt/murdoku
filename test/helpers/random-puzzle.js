@@ -3,6 +3,7 @@
 import { createPuzzle, addCharacter, addClue } from "../../src/model/puzzle.js";
 import { resizeGrid, addZone, paintCellZone, placeObject, setBlocked } from "../../src/model/grid.js";
 import { CLUE_TYPES } from "../../src/model/clueTypes.js";
+import { INTERNAL_FORMS, narrowClue } from "../../src/model/clueUpgrade.js";
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -46,6 +47,9 @@ export const NEWER_TYPE_IDS = new Set([
   "hasPiece",
   "seesCount",
   "seesTarget",
+  // «Nella sua stanza…» and «Quante persone…» (schema 17): the pool keeps drawing their internal forms, as before the merge
+  "inOwnRoom",
+  "peopleCount",
 ]);
 // Same for object types added later (the horse and the mud puddle are standable, so they join every "on an object of type" enum).
 export const NEWER_OBJECT_TYPE_IDS = new Set([
@@ -63,12 +67,21 @@ export const NEWER_OBJECT_TYPE_IDS = new Set([
   "elevator",
   "stairs",
 ]);
-export const isNewerClue = (clue) => NEWER_TYPE_IDS.has(clue.type) || NEWER_OBJECT_TYPE_IDS.has(clue.params?.objectTypeId);
+// (a clue of a merged type is judged by its internal form: «Nella sua stanza c'è qualcun altro…» was there before the merge)
+export const isNewerClue = (original) => {
+  const clue = narrowClue(original);
+  return NEWER_TYPE_IDS.has(clue.type) || NEWER_OBJECT_TYPE_IDS.has(clue.params?.objectTypeId);
+};
 
-// Types that need a nested clue are left out (their sub-clue would need its own generation).
+// Types that need a nested clue are left out (their sub-clue would need its own generation). The internal forms of a merged type
+// (clueUpgrade.js) stay in, so the seeded cases stay the same.
 export const TYPE_IDS = Object.entries(CLUE_TYPES)
   .filter(
-    ([id, def]) => !NEWER_TYPE_IDS.has(id) && !def.internal && !def.combinator && !(def.params || []).some((p) => p.kind === "clueRef")
+    ([id, def]) =>
+      !NEWER_TYPE_IDS.has(id) &&
+      (!def.internal || INTERNAL_FORMS.has(id)) &&
+      !def.combinator &&
+      !(def.params || []).some((p) => p.kind === "clueRef")
   )
   .map(([id]) => id);
 

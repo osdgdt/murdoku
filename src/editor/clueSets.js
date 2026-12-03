@@ -11,6 +11,7 @@ import { CLUE_TYPES } from "../model/clueTypes.js"; // first: clues/shared.js an
 import { addClue } from "../model/puzzle.js";
 import { customClueText } from "../model/clueText.js";
 import { mapClueRefs } from "../model/clueRefs.js";
+import { currentClue } from "../model/clueUpgrade.js";
 import { isObjectTypeTarget } from "../model/icons.js";
 import { missingParams } from "./clueDraft.js";
 import { t } from "../i18n/i18n.js";
@@ -172,7 +173,8 @@ export function applyImport(puzzle, set, mapping) {
     return { failed, resolved };
   };
 
-  set.clues.forEach((raw, index) => {
+  set.clues.forEach((given, index) => {
+    const raw = currentClue(given); // a clue of a type merged since the set was saved: said as the type of today
     const label = { index, type: raw.type, owner: raw.owner && typeof raw.owner === "object" ? (raw.owner.$char ?? null) : null };
     const def = CLUE_TYPES[raw.type];
     if (!def || def.internal) return skipped.push({ ...label, reason: "unknownType" });

@@ -265,9 +265,11 @@ export const tests = [
       assert(byId[old[2].id].negate === true);
       assertEqual(byId[old[3].id].type, "directionDistance");
       assertEqual(byId[old[3].id].params.distance, null);
-      assertEqual(byId[old[4].id].type, "aloneInRoom");
-      assertEqual(byId[old[5].id].type, "aloneWithPerson");
-      assertEqual(byId[old[5].id].params.targetId, victim.id);
+      // (since 16 -> 17 both are «Nella sua stanza…»)
+      assertEqual(byId[old[4].id].type, "inOwnRoom");
+      assertEqual(byId[old[4].id].params.who, "nobody");
+      assertEqual(byId[old[5].id].type, "inOwnRoom");
+      assertEqual(JSON.stringify(byId[old[5].id].params.personIds), JSON.stringify([victim.id]));
       assertEqual(byId[old[6].id].type, "orClue");
       assertEqual(byId[old[6].id].params.a.params.targetId, shelf.id);
       assertEqual(byId[old[6].id].params.b.params.targetId, lamp.id);

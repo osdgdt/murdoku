@@ -466,8 +466,8 @@ export default {
     clues: [
       {
         owner: null,
-        type: "noOneWithProperty",
-        params: { zoneId: "@z:C", onlyGender: "female", property: "female" },
+        type: "peopleCount",
+        params: { count: 0, axis: "room", zoneId: "@z:C", property: "female" },
         negate: true,
       },
     ],
@@ -482,7 +482,7 @@ export default {
       c: { gender: "female" },
       d: { victim: true, gender: "male" },
     },
-    clues: [{ owner: null, type: "peopleIn", params: { axis: "room", zoneId: "@z:C", count: 0 }, negate: true }],
+    clues: [{ owner: null, type: "peopleCount", params: { count: 0, axis: "room", zoneId: "@z:C" }, negate: true }],
     focus: "a",
   },
   lastInLine: {
@@ -897,10 +897,11 @@ export default {
     clues: [
       {
         owner: null,
-        type: "noOneWithProperty",
+        type: "peopleCount",
         params: {
+          count: 0,
+          axis: "room",
           zoneId: "@z:B",
-          onlyGender: "female",
           property: "female",
         },
         negate: false,
@@ -940,8 +941,9 @@ export default {
     clues: [
       {
         owner: "c",
-        type: "aloneInRoom",
+        type: "inOwnRoom",
         params: {
+          who: "nobody",
           zoneId: "@z:A",
         },
         negate: false,

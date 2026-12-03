@@ -28,6 +28,11 @@ function resolvePropertyTargets(params, puzzle, placementMap) {
     // le sedute sulla mappa, non un singolo typeId da filtrare.
     case "seated":
       return puzzle.grid.objects.filter((o) => isObjectTypeSeat(o.typeId)).map((o) => ({ row: o.row, col: o.col }));
+    case "oneOf":
+      // «una fra queste persone»: dove sono (quelle già piazzate)
+      return (Array.isArray(params.personIds) ? params.personIds : []).flatMap(
+        (id) => resolveTargetPositions(placementMap, puzzle, id) || []
+      );
     case "custom":
       return params.customClue?.type ? resolveClueHoverCells(params.customClue, puzzle, placementMap) : [];
     case "several":
@@ -41,7 +46,15 @@ function resolvePropertyTargets(params, puzzle, placementMap) {
   }
 }
 
-const PROPERTY_FAMILY_PARAM_NAMES = new Set(["property", "targetId", "objectTypeId", "customClue", "conditions", "conditionJoiner"]);
+const PROPERTY_FAMILY_PARAM_NAMES = new Set([
+  "property",
+  "targetId",
+  "objectTypeId",
+  "personIds",
+  "customClue",
+  "conditions",
+  "conditionJoiner",
+]);
 
 // Risolve un indizio nelle celle della mappa a cui fa riferimento, per
 // l'evidenziazione al passaggio del mouse (src/player/gameScreen.js). Cammina
@@ -74,6 +87,8 @@ function resolveClueHoverCellsUnsafe(original, puzzle, placementMap) {
 
   for (const paramDef of type.params || []) {
     if (isPropertyBased && PROPERTY_FAMILY_PARAM_NAMES.has(paramDef.name)) continue; // gestiti sotto da resolvePropertyTargets
+    // un parametro che conta solo per alcune scelte (`showIf`): un valore rimasto da un'altra scelta non si evidenzia
+    if (paramDef.showIf && !Object.entries(paramDef.showIf).every(([k, v]) => [].concat(v).includes(clue.params?.[k]))) continue;
     const value = clue.params?.[paramDef.name];
     if (value == null) continue;
     if (paramDef.kind === "character" || paramDef.kind === "characterOrObject" || paramDef.kind === "zone") {
@@ -114,7 +129,11 @@ function resolveClueHoverCellsUnsafe(original, puzzle, placementMap) {
   // delle sole celle bloccate già usata da positionsInZone (predicates.js) —
   // non la più severa isOccupiable — per coerenza con l'evidenziazione di
   // peopleIn (stanza, nessuno) basata su zona, il suo fratello strutturale.
-  if (clue.type === "peopleIn" && (clue.params?.axis === "row" || clue.params?.axis === "col") && clue.params?.index != null) {
+  if (
+    (clue.type === "peopleIn" || clue.type === "peopleCount") &&
+    (clue.params?.axis === "row" || clue.params?.axis === "col") &&
+    clue.params?.index != null
+  ) {
     const idx = clue.params.index - 1;
     const { rows, cols } = puzzle.grid.size;
     if (clue.params.axis === "row") {

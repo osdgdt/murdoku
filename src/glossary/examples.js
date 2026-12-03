@@ -458,10 +458,10 @@ export const ENTRIES = [
   },
   {
     id: "allInOwnRoom",
-    type: "allInOwnRoom",
+    type: "inOwnRoom",
     family: "rooms",
     owner: "a",
-    params: { property: "female", includeSelf: true },
+    params: { who: "all", property: "female", includeSelf: true },
     explain: () =>
       t(
         "Tutte le persone nella stanza del personaggio hanno la caratteristica indicata (per esempio sono donne, o sono sedute). Con la spunta «Compreso lui/lei» vale anche per il personaggio stesso; senza, vale solo per gli altri."
@@ -604,29 +604,29 @@ export const ENTRIES = [
   },
   {
     id: "aloneInRoom",
-    type: "aloneInRoom",
+    type: "inOwnRoom",
     family: "rooms",
     owner: "a",
-    params: {},
+    params: { who: "nobody" },
     explain: () => t("Il personaggio è solo nella sua stanza: nessun altro la occupa. Si può indicare anche una stanza precisa."),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { b: { at: [0, 3] }, c: { at: [3, 0] } } },
   },
   {
     id: "aloneWithPerson",
-    type: "aloneWithPerson",
+    type: "inOwnRoom",
     family: "rooms",
     owner: "a",
-    params: { targetId: "@c:b" },
+    params: { who: "only", property: "oneOf", personIds: ["@c:b"] },
     explain: () => t("Il personaggio è nella stessa stanza di quella persona e con nessun altro: stanno in due, soli."),
     tip: () => t("Se anche {name} fosse in Cucina, l'indizio sarebbe falso.", { name: castName("c") }),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { b: { at: [1, 1] }, c: { at: [3, 4] } } },
   },
   {
     id: "aloneWithPersonProperty",
-    type: "aloneWithPersonProperty",
+    type: "inOwnRoom",
     family: "rooms",
     owner: "a",
-    params: { property: "male" },
+    params: { who: "only", property: "male" },
     explain: () =>
       t(
         "Il personaggio è nella stanza con una sola altra persona, e quella persona ha una certa caratteristica (è un uomo, una donna, è seduta, accanto a un oggetto…), senza dire chi sia."
@@ -634,14 +634,14 @@ export const ENTRIES = [
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { b: { at: [1, 1], gender: "male" }, c: { at: [3, 4], gender: "female" } } },
   },
   {
-    id: "someoneInRoomWithProperty",
-    type: "someoneInRoomWithProperty",
+    id: "inOwnRoom",
+    type: "inOwnRoom",
     family: "rooms",
     owner: "a",
-    params: { property: "male" },
+    params: { who: "someone", property: "male" },
     explain: () =>
       t(
-        "Nella stanza del personaggio c'è almeno un'altra persona con quella caratteristica. A differenza di «sola con…», può esserci anche altra gente."
+        "Dice chi c'è nella stanza del personaggio: nessun altro, almeno un'altra persona, esattamente N persone (lui compreso), una sola altra persona, oppure che tutti hanno una caratteristica. Qui: nella sua stanza c'è almeno un'altra persona con quella caratteristica; a differenza di «solo con…», può esserci anche altra gente."
       ),
     world: {
       map: FOUR_ROOMS,
@@ -651,13 +651,22 @@ export const ENTRIES = [
   },
   {
     id: "peopleInOwnRoom",
-    type: "peopleInOwnRoom",
+    type: "inOwnRoom",
     family: "rooms",
     owner: "a",
-    params: { count: 2, onlyGender: "male", property: "adjacentTo", targetId: "@o:0" },
+    params: {
+      who: "count",
+      count: 2,
+      property: "several",
+      conditionJoiner: "and",
+      conditions: [
+        { type: "hasProperty", params: { property: "male" } },
+        { type: "hasProperty", params: { property: "adjacentTo", targetId: "@o:0" } },
+      ],
+    },
     explain: () =>
       t(
-        "Nella stanza del personaggio ci sono esattamente quelle persone (lui compreso) che hanno la caratteristica indicata: per esempio due uomini accanto a uno scaffale. Si può dire solo il genere («due uomini») o solo la caratteristica («due persone sedute»)."
+        "Nella stanza del personaggio ci sono esattamente quelle persone (lui compreso) che hanno la caratteristica indicata: per esempio due uomini accanto a uno scaffale. Si può dire solo il genere («due uomini»), solo la caratteristica («due persone sedute») o tutte e due, con «più condizioni»."
       ),
     world: {
       map: FOUR_ROOMS,
@@ -815,14 +824,14 @@ export const ENTRIES = [
 
   // ===================================================================== scene (general clues)
   {
-    id: "peopleIn",
-    type: "peopleIn",
+    id: "peopleCount",
+    type: "peopleCount",
     family: "scene",
     owner: null,
-    params: { axis: "room", zoneId: "@z:C", count: 1 },
+    params: { count: 1, axis: "room", zoneId: "@z:C" },
     explain: () =>
       t(
-        "In una stanza, riga o colonna ci sono esattamente quelle persone: con 0 la zona resta vuota («nessuno»), con 1 c'è una persona sola, né nessuna né due o più."
+        "In tutta la mappa, in una stanza, riga o colonna ci sono esattamente quelle persone: con 0 nessuno, con 1 una persona sola, né nessuna né due o più. Si possono contare solo le persone con una caratteristica (uomini, sedute, accanto a un oggetto…)."
       ),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [1, 4] } } },
     falseCast: { c: [3, 2] },
@@ -876,10 +885,10 @@ export const ENTRIES = [
   },
   {
     id: "onlyTheseInRoom",
-    type: "onlyTheseInRoom",
+    type: "inOwnRoom",
     family: "rooms",
     owner: "a",
-    params: { personIds: ["@c:b"] },
+    params: { who: "all", includeSelf: false, property: "oneOf", personIds: ["@c:b"] },
     explain: () =>
       t(
         "Nella stanza del personaggio può esserci solo chi è nell'insieme scelto: chiunque altro è in un'altra stanza. Non dice che quelle persone ci siano davvero."
@@ -924,13 +933,23 @@ export const ENTRIES = [
   },
   {
     id: "noOneWithProperty",
-    type: "noOneWithProperty",
+    type: "peopleCount",
     family: "scene",
     owner: null,
-    params: { property: "sittingOn", objectTypeId: "chair", onlyGender: "female", zoneId: "@z:A" },
+    params: {
+      count: 0,
+      axis: "room",
+      zoneId: "@z:A",
+      property: "several",
+      conditionJoiner: "and",
+      conditions: [
+        { type: "hasProperty", params: { property: "female" } },
+        { type: "hasProperty", params: { property: "sittingOn", objectTypeId: "chair" } },
+      ],
+    },
     explain: () =>
       t(
-        "Nessuno, in tutta la mappa o in una stanza precisa, ha quella caratteristica (seduto, accanto a un oggetto…). Si può restringere a uomini o a donne."
+        "Nessuno, in tutta la mappa o in una stanza precisa, ha quella caratteristica (seduto, accanto a un oggetto…). Con «più condizioni» si può restringere a uomini o a donne."
       ),
     world: {
       map: FOUR_ROOMS,
@@ -942,10 +961,10 @@ export const ENTRIES = [
   },
   {
     id: "exactlyNWithProperty",
-    type: "exactlyNWithProperty",
+    type: "peopleCount",
     family: "scene",
     owner: null,
-    params: { count: 2, property: "sittingOn", objectTypeId: "chair" },
+    params: { count: 2, axis: "anywhere", property: "sittingOn", objectTypeId: "chair" },
     explain: () =>
       t(
         "In tutta la mappa ci sono esattamente tante persone con una certa caratteristica (sedute su una sedia, uomini, donne, accanto a un oggetto…). Né una di più né una di meno."
@@ -1134,8 +1153,8 @@ export const ENTRIES = [
     family: "logic",
     owner: null,
     params: {
-      a: { type: "peopleIn", params: { axis: "room", zoneId: "@z:A", count: 0 } },
-      b: { type: "peopleIn", params: { axis: "room", zoneId: "@z:C", count: 0 } },
+      a: { type: "peopleCount", params: { count: 0, axis: "room", zoneId: "@z:A" } },
+      b: { type: "peopleCount", params: { count: 0, axis: "room", zoneId: "@z:C" } },
     },
     explain: () =>
       t(

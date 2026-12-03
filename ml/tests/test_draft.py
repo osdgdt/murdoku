@@ -246,38 +246,39 @@ def test_il_catalogo_dei_tipi_viene_dall_app():
 def test_indizio_generale_col_menu_non_ha_personaggio_e_si_risolve():
     d = tiny_draft()
     d["general"] = [
-        {"type": "peopleIn", "negate": False, "params": {"axis": "room", "zoneId": {"room": "Sala"}, "count": 0}},
+        {"type": "peopleCount", "negate": False, "params": {"count": 0, "axis": "room", "zoneId": {"room": "Sala"}}},
         {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}},
-        {"type": "noOneWithProperty", "negate": False, "params": {"property": "sittingOn", "objectTypeId": "chair", "onlyGender": "female"}},
+        {"type": "peopleCount", "negate": False, "params": {"count": 0, "axis": "anywhere", "property": "sittingOn", "objectTypeId": "chair"}},
     ]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
     generic = [c for c in puzzle["clues"] if c["characterId"] is None]
-    assert [c["type"] for c in generic] == ["peopleIn", "peopleNear", "noOneWithProperty"]
-    assert generic[0]["params"] == {"axis": "room", "zoneId": "zone_0", "count": 0}
+    assert [c["type"] for c in generic] == ["peopleCount", "peopleNear", "peopleCount"]
+    assert generic[0]["params"] == {"count": 0, "axis": "room", "zoneId": "zone_0"}
     assert generic[1]["params"] == {"count": 0, "targetId": "objtype:chair", "together": "any"} and generic[1]["negate"] is True
-    assert generic[2]["params"]["onlyGender"] == "female"
+    assert generic[2]["params"]["objectTypeId"] == "chair"
 
 
 def test_indizio_generale_esattamente_n_persone_col_menu():
     types = {t["id"]: t for t in D.clue_catalog()}
-    count = {p["name"]: p for p in types["exactlyNWithProperty"]["params"]}["count"]
-    assert types["exactlyNWithProperty"]["scope"] == "generic" and count["kind"] == "number" and count["min"] == 1
+    count = {p["name"]: p for p in types["peopleCount"]["params"]}["count"]
+    assert types["peopleCount"]["scope"] == "generic" and count["kind"] == "number" and count["min"] == 0
     d = tiny_draft()
-    d["general"] = [{"type": "exactlyNWithProperty", "negate": False, "params": {"count": 2, "property": "sittingOn", "objectTypeId": "chair"}}]
+    params = {"count": 2, "axis": "anywhere", "property": "sittingOn", "objectTypeId": "chair"}
+    d["general"] = [{"type": "peopleCount", "negate": False, "params": dict(params)}]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
     clue = [c for c in puzzle["clues"] if c["characterId"] is None][0]
-    assert clue["type"] == "exactlyNWithProperty" and clue["params"] == {"count": 2, "property": "sittingOn", "objectTypeId": "chair"}
+    assert clue["type"] == "peopleCount" and clue["params"] == params
 
 
 def test_indizio_generale_con_un_altra_condizione_annidata():
     d = tiny_draft()
     d["general"] = [
         {
-            "type": "exactlyNWithProperty",
+            "type": "peopleCount",
             "negate": False,
-            "params": {"count": 2, "property": "custom", "customClue": {"type": "inRoom", "negate": True, "params": {"zoneId": {"room": "Sala"}}}},
+            "params": {"count": 2, "axis": "anywhere", "property": "custom", "customClue": {"type": "inRoom", "negate": True, "params": {"zoneId": {"room": "Sala"}}}},
         }
     ]
     puzzle, _, problems, _ = D.assemble(d)
@@ -294,8 +295,8 @@ def test_indizi_compositi_col_menu_specifici_e_generali():
         {"type": "orClue", "negate": True, "params": {"joiner": "and", "a": {"type": "inCorner", "params": {}}, "b": {"type": "nextToWall", "params": {}}}},
     ]
     d["general"] = [
-        {"type": "orGeneral", "negate": False, "params": {"a": {"type": "peopleIn", "params": {"axis": "room", "zoneId": {"room": "Sala"}, "count": 0}}, "b": {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}}}},
-        {"type": "orGeneral", "negate": False, "params": {"joiner": "and", "a": {"type": "peopleIn", "params": {"axis": "room", "zoneId": {"room": "Sala"}, "count": 0}}, "b": {"type": "peopleNear", "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}}}},
+        {"type": "orGeneral", "negate": False, "params": {"a": {"type": "peopleCount", "params": {"count": 0, "axis": "room", "zoneId": {"room": "Sala"}}}, "b": {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}}}},
+        {"type": "orGeneral", "negate": False, "params": {"joiner": "and", "a": {"type": "peopleCount", "params": {"count": 0, "axis": "room", "zoneId": {"room": "Sala"}}}, "b": {"type": "peopleNear", "params": {"count": 0, "targetId": {"object": "chair"}, "together": "any"}}}},
     ]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
@@ -309,7 +310,7 @@ def test_indizi_compositi_col_menu_specifici_e_generali():
     both_g = next(c for c in generals if c["params"].get("joiner") == "and")
     assert either_g["characterId"] is None
     assert either_g["params"]["b"] == {"type": "peopleNear", "negate": True, "params": {"count": 0, "targetId": "objtype:chair", "together": "any"}}
-    assert both_g["params"]["a"]["params"] == {"axis": "room", "zoneId": "zone_0", "count": 0}
+    assert both_g["params"]["a"]["params"] == {"count": 0, "axis": "room", "zoneId": "zone_0"}
 
 
 def test_tre_nuovi_indizi_e_il_genere_delle_persone():
@@ -352,15 +353,18 @@ def test_indizio_generale_con_bersaglio_sconosciuto_e_un_problema():
 @needs_node
 def test_il_catalogo_ha_i_tipi_generali_e_tutte_le_proprieta_compresa_un_altra_condizione():
     types = {t["id"]: t for t in D.clue_catalog()}
-    assert types["peopleIn"]["scope"] == "generic" and types["adjacent"]["scope"] == "character"
-    prop = types["noOneWithProperty"]
+    assert types["peopleCount"]["scope"] == "generic" and types["adjacent"]["scope"] == "character"
+    assert not {"peopleIn", "noOneWithProperty", "exactlyNWithProperty"} & set(types)  # forme interne di «Quante persone…»
+    prop = types["peopleCount"]
     names = {p["name"]: p for p in prop["params"]}
-    # tutte le proprietà dell'app, anche «un'altra condizione» con la sua condizione annidata
-    assert {v["value"] for v in names["property"]["values"]} == {"adjacentTo", "male", "female", "sittingOn", "seated", "standing", "custom"}
+    # tutte le proprietà dell'app, anche «un'altra condizione» con la sua condizione annidata e «una fra queste persone»
+    values = {v["value"] for v in names["property"]["values"]}
+    assert values == {"adjacentTo", "male", "female", "sittingOn", "seated", "standing", "oneOf", "custom"}
+    assert names["property"]["optional"] is True  # «chiunque»
     assert names["customClue"]["kind"] == "clueRef" and names["customClue"]["showIf"] == {"property": "custom"}
     assert names["targetId"]["showIf"] == {"property": "adjacentTo"} and names["objectTypeId"]["showIf"] == {"property": "sittingOn"}
-    assert names["zoneId"]["optional"] is True and names["onlyGender"]["optional"] is True
-    assert "" not in {v["value"] for v in names["onlyGender"]["values"]}
+    assert names["personIds"]["showIf"] == {"property": "oneOf"} and names["personIds"]["kind"] == "personMulti"
+    assert names["zoneId"]["showIf"] == {"axis": ["room"]}
 
 
 def test_l_unica_persona_accanto_a_una_finestra_arriva_al_caso_dell_app():
@@ -377,13 +381,16 @@ def test_l_unica_persona_accanto_a_una_finestra_arriva_al_caso_dell_app():
 def test_indizio_nella_sua_stanza_solo_queste_persone():
     d = tiny_draft()
     names = [c["name"] for c in d["cards"]]
-    d["cards"][0]["extra"] = [{"type": "onlyTheseInRoom", "negate": False, "params": {"personIds": [{"name": names[1]}]}}]
+    params = {"who": "all", "includeSelf": False, "property": "oneOf", "personIds": [{"name": names[1]}]}
+    d["cards"][0]["extra"] = [{"type": "inOwnRoom", "negate": False, "params": params}]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
-    clue = next(c for c in puzzle["clues"] if c["type"] == "onlyTheseInRoom")
+    clue = next(c for c in puzzle["clues"] if c["type"] == "inOwnRoom")
     assert len(clue["params"]["personIds"]) == 1 and clue["characterId"] is not None
     types = {t["id"]: t for t in D.clue_catalog()}
-    assert types["onlyTheseInRoom"]["scope"] == "character" and types["onlyTheseInRoom"]["params"][0]["kind"] == "personMulti"
+    assert types["inOwnRoom"]["scope"] == "character" and "onlyTheseInRoom" not in types
+    who = {p["name"]: p for p in types["inOwnRoom"]["params"]}["who"]
+    assert {v["value"] for v in who["values"]} == {"someone", "nobody", "count", "only", "all"} and who["default"] == "someone"
 
 
 # ---- un oggetto sopra un tappeto
@@ -575,3 +582,35 @@ def test_i_tipi_fusi_diventano_quelli_generali_anche_dentro_un_oppure():
     assert either["params"]["a"] == {"type": "sharesWith", "params": {"relation": "same", "axis": "room", "targetId": {"object": "table"}}}
     assert either["params"]["b"] == {"type": "inRoom", "params": {"zoneId": [{"room": "Sala"}]}}
     assert D.upgrade_clue_types(d) == 0
+
+
+def test_i_tipi_di_chi_c_e_nella_stanza_e_di_quante_persone_diventano_quelli_fusi():
+    d = tiny_draft()
+    d["cards"][0]["extra"] = [
+        {"type": "aloneInRoom", "negate": True, "params": {}},
+        {"type": "aloneWithPerson", "negate": False, "params": {"targetId": {"name": "Bors"}}},
+        {"type": "peopleInOwnRoom", "negate": False, "params": {"count": 2, "onlyGender": "male", "property": "seated"}},
+        {"type": "onlyTheseInRoom", "negate": False, "params": {"personIds": [{"name": "Bors"}]}},
+    ]
+    d["general"] = [
+        {"type": "peopleIn", "negate": False, "params": {"axis": "row", "index": 2, "count": 1}},
+        {"type": "noOneWithProperty", "negate": False, "params": {"zoneId": {"room": "Sala"}, "onlyGender": "female", "property": "female"}},
+        {"type": "exactlyNWithProperty", "negate": False, "params": {"count": 2, "property": "seated"}},
+    ]
+    assert D.upgrade_clue_types(d) == 7
+    alone, pair, count, these = d["cards"][0]["extra"]
+    assert alone == {"type": "inOwnRoom", "negate": True, "params": {"who": "nobody"}}
+    assert pair["params"] == {"who": "only", "property": "oneOf", "personIds": [{"name": "Bors"}]}
+    assert count["params"] == {
+        "who": "count",
+        "count": 2,
+        "property": "several",
+        "conditionJoiner": "and",
+        "conditions": [{"type": "hasProperty", "params": {"property": "male"}}, {"type": "hasProperty", "params": {"property": "seated"}}],
+    }
+    assert these["params"] == {"who": "all", "includeSelf": False, "property": "oneOf", "personIds": [{"name": "Bors"}]}
+    row, nobody, exactly = d["general"]
+    assert row == {"type": "peopleCount", "negate": False, "params": {"count": 1, "axis": "row", "index": 2}}
+    assert nobody["params"] == {"count": 0, "axis": "room", "zoneId": {"room": "Sala"}, "property": "female"}  # il genere è già la proprietà
+    assert exactly["params"] == {"count": 2, "axis": "anywhere", "property": "seated"}
+    assert D.upgrade_clue_types(d) == 0  # una seconda volta non cambia niente

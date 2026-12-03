@@ -96,13 +96,40 @@ def _shares_with(axis: str, target) -> dict:
     return {"type": "sharesWith", "params": {"relation": "same", "axis": axis, "targetId": target, "where": "anywhere"}}
 
 
+_PROPERTY_KEYS = ("property", "targetId", "objectTypeId", "personIds", "customClue", "conditions", "conditionJoiner")
+
+
+def _property_of(params: dict) -> dict:
+    return {k: params[k] for k in _PROPERTY_KEYS if k in params}
+
+
+def _fold_gender(params: dict) -> dict | None:
+    """La proprietà di un indizio col vecchio filtro di genere (`onlyGender`), come una proprietà sola (come foldGender in
+    src/model/clueUpgrade.js): il genere da solo, o il genere e la proprietà come due condizioni unite da «e». None se non si può dire
+    (un genere e condizioni unite da «o»)."""
+    prop = _property_of(params)
+    gender = params.get("onlyGender")
+    if gender not in ("male", "female") or prop.get("property") in ("male", "female"):
+        return prop
+    if not prop.get("property"):
+        return {"property": gender}
+    cond = lambda p: {"type": "hasProperty", "params": p}  # noqa: E731
+    if prop["property"] == "several":
+        if prop.get("conditionJoiner") == "or":
+            return None
+        return {"property": "several", "conditionJoiner": "and", "conditions": [cond({"property": gender}), *(prop.get("conditions") or [])]}
+    single = {k: v for k, v in prop.items() if k not in ("conditions", "conditionJoiner")}
+    return {"property": "several", "conditionJoiner": "and", "conditions": [cond({"property": gender}), cond(single)]}
+
+
 def upgrade_clue_types(draft: dict) -> int:
     """Riscrive negli indizi col menu (`extra` delle schede e `general`) i tipi che l'app ha cambiato, con lo stesso significato
     (come la migrazione 5→6 dei casi, src/model/migrations.js): `rowOrColWith` e `sameRoomAs` → `sharesWith`, `inRowOrColWithAny` → un
     «oppure» di `sharesWith`, `aloneInRooms` → `inRoom` con una sola persona; e i tipi fusi in altri più generali (come la migrazione 15→16,
     src/model/clueUpgrade.js): `inRooms` → `inRoom`, `inRoomCorner` → `inCorner`, `seated` → `onObjectType`, `sameDiagonal` → `diagonal`,
-    `rowOrColParity` → `inRowOrCol`, `someoneAtDirectionDistance` → `someoneAtOffset`, `sameFloor` e `objectInRoom` → `sharesWith`.
-    Dà quanti indizi ha cambiato (anche annidati)."""
+    `rowOrColParity` → `inRowOrCol`, `someoneAtDirectionDistance` → `someoneAtOffset`, `sameFloor` e `objectInRoom` → `sharesWith`;
+    e (come la migrazione 16→17) i sette modi di dire chi c'è nella sua stanza → `inOwnRoom`, i tre modi di contare le persone →
+    `peopleCount` (il filtro di genere diventa una condizione di «più condizioni»). Dà quanti indizi ha cambiato (anche annidati)."""
     changed = 0
 
     def fix(spec) -> None:
@@ -158,6 +185,35 @@ def upgrade_clue_types(draft: dict) -> int:
             }
         elif kind == "sameFloor":
             spec["type"], spec["params"] = "sharesWith", {"relation": "same", "axis": "floor", "targetId": params.get("targetId")}
+        elif kind == "aloneInRoom":
+            spec["type"], spec["params"] = "inOwnRoom", {"who": "nobody", **({"zoneId": params["zoneId"]} if params.get("zoneId") else {})}
+        elif kind in ("someoneInRoomWithProperty", "aloneWithPersonProperty"):
+            who = "someone" if kind == "someoneInRoomWithProperty" else "only"
+            spec["type"], spec["params"] = "inOwnRoom", {"who": who, **_property_of(params)}
+        elif kind == "aloneWithPerson":
+            target = params.get("targetId")
+            people = target if isinstance(target, list) else [target] if target else []
+            spec["type"], spec["params"] = "inOwnRoom", {"who": "only", "property": "oneOf", "personIds": people}
+        elif kind == "allInOwnRoom":
+            spec["type"] = "inOwnRoom"
+            spec["params"] = {"who": "all", **_property_of(params), "includeSelf": params.get("includeSelf") is not False}
+        elif kind == "onlyTheseInRoom":
+            spec["type"] = "inOwnRoom"
+            spec["params"] = {"who": "all", "includeSelf": False, "property": "oneOf", "personIds": params.get("personIds") or []}
+        elif kind == "peopleInOwnRoom" and _fold_gender(params) is not None:
+            spec["type"] = "inOwnRoom"
+            spec["params"] = {"who": "count", "count": params.get("count") or 1, **_fold_gender(params)}
+        elif kind == "peopleIn":
+            axis = params.get("axis") if params.get("axis") in ("row", "col") else "room"
+            place = {"zoneId": params.get("zoneId")} if axis == "room" else {"index": params.get("index")}
+            spec["type"], spec["params"] = "peopleCount", {"count": params.get("count"), "axis": axis, **place}
+        elif kind == "exactlyNWithProperty":
+            spec["type"] = "peopleCount"
+            spec["params"] = {"count": params.get("count") or 1, "axis": "anywhere", **_property_of(params)}
+        elif kind == "noOneWithProperty" and _fold_gender(params) is not None:
+            room = bool(params.get("zoneId"))
+            spec["type"] = "peopleCount"
+            spec["params"] = {"count": 0, "axis": "room" if room else "anywhere", **({"zoneId": params["zoneId"]} if room else {}), **_fold_gender(params)}
         elif kind == "objectInRoom":
             types = params.get("objectTypeId")
             target = [{"object": t} for t in types] if isinstance(types, list) else {"object": types}

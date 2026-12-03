@@ -26,7 +26,7 @@ const HIDDEN_PARAMS = new Set(["placeName"]);
 // un parametro i cui valori sono i ruoli della bozza: la lista non sta nel catalogo, la pagina di correzione la prende dalla bozza
 const isRoleParam = (p) => p.kind === "enum" && p.dynamic === "roles";
 // dei parametri di una proprietà conta solo quello che la proprietà scelta usa (come nell'editor: clueDraft.js, PROPERTY_PARAM)
-const PROPERTY_PARAM = { targetId: "adjacentTo", objectTypeId: "sittingOn", customClue: "custom" };
+const PROPERTY_PARAM = { targetId: "adjacentTo", objectTypeId: "sittingOn", personIds: "oneOf", customClue: "custom" };
 
 // le stanze da scegliere in più (un insieme di stanze, «è l'unica persona in A, B o C») si fanno con una lista a scelta multipla
 // («si trova nella stanza» vale per una stanza o per più: ha preso il posto di «in un insieme di stanze», che era una lista)

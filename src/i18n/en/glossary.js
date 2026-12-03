@@ -90,8 +90,8 @@ export default {
   "Il personaggio è quello più a nord (o sud, est, ovest) di tutti, oppure della sua stanza. Può valere solo tra chi ha una certa caratteristica (un uomo, una donna, chi è in piedi o seduto…). Una persona a pari altezza con lui lo rende falso.":
     "The character is the northernmost (or southernmost, easternmost, westernmost) of everyone, or of their room. It can apply only among people with a certain trait (a man, a woman, someone standing or seated…). Someone level with them makes it false.",
 
-  "Nella stanza del personaggio ci sono esattamente quelle persone (lui compreso) che hanno la caratteristica indicata: per esempio due uomini accanto a uno scaffale. Si può dire solo il genere («due uomini») o solo la caratteristica («due persone sedute»).":
-    "In the character's room there are exactly that many people (the character included) with the given trait: for example two men next to a shelf. You can give only the gender (“two men”) or only the trait (“two seated people”).",
+  "Nella stanza del personaggio ci sono esattamente quelle persone (lui compreso) che hanno la caratteristica indicata: per esempio due uomini accanto a uno scaffale. Si può dire solo il genere («due uomini»), solo la caratteristica («due persone sedute») o tutte e due, con «più condizioni».":
+    "In the character's room there are exactly that many people (the character included) with the given trait: for example two men next to a shelf. You can give only the gender (“two men”), only the trait (“two seated people”) or both, with “several conditions”.",
   // lines
   "Il personaggio sta nella riga o nella colonna indicata. Si conta da 1, come le etichette ai bordi della griglia.":
     "The character is in the row or column given. Counting starts at 1, like the labels around the grid.",
@@ -145,8 +145,8 @@ export default {
   "Se anche {name} fosse in Cucina, l'indizio sarebbe falso.": "If {name} were also in the Kitchen, the clue would be false.",
   "Il personaggio è nella stanza con una sola altra persona, e quella persona ha una certa caratteristica (è un uomo, una donna, è seduta, accanto a un oggetto…), senza dire chi sia.":
     "The character is in a room with exactly one other person, and that person has a certain trait (is a man, a woman, is seated, next to an object…), without saying who.",
-  "Nella stanza del personaggio c'è almeno un'altra persona con quella caratteristica. A differenza di «sola con…», può esserci anche altra gente.":
-    "In the character's room there is at least one other person with that trait. Unlike “alone with…”, other people may be there too.",
+  "Dice chi c'è nella stanza del personaggio: nessun altro, almeno un'altra persona, esattamente N persone (lui compreso), una sola altra persona, oppure che tutti hanno una caratteristica. Qui: nella sua stanza c'è almeno un'altra persona con quella caratteristica; a differenza di «solo con…», può esserci anche altra gente.":
+    "Says who is in the character's room: nobody else, at least one other person, exactly N people (the character included), just one other person, or that everybody has a trait. Here: in their room there is at least one other person with that trait; unlike “alone with…”, other people may be there too.",
 
   // scene
   "Nessuno, tra tutti i personaggi, si trova in quella stanza.": "Nobody, out of all the characters, is in that room.",
@@ -158,8 +158,8 @@ export default {
     "Nobody is next to the target. As always, “next to” doesn't include diagonals.",
   "Esattamente quelle persone stanno accanto al bersaglio (0 = nessuno, 1 = una sola): né meno, né di più. Se il bersaglio è un tipo di oggetto (un tavolo) vale uno qualsiasi, oppure lo stesso per tutte se lo scegli.":
     "Exactly that many people stand next to the target (0 = nobody, 1 = just one): not fewer, not more. If the target is a type of object (a table), any of them counts, or the same one for everybody if you choose that.",
-  "In una stanza, riga o colonna ci sono esattamente quelle persone: con 0 la zona resta vuota («nessuno»), con 1 c'è una persona sola, né nessuna né due o più.":
-    "A room, row or column holds exactly that many people: with 0 the area stays empty (“nobody”), with 1 there is just one person, not none and not two or more.",
+  "In tutta la mappa, in una stanza, riga o colonna ci sono esattamente quelle persone: con 0 nessuno, con 1 una persona sola, né nessuna né due o più. Si possono contare solo le persone con una caratteristica (uomini, sedute, accanto a un oggetto…).":
+    "On the whole map, in a room, row or column there are exactly that many people: with 0 nobody, with 1 just one person, not none and not two or more. You can count only the people with a trait (men, seated, next to an object…).",
   "Una sola persona sta accanto al bersaglio: né nessuna, né due o più.":
     "Exactly one person is next to the target: not none, not two or more.",
   "Due persone precise si trovano nella stessa stanza (il resto della scena non importa).":
@@ -173,8 +173,8 @@ export default {
   "Le stanze in cui si trovano due persone hanno lo stesso numero di caselle (possono anche essere la stessa stanza).":
     "The rooms two people are in have the same number of cells (it can even be the same room).",
   "Cucina e Bagno hanno 6 caselle; Salotto ne ha 4.": "Kitchen and Bathroom have 6 cells; Lounge has 4.",
-  "Nessuno, in tutta la mappa o in una stanza precisa, ha quella caratteristica (seduto, accanto a un oggetto…). Si può restringere a uomini o a donne.":
-    "Nobody, on the whole map or in one specific room, has that trait (seated, next to an object…). It can be limited to men or to women.",
+  "Nessuno, in tutta la mappa o in una stanza precisa, ha quella caratteristica (seduto, accanto a un oggetto…). Con «più condizioni» si può restringere a uomini o a donne.":
+    "Nobody, on the whole map or in one specific room, has that trait (seated, next to an object…). With “several conditions” it can be limited to men or to women.",
 
   // logic
   "Due indizi qualsiasi uniti da un «oppure»: basta che sia vero uno dei due (o entrambi). Si sceglie il tipo e i parametri di ciascuno, come per un indizio normale. Con «e inoltre» devono essere veri tutti e due: da solo equivale a scrivere due indizi, serve quando l'insieme dev'essere una parte di un «oppure» o va negato tutto insieme.":

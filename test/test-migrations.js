@@ -1,4 +1,5 @@
 import { migratePuzzle, CURRENT_SCHEMA_VERSION } from "../src/model/migrations.js";
+import { narrowClue } from "../src/model/clueUpgrade.js";
 import { validatePuzzleShape, createPuzzle } from "../src/model/puzzle.js";
 import * as store from "../src/storage/puzzleStore.js";
 import { readJson, writeRaw, StorageFullError, useBackendForTests } from "../src/storage/storage.js";
@@ -175,7 +176,9 @@ export const tests = [
         ],
       };
       migratePuzzle(doc);
-      const by = Object.fromEntries(doc.clues.map((c) => [c.id, c]));
+      // peopleIn is now an internal form of «Quante persone…» (16 -> 17): the clue says it in its form
+      assertEqual(doc.clues[0].type, "peopleCount");
+      const by = Object.fromEntries(doc.clues.map((c) => [c.id, narrowClue(c)]));
       assertEqual(JSON.stringify(by["1"].params), JSON.stringify({ axis: "room", zoneId: "z1", count: 0 }));
       assert(by["1"].negate === true && by["1"].type === "peopleIn", "la negazione resta");
       assertEqual(by["2"].params.count, 1);
@@ -183,7 +186,7 @@ export const tests = [
       assertEqual(by["4"].type, "peopleNear");
       assertEqual(JSON.stringify(by["4"].params), JSON.stringify({ count: 0, targetId: "o1", together: "any" }));
       assertEqual(by["5"].params.count, 1);
-      assertEqual(by["6"].params.a.type, "peopleIn");
+      assertEqual(narrowClue(by["6"].params.a).type, "peopleIn");
       assertEqual(by["6"].params.b.type, "peopleNear");
     },
   },

@@ -109,7 +109,7 @@ export function distancePhrase(direction, distance, dirLabel) {
 // type, with its own params) to test against the person in question — e.g.
 // "qualcuno due righe a nord di lei [che era] in una stanza adiacente al
 // bagno" nests a `zoneAdjacentTo` clue inside `someoneAtDirectionDistance`.
-export const PERSON_PROPERTIES = ["adjacentTo", "male", "female", "sittingOn", "seated", "standing", "custom", "several"];
+export const PERSON_PROPERTIES = ["adjacentTo", "male", "female", "sittingOn", "seated", "standing", "oneOf", "custom", "several"];
 // The properties one condition of «più condizioni» can be (all but «più condizioni» itself: the list is flat).
 export const SINGLE_PERSON_PROPERTIES = PERSON_PROPERTIES.filter((p) => p !== "several");
 export const PERSON_PROPERTY_LABELS = {
@@ -123,6 +123,8 @@ export const PERSON_PROPERTY_LABELS = {
   seated: t("seduto/a (su una sedia, uno sgabello, o simili)"),
   // The opposite of "seduto/a": not on a seat (nor riding a horse). A person on a rug, a bed or the bare floor is standing.
   standing: t("in piedi (non seduto/a)"),
+  // «una fra Anna, Bruno e Carla»: who the person is, among a few (it says nothing about where they are)
+  oneOf: t("una fra queste persone..."),
   custom: t("che soddisfaceva un'altra condizione..."),
   // «una donna E accanto a un tavolo», «seduto O accanto a Bruno»: two or more of the properties above, all of them or at least one.
   several: t("più condizioni insieme (e / o)..."),
@@ -157,6 +159,10 @@ export function describeProperty(params, puzzle) {
       return params.onlyGender === "female" ? t("seduta") : t("seduto");
     case "standing":
       return t("in piedi");
+    case "oneOf": {
+      const ids = Array.isArray(params.personIds) ? params.personIds : [];
+      return t("una fra {names}", { names: ids.length ? joinAnd(ids.map((id) => targetLabel(puzzle, id))) : "?" });
+    }
     case "several":
       return describeConditions(params, puzzle);
     default:
@@ -218,6 +224,12 @@ export const propertyParams = [
     values: SEAT_TYPE_IDS,
     labels: OBJECT_TYPE_LABELS,
     label: t("Tipo di oggetto (se 'seduto su')"),
+  },
+  {
+    name: "personIds",
+    kind: "characterOrObjectMulti",
+    onlyCharacters: true,
+    label: t("Persone (se 'una fra queste persone')"),
   },
   { name: "customClue", kind: "clueRef", label: t("Condizione (se 'un'altra condizione')") },
   // «più condizioni»: each one a `hasProperty` clue ({ type, params: { property, … }, negate }), and how they are joined

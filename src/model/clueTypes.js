@@ -1,5 +1,5 @@
 import { customClueText } from "./clueText.js";
-import { currentClue } from "./clueUpgrade.js";
+import { currentClue, narrowClue } from "./clueUpgrade.js";
 import { PLACEMENT_CLUES } from "./clues/placement.js";
 import { ROOMS_CLUES } from "./clues/rooms.js";
 import { SCENE_CLUES } from "./clues/scene.js";
@@ -103,15 +103,18 @@ export function describeClue(original, puzzle, { auto = false } = {}) {
   const clue = currentClue(original); // an old clue met outside a document says what it says today
   const custom = auto ? "" : customClueText(clue);
   if (custom) return custom;
-  const def = CLUE_TYPES[clue.type];
-  if (!def) return t("Indizio sconosciuto.");
+  if (!CLUE_TYPES[clue.type]) return t("Indizio sconosciuto.");
+  // a merged type speaks with the words of its internal form (the same sentence as before the merge), when it has one
+  const narrow = narrowClue(clue);
+  const said = narrow !== clue && CLUE_TYPES[narrow.type] && !CLUE_TYPES[clue.type].ownSentence?.(clue.params || {}) ? narrow : clue;
+  const def = CLUE_TYPES[said.type];
   return withTense(puzzle?.tense, () => {
     try {
       if (clue.negate) {
-        if (def.negatedDescribe) return def.negatedDescribe(clue.params || {}, puzzle);
-        return negateText(def.describe(clue.params || {}, puzzle));
+        if (def.negatedDescribe) return def.negatedDescribe(said.params || {}, puzzle);
+        return negateText(def.describe(said.params || {}, puzzle));
       }
-      return def.describe(clue.params || {}, puzzle);
+      return def.describe(said.params || {}, puzzle);
     } catch {
       return t("Indizio incompleto.");
     }

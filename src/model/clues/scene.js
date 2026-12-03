@@ -6,10 +6,11 @@ import {
   describeProperty,
   describeNestedClue,
   propertyParams,
+  optionalPropertyParams,
   objectTypePhrase,
   lowerFirst,
 } from "./shared.js";
-import { isIdSet } from "../targetSets.js";
+import { isIdSet, idsOf } from "../targetSets.js";
 
 // «Una persona fra A o B è nella stessa stanza di una fra C o D»: the two sides of a clue about a PAIR of people, each one a person
 // or a set (any of them). A side that is a set is said as «una persona fra …».
@@ -142,11 +143,98 @@ function exactlyNWithPropertySentence(params, puzzle) {
   }
 }
 
+// «Esattamente 2 persone sedute si trovano nella riga 3», «Nessun uomo si trova nella colonna 2»: what `peopleCount` says itself,
+// for the choices that no internal form has (a property in a row or a column, or in rooms with N ≥ 1).
+function peopleCountSentence(params, puzzle, negated) {
+  const count = Number.isFinite(params.count) ? params.count : 1;
+  const one = count === 1;
+  const axis = params.axis || "room"; // the default choice
+  const rooms = idsOf(params.zoneId);
+  const where =
+    axis === "room"
+      ? rooms.length > 1
+        ? t("nelle stanze {rooms}", { rooms: joinAnd(rooms.map((id) => targetLabel(puzzle, id))) })
+        : t("nella stanza {v}", { v: targetLabel(puzzle, params.zoneId) })
+      : axis === "row" || axis === "col"
+        ? t("nella {axis} {index}", { axis: axisNoun(axis), index: params.index })
+        : t("sulla mappa");
+  const prop = params.property;
+  const someone = negated && count === 0; // «Nessuno…» denied: «Qualcuno…»
+  let subject;
+  if (prop === "male")
+    subject =
+      count === 0
+        ? someone
+          ? t("Un uomo")
+          : t("Nessun uomo")
+        : one
+          ? t("Esattamente un uomo")
+          : t("Esattamente {count} uomini", { count });
+  else if (prop === "female")
+    subject =
+      count === 0
+        ? someone
+          ? t("Una donna")
+          : t("Nessuna donna")
+        : one
+          ? t("Esattamente una donna")
+          : t("Esattamente {count} donne", { count });
+  else {
+    const head =
+      count === 0
+        ? someone
+          ? t("Qualcuno")
+          : t("Nessuno")
+        : one
+          ? t("Esattamente una persona")
+          : t("Esattamente {count} persone", { count });
+    if (!prop) subject = head;
+    else if (prop === "custom") {
+      const condition = describeNestedClue(params.customClue, puzzle);
+      subject = condition ? t("{head} per cui vale «{condition}»", { head, condition }) : t("{head} che ?", { head });
+    } else if (prop === "seated" || prop === "sittingOn") {
+      const seated = count > 1 ? t("sedute") : t("seduta");
+      const state = prop === "seated" ? seated : t("{seated} su {object}", { seated, object: objectTypePhrase(params.objectTypeId) });
+      subject = t("{head} {state}", { head, state });
+    } else {
+      const state = describeProperty(params, puzzle);
+      subject = count > 1 ? t("{head} che sono {state}", { head, state }) : t("{head} che è {state}", { head, state });
+    }
+  }
+  const sentence =
+    count > 1 ? t("{subject} si trovano {where}.", { subject, where }) : t("{subject} si trova {where}.", { subject, where });
+  return negated && !someone ? notTrue(sentence) : sentence;
+}
+
 export const SCENE_CLUES = {
   // --- Generic clues: puzzle-wide scene facts, not owned by a character ---
   // «Nessuno / esattamente N persone si trovano in una stanza, riga o colonna» (N = 0: nessuno).
+  // «Quante persone…»: exactly N people (0 = nobody) anywhere, in some rooms, in a row or in a column, optionally only the ones that
+  // have a property. Each choice an internal form has is narrowed to it (clueUpgrade.js narrowClue); the rest has its own builder.
+  peopleCount: {
+    scope: "generic",
+    label: t("Quante persone ci sono (ovunque, in una stanza, riga o colonna)..."),
+    params: [
+      { name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") },
+      {
+        name: "axis",
+        kind: "enum",
+        values: ["anywhere", "room", "row", "col"],
+        labels: { anywhere: t("Ovunque"), room: t("Stanza"), row: t("Riga"), col: t("Colonna") },
+        default: "room", // as the old «Quante persone ci sono in una stanza…»: anywhere is for counting the people with a property
+        label: t("Dove"),
+      },
+      { name: "zoneId", kind: "zone", set: true, label: t("Stanza"), showIf: { axis: ["room"] } },
+      { name: "index", kind: "number", min: 1, label: t("Numero (1 = la prima)"), showIf: { axis: ["row", "col"] } },
+      { ...optionalPropertyParams[0], default: "" }, // «chiunque»: everybody counts
+      ...optionalPropertyParams.slice(1),
+    ],
+    describe: (params, puzzle) => peopleCountSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => peopleCountSentence(params, puzzle, true),
+  },
   peopleIn: {
     scope: "generic",
+    internal: true, // a form of `peopleCount` (clueUpgrade.js): its sentence and its builder
     label: t("Quante persone ci sono in una stanza, riga o colonna"),
     params: [
       {
@@ -186,6 +274,7 @@ export const SCENE_CLUES = {
   // windows excluded) has somebody next to at least one of its pieces.
   exactlyNWithProperty: {
     scope: "generic",
+    internal: true, // a form of `peopleCount` (clueUpgrade.js): its sentence and its builder
     label: t("Esattamente N persone hanno questa proprietà..."),
     params: [{ name: "count", kind: "number", min: 1, label: t("Quante persone") }, ...propertyParams],
     describe: (params, puzzle) => exactlyNWithPropertySentence(params, puzzle),
@@ -309,6 +398,7 @@ export const SCENE_CLUES = {
   },
   noOneWithProperty: {
     scope: "generic",
+    internal: true, // a form of `peopleCount` (clueUpgrade.js): its sentence and its builder
     label: t("Nessuno è... (ovunque, o in una stanza specifica)"),
     params: [
       { name: "zoneId", kind: "zone", optional: true, set: true, label: t("Solo in questa stanza (vuoto = ovunque)") },

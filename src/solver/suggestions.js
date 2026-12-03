@@ -8,6 +8,7 @@ import { CLUE_TYPES } from "../model/clueTypes.js";
 import { objectTypeTargetId, objectCategoryTargetId, OBJECT_CATEGORIES, OBJECT_TYPES, carPartOf } from "../model/icons.js";
 import { hasSeals, sealedCells } from "../model/grid.js";
 import { buildPredicate } from "./predicates/index.js";
+import { INTERNAL_FORMS, MERGED_INTO, upgradeClueSpec } from "../model/clueUpgrade.js";
 import { hasRoles, hasPieces } from "../model/roles.js";
 import { withDeclared } from "../model/declared.js";
 import { placeNameLabels, isNameHidden } from "../model/placeNames.js";
@@ -33,6 +34,7 @@ export function enumerateParams(def, puzzle, ownerId) {
 
   function valuesFor(p, chosen) {
     if (p.name === "customClue" || p.name === "conditions" || p.name === "conditionJoiner" || p.noSuggest) return [undefined];
+    if (isProperty && p.name === "personIds") return [undefined]; // «una fra queste persone» is not suggested
     if (isProperty) {
       if (p.name === "property" && def.lightSuggestions) return ["", ...(hasGender ? ["male", "female"] : [])];
       if (p.name === "property")
@@ -105,7 +107,9 @@ export function suggestClues(puzzle, placementMap, { ownerId, limit = 3000, maxE
   let truncated = false;
   const view = withDeclared(puzzle); // the author's roles and place names, so that clues about them can be judged
   outer: for (const [type, def] of Object.entries(CLUE_TYPES)) {
-    if (def.internal || SKIP_TYPES.has(type)) continue;
+    // «Nella sua stanza…» and «Quante persone…» are suggested through their internal forms (the same suggestions as before the
+    // merge, each one then said as the merged type): enumerating the merged type itself would give far too many
+    if ((def.internal && !INTERNAL_FORMS.has(type)) || MERGED_INTO.has(type) || SKIP_TYPES.has(type)) continue;
     // the clues about floors only on a skyscraper
     if (!hasFloors(puzzle.grid) && def.floors) continue;
     // the clues about chess pieces only when some role is one
@@ -130,7 +134,8 @@ export function suggestClues(puzzle, placementMap, { ownerId, limit = 3000, maxE
           const key = JSON.stringify([owner, type, params, negate]);
           if (seen.has(key)) continue;
           seen.add(key);
-          clues.push({ type, characterId: owner, params, negate, generic: def.scope === "generic" });
+          const spec = upgradeClueSpec({ type, params: JSON.parse(JSON.stringify(params)) });
+          clues.push({ type: spec.type, characterId: owner, params: spec.params, negate, generic: def.scope === "generic" });
         }
       }
     }

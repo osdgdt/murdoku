@@ -110,6 +110,7 @@ const PROPERTY_PARAM = {
   targetId: "adjacentTo",
   objectTypeId: "sittingOn",
   customClue: "custom",
+  personIds: "oneOf",
   conditions: "several",
   conditionJoiner: "several",
 };
@@ -122,7 +123,11 @@ export function newCondition(puzzle) {
 // Whether a parameter is part of the clue as it stands (the target of "accanto a…" does not
 // exist while the property is "un uomo").
 export function paramIsRelevant(def, paramDef, params) {
-  if (isPropertyType(def) && PROPERTY_PARAM[paramDef.name]) return params.property === PROPERTY_PARAM[paramDef.name];
+  if (isPropertyType(def) && PROPERTY_PARAM[paramDef.name]) {
+    // only when the property itself counts (in «Nella sua stanza…» it does not for «nessun altro»)
+    const propertyDef = def.params.find((p) => p.name === "property");
+    return params.property === PROPERTY_PARAM[paramDef.name] && paramIsRelevant(def, propertyDef, params);
+  }
   // a parameter that only counts for some values of another one (`showIf: { axis: ["row", "col"] }`)
   if (paramDef.showIf) return Object.entries(paramDef.showIf).every(([key, values]) => [].concat(values).includes(params[key]));
   return true;

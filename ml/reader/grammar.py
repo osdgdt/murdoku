@@ -268,13 +268,13 @@ def _parse_clause(text: str, names: list[str], rooms: list[str], out: Parsed) ->
 
     # «Era sola/solo.» = unica persona nella stanza; «Non era sola» = il contrario; «Era sola con Bors» = nella stanza solo con lui
     if re.fullmatch(r"(?i)(?:sola|solo)", body):
-        out.clues.append(_clause("aloneInRoom", {}, negate))
+        out.clues.append(_clause("inOwnRoom", {"who": "nobody"}, negate))
         return
     m = re.match(r"(?i)(?:sola|solo)\s+con\s+(.+)", body)
     if m:
         target = _target(m.group(1), names)
         if target and "name" in target:
-            out.clues.append(_clause("aloneWithPerson", {"target": target}, negate))
+            out.clues.append(_clause("inOwnRoom", {"who": "only", "property": "oneOf", "personIds": [target]}, negate))
         else:
             out.unknown.append(text)
         return

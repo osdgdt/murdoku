@@ -1,6 +1,6 @@
 import { idsOf } from "../../model/targetSets.js";
 import { nestedClues } from "../../model/clueRefs.js";
-import { narrowClue } from "../../model/clueUpgrade.js";
+import { narrowClue, currentClue } from "../../model/clueUpgrade.js";
 // The "human solver": solves a case the way a person would, one named reasoning at a time (the catalogue is in
 // catalog.js), always with the easiest reasoning that still gets somewhere, and says which ones it needed.
 //
@@ -62,7 +62,10 @@ function buildContext(source, { maxWork, deadline, shouldStop }) {
   const roleful = hasRoles(source);
   const puzzle = roleful ? withRoles(source, new Map(source.roleOf ?? [])) : source;
   const predicates = buildPredicates(puzzle);
-  const infos = predicates.map(({ clue, predicate }) => {
+  // each clue in the form its builder has (a merged type narrowed to its internal form, clueUpgrade.js): the reasonings below that
+  // know some types by name see them as before the merge
+  const infos = predicates.map(({ clue: original, predicate }) => {
+    const clue = narrowClue(currentClue(original));
     const dep = clue.id === null ? { all: true } : dependenciesOf(clue, puzzle);
     let group;
     if (clue.id === null) group = "victim";
@@ -579,6 +582,7 @@ const EXISTENTIAL_TYPES = new Set(["noOneWithProperty"]);
 const isNobodyCount = (clue) => (clue.type === "peopleIn" || clue.type === "peopleNear") && clue.params?.count === 0;
 function existentialsOf(ctx) {
   return (ctx.existentials ??= ctx.puzzle.clues
+    .map((clue) => narrowClue(currentClue(clue)))
     .filter((clue) => clue.negate && !clue.characterId && (EXISTENTIAL_TYPES.has(clue.type) || isNobodyCount(clue)))
     .map((clue) => ({ clue, base: buildPredicate({ ...clue, negate: false }, ctx.puzzle) })));
 }
@@ -592,7 +596,8 @@ function countsOf(ctx) {
     const targets = resolveTargetPositions(new Map(), puzzle, targetId);
     return targets && targets.length > 0 ? cells.filter((cell) => targets.some((t) => isNextTo(puzzle, cell, t))) : null;
   };
-  for (const clue of puzzle.clues) {
+  for (const original of puzzle.clues) {
+    const clue = narrowClue(currentClue(original));
     if (clue.negate || clue.characterId) continue;
     const params = clue.params ?? {};
     let k = null;
@@ -826,17 +831,21 @@ const RUNNERS = {
       const open = unplacedCharacters(ctx, state);
       const cellsOf = new Map(); // character id -> cells where it would be the witness
       const tentative = new Map(state.confirmed);
+      let undecided = false; // some cell the clue cannot judge yet (a target that is nowhere, a condition on others…)
       for (const c of open) {
         const cells = [];
         for (const cell of state.domains.get(c.id)) {
           tentative.set(c.id, cell);
           ctx.tick();
-          if (base(tentative, false) === false) cells.push(cell);
+          const verdict = base(tentative, false);
+          if (verdict === false) cells.push(cell);
+          else if (verdict === undefined) undecided = true;
         }
         tentative.delete(c.id);
         if (cells.length > 0) cellsOf.set(c.id, cells);
       }
       if (cellsOf.size === 0) {
+        if (undecided) continue; // nobody is a witness yet, but the clue cannot say that nobody ever will be
         state.dead = true;
         break;
       }

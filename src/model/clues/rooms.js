@@ -148,6 +148,15 @@ const personNames = (params, puzzle) => {
   return names.length ? names.join(", ") : "?";
 };
 
+// The sentences of `inOwnRoom` that its internal forms have no words for: «someone» / «only one other» with no property («anyone»).
+// Every other choice is said by its internal form (describeClue narrows the clue first): the same words as before the merge.
+const saysAnyone = (params) => !params.property && (params.who === "someone" || params.who === "only" || params.who === undefined);
+function inOwnRoomSentence(params, puzzle, negated) {
+  if (params.who === "only")
+    return negated ? t("Non è nella stanza solo con un'altra persona.") : t("È nella stanza solo con un'altra persona.");
+  return negated ? t("Nella sua stanza non c'è nessun altro.") : t("Nella sua stanza c'è qualcun altro.");
+}
+
 export const ROOMS_CLUES = {
   // With `relation: "same"` (the default): true when SOME target (of those that count) shares the line with the person.
   // With `relation: "notSame"`: true when SOME target (of those that count) does NOT share it ("a TV that is not in their column");
@@ -221,12 +230,50 @@ export const ROOMS_CLUES = {
     params: [],
     describe: () => t("Chi sta sul sigillo di Anubi è solo nella sua stanza; chi sta sul sigillo di Ra non è solo."),
   },
+  // «Nella sua stanza…»: who else is in the owner's room. One type for all the ways of saying it; each choice is narrowed to the
+  // internal form that has its sentence and its builder (clueUpgrade.js narrowClue).
+  inOwnRoom: {
+    label: t("Nella sua stanza..."),
+    params: [
+      {
+        name: "who",
+        kind: "enum",
+        values: ["someone", "nobody", "count", "only", "all"],
+        labels: {
+          someone: t("c'è almeno un'altra persona che è..."),
+          nobody: t("non c'è nessun altro"),
+          count: t("ci sono esattamente N persone (lui/lei compreso) che sono..."),
+          only: t("c'è solo un'altra persona, che è..."),
+          all: t("tutti sono..."),
+        },
+        default: "someone",
+        label: t("Nella sua stanza"),
+      },
+      {
+        name: "zoneId",
+        kind: "zone",
+        optional: true,
+        set: true,
+        label: t("Stanza specifica (vuoto = quella in cui si trova)"),
+        showIf: { who: ["nobody"] },
+      },
+      { name: "count", kind: "number", min: 1, default: 1, label: t("Quante persone"), showIf: { who: ["count"] } },
+      { ...optionalPropertyParams[0], default: "", showIf: { who: ["someone", "count", "only", "all"] } },
+      ...optionalPropertyParams.slice(1),
+      { name: "includeSelf", kind: "flag", default: true, label: t("Compreso lui/lei"), showIf: { who: ["all"] } },
+    ],
+    ownSentence: saysAnyone, // otherwise the internal form speaks (describeClue)
+    describe: (params, puzzle) => inOwnRoomSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => inOwnRoomSentence(params, puzzle, true),
+  },
   aloneWithPerson: {
+    internal: true, // a form of `inOwnRoom` (clueUpgrade.js): its sentence and its builder
     label: t("È nella stanza solo con (un personaggio)"),
     params: [{ name: "targetId", kind: "character", set: true, label: t("Personaggio") }],
     describe: (params, puzzle) => t("È nella stanza solo con {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
   aloneWithPersonProperty: {
+    internal: true, // a form of `inOwnRoom` (clueUpgrade.js): its sentence and its builder
     label: t("È nella stanza solo con qualcuno che è..."),
     params: propertyParams,
     describe: (params, puzzle) => t("È nella stanza solo con qualcuno{v}.", { v: propertyClause(params, puzzle, "che è") }),
@@ -261,6 +308,7 @@ export const ROOMS_CLUES = {
     },
   },
   aloneInRoom: {
+    internal: true, // a form of `inOwnRoom` (clueUpgrade.js): its sentence and its builder
     label: t("È l'unica persona nella stanza"),
     params: [{ name: "zoneId", kind: "zone", optional: true, set: true, label: t("Stanza specifica (vuoto = quella in cui si trova)") }],
     describe: (params, puzzle) =>
@@ -270,6 +318,7 @@ export const ROOMS_CLUES = {
   },
   // «Nella sua stanza solo queste persone possono starci»: whoever else is in the owner's room is in the set (nobody is required to be).
   onlyTheseInRoom: {
+    internal: true, // a form of `inOwnRoom` (clueUpgrade.js): its sentence and its builder
     label: t("Nella sua stanza possono starci solo queste persone"),
     params: [
       {
@@ -284,6 +333,7 @@ export const ROOMS_CLUES = {
   },
   // «Nella sua stanza ci sono esattamente due uomini accanto a uno scaffale»: counted among everybody in the room, the owner too.
   peopleInOwnRoom: {
+    internal: true, // a form of `inOwnRoom` (clueUpgrade.js): its sentence and its builder
     label: t("Nella sua stanza ci sono esattamente N persone..."),
     params: [
       { name: "count", kind: "number", min: 1, default: 1, label: t("Quante persone") },
@@ -300,11 +350,13 @@ export const ROOMS_CLUES = {
   },
   // «Tutti nella sua stanza erano seduti, lui compreso»: everybody in the owner's room has the property (the owner too, if ticked).
   allInOwnRoom: {
+    internal: true, // a form of `inOwnRoom` (clueUpgrade.js): its sentence and its builder
     label: t("Tutti nella sua stanza sono..."),
     params: [...propertyParams, { name: "includeSelf", kind: "flag", default: true, label: t("Compreso lui/lei") }],
     describe: (params, puzzle) => allInOwnRoomSentence(params, puzzle),
   },
   someoneInRoomWithProperty: {
+    internal: true, // a form of `inOwnRoom` (clueUpgrade.js): its sentence and its builder
     label: t("Qualcun altro nella sua stanza è..."),
     params: propertyParams,
     describe: (params, puzzle) => t("Qualcun altro nella sua stanza{v}.", { v: propertyClause(params, puzzle, "è") }),

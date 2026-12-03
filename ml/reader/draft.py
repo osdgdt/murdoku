@@ -26,10 +26,28 @@ CHARACTER_COLORS = ["#608aea", "#ea558a", "#158060", "#d98b1f", "#8a5bd0", "#2aa
 
 
 def _icon_types() -> list[tuple[str, str, bool]]:
-    """(id, nome italiano, sta sul bordo di una casella?) dei tipi di oggetto dell'app, letti da src/model/icons.js (così non si disallineano)."""
+    """(id, nome italiano, sta sul bordo di una casella?) dei tipi di oggetto dell'app, letti da src/model/icons.js (così non si disallineano).
+    Un tipo sta su una riga (`  chair: { … },`) o su più (`  car_front: {` … `  },`, l'auto)."""
     text = (REPO_ROOT / "src" / "model" / "icons.js").read_text(encoding="utf-8")
-    found = re.finditer(r'^\s{2}(\w+): \{([^\n]*?label: t\("([^"]+)"\)[^\n]*)', text, re.M)
-    return [(m.group(1), m.group(3), "edge: true" in m.group(2)) for m in found]
+    out, current, body = [], None, []
+
+    def close() -> None:
+        label = re.search(r'label: t\("([^"]+)"\)', " ".join(body))
+        if current and label:
+            out.append((current, label.group(1), "edge: true" in " ".join(body)))
+
+    for line in text.splitlines():
+        start = re.match(r"^ {2}(\w+): \{(.*)$", line)
+        if start:
+            close()
+            current, body = start.group(1), [start.group(2)]
+        elif current and (line.startswith("    ") or re.match(r"^ {2}\},?\s*$", line)):
+            body.append(line)
+        elif current:
+            close()
+            current, body = None, []
+    close()
+    return out
 
 
 def object_types() -> dict[str, str]:
@@ -372,6 +390,19 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
                 grid_cell["rugId"] = rug_id
             line.append(grid_cell)
         grid_cells.append(line)
+
+    # l'auto: due caselle vicine, una parte anteriore e una posteriore, unite da uno stesso `carId` (come le piazza l'editor dell'app)
+    fronts = [o for o in objects if o["typeId"] == "car_front"]
+    backs = [o for o in objects if o["typeId"] == "car_back"]
+    for front in fronts:
+        mate = next((b for b in backs if "carId" not in b and abs(b["row"] - front["row"]) + abs(b["col"] - front["col"]) == 1), None)
+        if mate is None:
+            problems.append(f"l'auto con la parte anteriore in R{front['row'] + 1} C{front['col'] + 1} non ha la parte posteriore in una casella vicina")
+            continue
+        front["carId"] = mate["carId"] = f"car_{front['row']}_{front['col']}"
+    for back in backs:
+        if "carId" not in back:
+            problems.append(f"la parte posteriore di un'auto in R{back['row'] + 1} C{back['col'] + 1} non ha la parte anteriore in una casella vicina")
 
     # porte e finestre: pezzi di muro sul bordo di una casella (`edges`: tipo, riga e colonna da 0, lato N/E/S/W)
     def room_at(r: int, c: int):

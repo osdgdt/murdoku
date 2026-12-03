@@ -98,7 +98,7 @@ try {
   const wizard = await page.innerText("#clue-wizard");
   check(
     "editor: the clue wizard's family titles are in English",
-    !/Vicinanza|Posizione|Stanze/.test(wizard) && /Position|Nearness|Rooms/i.test(wizard),
+    !/Dov'è|Rispetto a qualcuno|Chi c'è con lei/.test(wizard) && /Where is she|Compared with someone|Who is with her/i.test(wizard),
     wizard.slice(0, 120)
   );
   await context.close();

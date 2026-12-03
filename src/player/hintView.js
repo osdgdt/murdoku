@@ -35,6 +35,20 @@ export function renderHintExplanation(puzzle, result) {
       ),
     ]);
   }
+  if (result.type === "roleKnown") {
+    const blocks = [techniqueBlock(result)].filter(Boolean);
+    if (result.involvedClues?.length) {
+      blocks.push(el("div", { class: "hint-explain-label" }, t("Perché:")));
+      blocks.push(
+        el(
+          "ul",
+          { class: "hint-clue-list" },
+          result.involvedClues.map((c) => el("li", {}, (c.ownerName ? c.ownerName + ": " : "") + c.description))
+        )
+      );
+    }
+    return blocks.length > 0 ? el("div", { class: "hint-explain" }, blocks) : null;
+  }
   if (result.type !== "forcedPlacement" && result.type !== "eliminatedCell") return null;
   if (result.viaDerivedSolution) {
     return el(

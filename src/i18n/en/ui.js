@@ -113,6 +113,8 @@ export default {
   "{name} deve trovarsi nella cella evidenziata{where}: lo rivela un'analisi completa del caso, non uno specifico indizio.":
     "{name} must be in the highlighted cell{where}: a full analysis of the case shows it, not one specific clue.",
   "Sto calcolando un suggerimento…": "Working out a hint…",
+  "{name} ha il ruolo: {role}.": "{name} has the role: {role}.",
+  "{name} non ha nessun ruolo.": "{name} has no role.",
   "Concentrati su {name}: con gli indizi e le regole, la sua posizione si può dedurre.":
     "Focus on {name}: the clues and the rules are enough to work out where this character is.",
   "Concentrati su {name}: ci sono caselle che puoi escludere per questo personaggio.":

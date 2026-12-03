@@ -8,7 +8,7 @@ import { zoneDisplayName } from "../model/placeNames.js";
 // Which computeHintChain step types count as "a hint actually helped".
 // tooComplex/noHint alone disclose zero new information about the puzzle, so
 // they don't cost the player their "solved without hints" achievement.
-export const REAL_HINT_STEP_TYPES = new Set(["forcedPlacement", "eliminatedCell", "contradiction"]);
+export const REAL_HINT_STEP_TYPES = new Set(["forcedPlacement", "eliminatedCell", "contradiction", "roleKnown"]);
 
 export function chainDisclosesSomething(chain) {
   return chain.some((step) => REAL_HINT_STEP_TYPES.has(step.type));

@@ -1,26 +1,27 @@
 import { idsOf } from "../../model/targetSets.js";
 // Clue types about the floors of a skyscraper (model/clues/floors.js). Floor 0 is the highest.
 import { floorOf } from "../../model/sectors.js";
-import { posOfCharacter } from "./helpers.js";
+import { posOfCharacter, anyOf } from "./helpers.js";
 
 export const builders = {
+  // (the target may be a set of people: the same floor as any of them)
   sameFloor: ({ puzzle, ownerId, params }) => {
     return (pm) => {
       const a = posOfCharacter(pm, ownerId);
-      const b = posOfCharacter(pm, params.targetId);
-      if (!a || !b) return undefined;
+      const ids = idsOf(params.targetId);
+      if (!a || ids.length === 0) return undefined;
       const floor = floorOf(puzzle.grid, a.row);
-      return floor >= 0 && floor === floorOf(puzzle.grid, b.row);
+      return anyOf(
+        ids.map((id) => {
+          const b = posOfCharacter(pm, id);
+          return b ? floor >= 0 && floor === floorOf(puzzle.grid, b.row) : undefined;
+        })
+      );
     };
   },
 
   floorOrder: ({ puzzle, ownerId, params }) => {
-    return (pm) => {
-      const a = posOfCharacter(pm, ownerId);
-      const b = posOfCharacter(pm, params.targetId);
-      if (!a || !b) return undefined;
-      const mine = floorOf(puzzle.grid, a.row);
-      const theirs = floorOf(puzzle.grid, b.row);
+    const order = (mine, theirs) => {
       if (mine < 0 || theirs < 0) return false;
       switch (params.relation) {
         case "higher":
@@ -34,6 +35,18 @@ export const builders = {
         default:
           return false;
       }
+    };
+    return (pm) => {
+      const a = posOfCharacter(pm, ownerId);
+      const ids = idsOf(params.targetId);
+      if (!a || ids.length === 0) return undefined;
+      const mine = floorOf(puzzle.grid, a.row);
+      return anyOf(
+        ids.map((id) => {
+          const b = posOfCharacter(pm, id);
+          return b ? order(mine, floorOf(puzzle.grid, b.row)) : undefined;
+        })
+      );
     };
   },
 

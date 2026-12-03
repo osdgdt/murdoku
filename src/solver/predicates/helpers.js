@@ -68,6 +68,17 @@ export function positionsInZone(puzzle, zoneId) {
 // A SET of targets (a list of ids) is the union of its members' positions: «next to A or B» holds as soon as one position
 // of any of them does. One member not yet placed leaves the whole set undetermined (null): a verdict on the others alone
 // could be wrong once that one lands.
+// «Uno qualunque» over a list of verdicts (true | false | undefined): true as soon as one holds, undecided while one is and none
+// holds, false when all are false (and for an empty list).
+export function anyOf(verdicts) {
+  let undecided = false;
+  for (const v of verdicts) {
+    if (v === true) return true;
+    if (v === undefined) undecided = true;
+  }
+  return undecided ? undefined : false;
+}
+
 export function resolveTargetPositions(placementMap, puzzle, targetId) {
   if (Array.isArray(targetId)) {
     const all = [];

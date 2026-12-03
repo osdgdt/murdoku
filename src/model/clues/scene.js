@@ -1,5 +1,24 @@
 import { t } from "../../i18n/i18n.js";
-import { targetLabel, joinAnd, axisNoun, describeProperty, describeNestedClue, propertyParams, objectTypePhrase } from "./shared.js";
+import {
+  targetLabel,
+  joinAnd,
+  axisNoun,
+  describeProperty,
+  describeNestedClue,
+  propertyParams,
+  objectTypePhrase,
+  lowerFirst,
+} from "./shared.js";
+import { isIdSet } from "../targetSets.js";
+
+// «Una persona fra A o B è nella stessa stanza di una fra C o D»: the two sides of a clue about a PAIR of people, each one a person
+// or a set (any of them). A side that is a set is said as «una persona fra …».
+const pairSide = (puzzle, id, first) => {
+  const v = targetLabel(puzzle, id);
+  if (!isIdSet(id)) return v;
+  return first ? t("Una persona fra {v}", { v }) : t("una fra {v}", { v });
+};
+const notTrue = (sentence) => `${t("Non è vero che {text}", { text: lowerFirst(sentence.replace(/\.\s*$/, "")) })}.`;
 
 // "No one [who is X] is in the room Z" and its negation ("Someone ..."), for noOneWithProperty.
 function noOneWithPropertySentence(params, puzzle, negated) {
@@ -145,7 +164,7 @@ export const SCENE_CLUES = {
     label: t("Esattamente N persone sono accanto a"),
     params: [
       { name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") },
-      { name: "targetId", kind: "characterOrObject", label: t("Bersaglio") },
+      { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") },
       {
         name: "together",
         kind: "enum",
@@ -176,19 +195,31 @@ export const SCENE_CLUES = {
     scope: "generic",
     label: t("Due bersagli si trovano nella stessa stanza"),
     params: [
-      { name: "targetAId", kind: "character", label: t("Personaggio A") },
-      { name: "targetBId", kind: "character", label: t("Personaggio B") },
+      { name: "targetAId", kind: "character", set: true, label: t("Personaggio A") },
+      { name: "targetBId", kind: "character", set: true, label: t("Personaggio B") },
     ],
     describe: (params, puzzle) =>
-      t("{v} e {v2} si trovano nella stessa stanza.", {
-        v: targetLabel(puzzle, params.targetAId),
-        v2: targetLabel(puzzle, params.targetBId),
-      }),
+      isIdSet(params.targetAId) || isIdSet(params.targetBId)
+        ? t("{a} è nella stessa stanza di {b}.", {
+            a: pairSide(puzzle, params.targetAId, true),
+            b: pairSide(puzzle, params.targetBId, false),
+          })
+        : t("{v} e {v2} si trovano nella stessa stanza.", {
+            v: targetLabel(puzzle, params.targetAId),
+            v2: targetLabel(puzzle, params.targetBId),
+          }),
     negatedDescribe: (params, puzzle) =>
-      t("{v} e {v2} non si trovano nella stessa stanza.", {
-        v: targetLabel(puzzle, params.targetAId),
-        v2: targetLabel(puzzle, params.targetBId),
-      }),
+      isIdSet(params.targetAId) || isIdSet(params.targetBId)
+        ? notTrue(
+            t("{a} è nella stessa stanza di {b}.", {
+              a: pairSide(puzzle, params.targetAId, true),
+              b: pairSide(puzzle, params.targetBId, false),
+            })
+          )
+        : t("{v} e {v2} non si trovano nella stessa stanza.", {
+            v: targetLabel(puzzle, params.targetAId),
+            v2: targetLabel(puzzle, params.targetBId),
+          }),
   },
   roomsWithStateCount: {
     scope: "generic",
@@ -244,19 +275,31 @@ export const SCENE_CLUES = {
     scope: "generic",
     label: t("Le stanze di due bersagli hanno lo stesso numero di caselle"),
     params: [
-      { name: "targetAId", kind: "character", label: t("Personaggio A") },
-      { name: "targetBId", kind: "character", label: t("Personaggio B") },
+      { name: "targetAId", kind: "character", set: true, label: t("Personaggio A") },
+      { name: "targetBId", kind: "character", set: true, label: t("Personaggio B") },
     ],
     describe: (params, puzzle) =>
-      t("Le stanze di {v} e {v2} hanno lo stesso numero di caselle.", {
-        v: targetLabel(puzzle, params.targetAId),
-        v2: targetLabel(puzzle, params.targetBId),
-      }),
+      isIdSet(params.targetAId) || isIdSet(params.targetBId)
+        ? t("La stanza di {a} ha lo stesso numero di caselle di quella di {b}.", {
+            a: pairSide(puzzle, params.targetAId, false),
+            b: pairSide(puzzle, params.targetBId, false),
+          })
+        : t("Le stanze di {v} e {v2} hanno lo stesso numero di caselle.", {
+            v: targetLabel(puzzle, params.targetAId),
+            v2: targetLabel(puzzle, params.targetBId),
+          }),
     negatedDescribe: (params, puzzle) =>
-      t("Le stanze di {v} e {v2} non hanno lo stesso numero di caselle.", {
-        v: targetLabel(puzzle, params.targetAId),
-        v2: targetLabel(puzzle, params.targetBId),
-      }),
+      isIdSet(params.targetAId) || isIdSet(params.targetBId)
+        ? notTrue(
+            t("La stanza di {a} ha lo stesso numero di caselle di quella di {b}.", {
+              a: pairSide(puzzle, params.targetAId, false),
+              b: pairSide(puzzle, params.targetBId, false),
+            })
+          )
+        : t("Le stanze di {v} e {v2} non hanno lo stesso numero di caselle.", {
+            v: targetLabel(puzzle, params.targetAId),
+            v2: targetLabel(puzzle, params.targetBId),
+          }),
   },
   noOneWithProperty: {
     scope: "generic",

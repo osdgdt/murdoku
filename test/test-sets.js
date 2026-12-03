@@ -1,6 +1,8 @@
 // Clues about a SET of elements: a parameter that holds a list of ids («accanto a A o B», «in una di queste stanze»...).
 import { createPuzzle, addCharacter, addClue, removeCharacter, pruneDanglingClueReferences } from "../src/model/puzzle.js";
 import { addZone, paintCellZone, placeObject, resizeGrid } from "../src/model/grid.js";
+import { setSectors } from "../src/model/sectors.js";
+import { isNextTo, resolveTargetPositions } from "../src/solver/predicates/helpers.js";
 import { describeClue } from "../src/model/clueTypes.js";
 import { buildPredicate } from "../src/solver/predicates/index.js";
 import { idsOf, includesId, isIdSet, fromChoice } from "../src/model/targetSets.js";
@@ -67,6 +69,14 @@ function cases(w) {
     single("adjacent", {}),
     single("diagonal", {}),
     single("sameDiagonal", {}),
+    // two sets of people: some pair (one of each side) is in the same room / in rooms of the same size
+    ...["sameRoomTogether", "sameRoomSizeAs"].map((type) => ({
+      type,
+      owner: null,
+      params: { targetAId: [w.a.id, b.id], targetBId: [c.id, w.d.id] },
+      parts: [w.a.id, b.id].flatMap((x) => [c.id, w.d.id].map((y) => ({ targetAId: x, targetBId: y }))),
+      mode: "any",
+    })),
     single("facing", {}),
     single("directionDistance", { direction: "east", distance: null }),
     single("directionDistance", { direction: "north", distance: 1 }),
@@ -140,6 +150,83 @@ export const tests = [
           if (early !== undefined) assertEqual(pred(full, true), early, `${spec.type} ${JSON.stringify(spec.params)}`);
         }
       }
+    },
+  },
+  {
+    name: "peopleNear con un insieme: conta chi è accanto a uno qualunque dei bersagli (l'unione); con «lo stesso», un bersaglio dell'insieme basta",
+    fn: () => {
+      const w = world();
+      const { table, plant } = w.objects;
+      const rand = rng(5);
+      const near = (pm, id) => {
+        const t = resolveTargetPositions(pm, w.puzzle, id);
+        return w.people.filter((p) => pm.get(p.id) && t.some((x) => isNextTo(w.puzzle, pm.get(p.id), x))).map((p) => p.id);
+      };
+      for (const count of [0, 1, 2]) {
+        const pred = buildPredicate(addClue(w.puzzle, null, "peopleNear", { count, together: "any", targetId: [table, plant] }), w.puzzle);
+        for (let i = 0; i < 300; i++) {
+          const pm = randomCast(w, rand);
+          const union = new Set([...near(pm, table), ...near(pm, plant)]);
+          assertEqual(pred(pm, true), union.size === count, `unione, ${count}`);
+        }
+      }
+      const same = buildPredicate(
+        addClue(w.puzzle, null, "peopleNear", { count: 2, together: "same", targetId: [table, plant] }),
+        w.puzzle
+      );
+      for (let i = 0; i < 300; i++) {
+        const pm = randomCast(w, rand);
+        const expected = near(pm, table).length === 2 || near(pm, plant).length === 2;
+        assertEqual(same(pm, true), expected, "lo stesso: un bersaglio dell'insieme con esattamente 2");
+      }
+    },
+  },
+  {
+    name: "le frasi delle coppie di persone con un insieme («Una persona fra A o B…», negata «Non è vero che…»)",
+    fn: () => {
+      const w = world();
+      const pair = (a, b, negate = false) => ({
+        id: "x",
+        type: "sameRoomTogether",
+        characterId: null,
+        params: { targetAId: a, targetBId: b },
+        negate,
+      });
+      assertEqual(describeClue(pair(w.a.id, w.b.id), w.puzzle), "A e B si trovano nella stessa stanza.");
+      assertEqual(
+        describeClue(pair([w.a.id, w.b.id], [w.c.id, w.d.id]), w.puzzle),
+        "Una persona fra A o B è nella stessa stanza di una fra C o D."
+      );
+      assertEqual(describeClue(pair(w.a.id, [w.c.id, w.d.id]), w.puzzle), "A è nella stessa stanza di una fra C o D.");
+      assertEqual(
+        describeClue(pair([w.a.id, w.b.id], [w.c.id, w.d.id], true), w.puzzle),
+        "Non è vero che una persona fra A o B è nella stessa stanza di una fra C o D."
+      );
+    },
+  },
+  {
+    name: "sameFloor e floorOrder con un insieme di persone: vale se vale per una qualunque",
+    fn: () => {
+      const puzzle = createPuzzle("Torre");
+      puzzle.grid = resizeGrid(puzzle.grid, 6, 3);
+      assert(setSectors(puzzle.grid, [2, 2, 2], ["Attico", "Primo", "Terra"], "row"));
+      const [a, b, c] = ["A", "B", "C"].map((n) => addCharacter(puzzle, n));
+      const run = (type, params, where, complete = true) => {
+        const pred = buildPredicate(addClue(puzzle, a.id, type, params), puzzle);
+        return pred(new Map(Object.entries(where).map(([id, [row, col]]) => [id, { row, col }])), complete);
+      };
+      // A on the top floor (rows 0-1), B on the middle one (2-3), C on the ground one (4-5)
+      const here = { [a.id]: [0, 0], [b.id]: [2, 1], [c.id]: [1, 2] };
+      assertEqual(run("sameFloor", { targetId: [b.id, c.id] }, here), true, "C è al suo piano");
+      assertEqual(run("sameFloor", { targetId: [b.id] }, here), false);
+      assertEqual(
+        run("floorOrder", { relation: "higher", targetId: [b.id, c.id] }, { ...here, [c.id]: [5, 2] }),
+        true,
+        "più in alto di B e di C"
+      );
+      assertEqual(run("floorOrder", { relation: "lower", targetId: [b.id, c.id] }, { ...here, [c.id]: [5, 2] }), false);
+      assertEqual(run("sameFloor", { targetId: [b.id, c.id] }, { [a.id]: [0, 0], [b.id]: [2, 1] }, false), undefined, "C non è piazzato");
+      assertEqual(run("sameFloor", { targetId: [b.id, c.id] }, { [a.id]: [0, 0], [c.id]: [1, 1] }, false), true, "C basta");
     },
   },
   {

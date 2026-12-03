@@ -1,8 +1,10 @@
 // Puzzle-wide scene facts not owned by any character (clue.characterId === null).
 // Each builder: ({ clue, puzzle, ownerId, params }) -> predicate (pm, isComplete) -> true|false|undefined.
 import { isObjectTypeTarget, objectTypeIdsOf, isEdgeObjectType } from "../../model/icons.js";
+import { idsOf } from "../../model/targetSets.js";
 import { localRow } from "../../model/sectors.js";
 import {
+  anyOf,
   isNextTo,
   objectPositions,
   posOfCharacter,
@@ -12,7 +14,24 @@ import {
   characterHasProperty,
   personHasProperty,
 } from "./helpers.js";
-import { idsOf } from "../../model/targetSets.js";
+
+// A clue about a PAIR of people (`targetAId`, `targetBId`), each one a person or a set: it holds when some pair (one of each side,
+// never the same person twice) does; a pair with someone not placed yet is undecided.
+function pairVerdict(pm, params, test) {
+  const as = idsOf(params.targetAId);
+  const bs = idsOf(params.targetBId);
+  if (as.length === 0 || bs.length === 0) return undefined;
+  const verdicts = [];
+  for (const x of as) {
+    for (const y of bs) {
+      if (x === y) continue;
+      const a = posOfCharacter(pm, x);
+      const b = posOfCharacter(pm, y);
+      verdicts.push(a && b ? test(a, b) : undefined);
+    }
+  }
+  return verdicts.length === 0 ? undefined : anyOf(verdicts);
+}
 
 export const builders = {
   // Exactly `count` people in a room, row or column (count 0: nobody). Too many already: false early.
@@ -38,13 +57,20 @@ export const builders = {
     const wanted = params.count;
     const same = params.together === "same" && wanted > 1;
     // with "the same one": the cells of each object of the type are a target of their own (otherwise all of them make one)
+    // (a set of targets: the groups of each of them)
     const groupsOf = (pm) => {
-      if (isObjectTypeTarget(params.targetId)) {
-        const typeIds = objectTypeIdsOf(params.targetId);
-        return puzzle.grid.objects.filter((o) => typeIds.includes(o.typeId)).map((o) => objectPositions(puzzle, o));
+      const groups = [];
+      for (const id of idsOf(params.targetId)) {
+        if (isObjectTypeTarget(id)) {
+          const typeIds = objectTypeIdsOf(id);
+          groups.push(...puzzle.grid.objects.filter((o) => typeIds.includes(o.typeId)).map((o) => objectPositions(puzzle, o)));
+          continue;
+        }
+        const positions = resolveTargetPositions(pm, puzzle, id);
+        if (positions === null) return null;
+        groups.push(positions);
       }
-      const positions = resolveTargetPositions(pm, puzzle, params.targetId);
-      return positions === null ? null : [positions];
+      return groups;
     };
     return (pm, isComplete) => {
       if (!same) {
@@ -185,15 +211,13 @@ export const builders = {
 
   sameRoomSizeAs: ({ clue, puzzle, ownerId, params }) => {
     const sizeOf = new Map(puzzle.grid.zones.map((z) => [z.id, zoneCellCount(puzzle.grid, z.id)])); // once, not per call
-    return (pm) => {
-      const a = posOfCharacter(pm, params.targetAId);
-      const b = posOfCharacter(pm, params.targetBId);
-      if (!a || !b) return undefined;
-      const za = zoneAt(puzzle, a);
-      const zb = zoneAt(puzzle, b);
-      if (za === null || zb === null) return false;
-      return sizeOf.get(za) === sizeOf.get(zb);
-    };
+    return (pm) =>
+      pairVerdict(pm, params, (a, b) => {
+        const za = zoneAt(puzzle, a);
+        const zb = zoneAt(puzzle, b);
+        if (za === null || zb === null) return false;
+        return sizeOf.get(za) === sizeOf.get(zb);
+      });
   },
 
   noOneWithProperty: ({ clue, puzzle, ownerId, params }) => {
@@ -237,12 +261,10 @@ export const builders = {
   },
 
   sameRoomTogether: ({ clue, puzzle, ownerId, params }) => {
-    return (pm) => {
-      const a = posOfCharacter(pm, params.targetAId);
-      const b = posOfCharacter(pm, params.targetBId);
-      if (!a || !b) return undefined;
-      const za = zoneAt(puzzle, a);
-      return za !== null && za === zoneAt(puzzle, b);
-    };
+    return (pm) =>
+      pairVerdict(pm, params, (a, b) => {
+        const za = zoneAt(puzzle, a);
+        return za !== null && za === zoneAt(puzzle, b);
+      });
   },
 };

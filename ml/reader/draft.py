@@ -99,7 +99,10 @@ def _shares_with(axis: str, target) -> dict:
 def upgrade_clue_types(draft: dict) -> int:
     """Riscrive negli indizi col menu (`extra` delle schede e `general`) i tipi che l'app ha cambiato, con lo stesso significato
     (come la migrazione 5→6 dei casi, src/model/migrations.js): `rowOrColWith` e `sameRoomAs` → `sharesWith`, `inRowOrColWithAny` → un
-    «oppure» di `sharesWith`, `aloneInRooms` → `inRooms` con una sola persona. Dà quanti indizi ha cambiato (anche annidati)."""
+    «oppure» di `sharesWith`, `aloneInRooms` → `inRoom` con una sola persona; e i tipi fusi in altri più generali (come la migrazione 15→16,
+    src/model/clueUpgrade.js): `inRooms` → `inRoom`, `inRoomCorner` → `inCorner`, `seated` → `onObjectType`, `sameDiagonal` → `diagonal`,
+    `rowOrColParity` → `inRowOrCol`, `someoneAtDirectionDistance` → `someoneAtOffset`, `sameFloor` e `objectInRoom` → `sharesWith`.
+    Dà quanti indizi ha cambiato (anche annidati)."""
     changed = 0
 
     def fix(spec) -> None:
@@ -111,6 +114,8 @@ def upgrade_clue_types(draft: dict) -> int:
             return
         for key in ("a", "b", "customClue"):
             fix(params.get(key))
+        for condition in params.get("conditions") or []:
+            fix(condition)
         kind = spec.get("type")
         if kind == "rowOrColWith":
             spec["type"], spec["params"] = "sharesWith", _shares_with(params.get("axis"), params.get("targetId"))["params"]
@@ -127,7 +132,36 @@ def upgrade_clue_types(draft: dict) -> int:
             folded = build(targets)
             spec["type"], spec["params"] = folded["type"], folded["params"]
         elif kind == "aloneInRooms":
-            spec["type"], spec["params"] = "inRooms", {"zoneIds": params.get("zoneIds") or [], "count": 1}
+            spec["type"], spec["params"] = "inRoom", {"zoneId": params.get("zoneIds") or [], "count": 1}
+        elif kind == "inRooms":
+            spec["type"] = "inRoom"
+            spec["params"] = {"zoneId": params.get("zoneIds") or [], **({"count": params["count"]} if params.get("count") else {})}
+        elif kind == "inRoomCorner":
+            spec["type"], spec["params"] = "inCorner", {"scope": "room"}
+        elif kind == "seated":
+            spec["type"], spec["params"] = "onObjectType", {"objectTypeId": "anySeat"}
+        elif kind == "sameDiagonal":
+            spec["type"], spec["params"] = "diagonal", {"targetId": params.get("targetId"), "reach": "any"}
+        elif kind == "rowOrColParity":
+            spec["type"], spec["params"] = "inRowOrCol", {"axis": params.get("axis"), "parity": params.get("parity")}
+        elif kind == "someoneAtDirectionDistance":
+            vertical = params.get("direction") in ("north", "south")
+            distance = params.get("distance") or None
+            kept = {k: params[k] for k in ("property", "targetId", "objectTypeId", "customClue", "conditions", "conditionJoiner") if k in params}
+            spec["type"] = "someoneAtOffset"
+            spec["params"] = {
+                **kept,
+                "rowDirection": params.get("direction") if vertical else "",
+                "rows": distance if vertical else None,
+                "colDirection": "" if vertical else params.get("direction"),
+                "cols": None if vertical else distance,
+            }
+        elif kind == "sameFloor":
+            spec["type"], spec["params"] = "sharesWith", {"relation": "same", "axis": "floor", "targetId": params.get("targetId")}
+        elif kind == "objectInRoom":
+            types = params.get("objectTypeId")
+            target = [{"object": t} for t in types] if isinstance(types, list) else {"object": types}
+            spec["type"], spec["params"] = "sharesWith", {"relation": "same", "axis": "room", "targetId": target}
         else:
             return
         changed += 1

@@ -164,9 +164,15 @@ try {
     }
     await page.locator('#clue-panel [data-key^="new-"]').nth(1).click();
     await page.waitForSelector("#clue-wizard .clue-family");
+    // «È accanto a» (with a target): the search also finds «È accanto a un muro», first in the family «Dov'è»
     await page.fill('#clue-wizard [data-key="search"]', "accanto");
-    await page.locator("#clue-wizard .clue-type-card").first().click();
+    await page
+      .locator("#clue-wizard .clue-type-card")
+      .filter({ hasText: /^\s*È accanto a(?! un muro)/ })
+      .first()
+      .click();
     await page.waitForSelector("#clue-wizard .clue-sentence");
+    await page.mouse.move(0, 0); // the pointer off the wizard: no button of the second step drawn as hovered
     await page.locator("#clue-wizard").evaluate((n) => (n.style.transition = "none"));
     await verify(`clue-wizard-${label}`, await page.locator("#clue-wizard").screenshot(still));
     await context.close();

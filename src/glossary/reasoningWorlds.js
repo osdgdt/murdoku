@@ -55,9 +55,12 @@ export default {
       },
       {
         owner: "c",
-        type: "someoneAtDirectionDistance",
+        type: "someoneAtOffset",
         params: {
-          direction: "south",
+          rowDirection: "south",
+          rows: null,
+          colDirection: "",
+          cols: null,
           property: "male",
         },
         negate: false,
@@ -807,7 +810,7 @@ export default {
     cast: { a: { gender: "female" }, b: { gender: "male" }, c: { victim: true, gender: "female" } },
     clues: [
       { owner: null, type: "peopleNear", params: { count: 2, targetId: "@z:A", together: "any" }, negate: false },
-      { owner: "b", type: "rowOrColParity", params: { axis: "row", parity: "odd" }, negate: false },
+      { owner: "b", type: "inRowOrCol", params: { axis: "row", parity: "odd" }, negate: false },
     ],
     focus: "a",
   },
@@ -904,10 +907,12 @@ export default {
       },
       {
         owner: "a",
-        type: "someoneAtDirectionDistance",
+        type: "someoneAtOffset",
         params: {
-          direction: "east",
-          distance: 3,
+          colDirection: "east",
+          cols: 3,
+          rowDirection: "",
+          rows: null,
           property: "adjacentTo",
           targetId: "@t:shelf",
         },

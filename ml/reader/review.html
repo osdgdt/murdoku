@@ -470,7 +470,7 @@ function manualText(e) {
 function renderClueMenu(c) { buildMenu($("#menu" + c.letter), { id: c.letter, self: c, scope: "character", list: () => (c.extra = c.extra || []) }); }
 function renderGeneralMenu() { const d = state.draft; buildMenu($("#menuGeneral"), { id: "general", self: null, scope: "generic", list: () => (d.general = d.general || []) }); }
 // Un parametro che dipende da un altro («accanto a…» ha il bersaglio, «seduto su…» il tipo di oggetto) compare solo quando serve.
-function paramVisible(p, fields) { return !p.showIf || Object.entries(p.showIf).every(([k, v]) => [].concat(v).includes(fields[k])); }
+function paramVisible(p, fields) { return !p.showIf || Object.entries(p.showIf).every(([k, v]) => [].concat(v).includes(fields[k] ?? null)); } // (null nel catalogo: «non ancora scelto»)
 // I controlli dei parametri di un tipo di indizio. `fields` tiene i valori scelti; un parametro «clueRef» («un'altra condizione») è un indizio intero
 // dentro l'indizio, composto con lo stesso menu.
 // I parametri di un tipo: un composto (O / E) ha due parti, ognuna un indizio intero.
@@ -488,7 +488,7 @@ function paramControls(t, fields, self, redraw) {
       // un insieme di stanze: lista a scelta multipla (Ctrl/Cmd-click)
       input = el("select", { multiple: true, size: String(Math.min(Math.max(state.draft.rooms.length, 2), 6)), onchange: e => { fields[p.name] = [...e.target.selectedOptions].map(o => o.value); } },
         ...state.draft.rooms.map(r => el("option", { value: "r:" + r.name }, r.name)));
-      for (const o of input.options) o.selected = (fields[p.name] || []).includes(o.value);
+      for (const o of input.options) o.selected = [].concat(fields[p.name] || []).includes(o.value); // (una sola stanza: una stringa)
       controls.push(el("label", { class: "msg" }, p.label + " ", input)); continue;
     }
     if (p.kind === "personMulti") {
@@ -557,7 +557,7 @@ function buildParams(t, fields) {
     const raw = fields[p.name] ?? p.default;
     if (p.kind === "flag") { params[p.name] = !!raw; continue; }
     if (p.kind === "enum" && p.multi) { if (!raw || !raw.length) { if (p.optional) continue; return { error: "Manca: " + p.label }; } params[p.name] = [].concat(raw); continue; }
-    if (p.kind === "zoneMulti" || p.kind === "personMulti") { if (!raw || !raw.length) { if (p.optional) continue; return { error: "Manca: " + p.label }; } params[p.name] = raw.map(targetValue); continue; }
+    if (p.kind === "zoneMulti" || p.kind === "personMulti") { if (!raw || !raw.length) { if (p.optional) continue; return { error: "Manca: " + p.label }; } params[p.name] = [].concat(raw).map(targetValue); continue; }
     if (raw == null || raw === "") { if (p.optional) continue; return { error: "Manca: " + p.label }; }
     if (p.kind === "number" && !(parseInt(raw, 10) >= (p.min == null ? -Infinity : p.min))) return { error: p.label + ": numero non valido" };
     params[p.name] = p.kind === "number" ? parseInt(raw, 10) : p.kind === "enum" ? (enumValues(p).find(v => String(v.value) === raw) || {}).value : targetValue(raw);

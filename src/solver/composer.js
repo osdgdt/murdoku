@@ -18,6 +18,7 @@ import { propagate } from "./propagation.js";
 import { suggestClues, declaredPlacementMap } from "./suggestions.js";
 import { staged } from "./progress.js";
 import { withDeclared } from "../model/declared.js";
+import { narrowClue } from "../model/clueUpgrade.js";
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -191,13 +192,13 @@ const RELATIONAL = new Set([
 // What each level allows (`gate` is the library's extra acceptance test on the finished set; the editor does not use it).
 export const MODES = {
   easy: {
-    allowType: (c) => SIMPLE.has(c.type) && !c.negate && !c.generic,
+    allowType: (c) => SIMPLE.has(narrowClue(c).type) && !c.negate && !c.generic,
     negateChance: 0,
     pruneChance: 0.5,
     gate: (m) => m.forcedByPropagation === m.nChars && m.types >= 3 && m.nClues >= m.nChars + 1,
   },
   medium: {
-    allowType: (c) => RELATIONAL.has(c.type) && !c.generic,
+    allowType: (c) => RELATIONAL.has(narrowClue(c).type) && !c.generic,
     negateChance: 0.25,
     pruneChance: 1,
     gate: (m) => m.forcedByPropagation >= 1 && m.forcedByPropagation < m.nChars && m.types >= 4,

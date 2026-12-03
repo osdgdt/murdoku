@@ -83,8 +83,12 @@ async function run(label, viewport) {
   await page.keyboard.press("Escape");
   check(`${label}: Escape closes the wizard`, await page.locator("#clue-wizard").isHidden());
   await page.click(`[data-key="${firstOwner}"]`);
+  // «È accanto a» (with a target): the search also finds «È accanto a un muro», first in the family «Dov'è»
   await page.fill('#clue-wizard [data-key="search"]', "accanto");
-  const card = page.locator("#clue-wizard .clue-type-card").first();
+  const card = page
+    .locator("#clue-wizard .clue-type-card")
+    .filter({ hasText: /^\s*È accanto a(?! un muro)/ })
+    .first();
   check(`${label}: a type matches "accanto"`, (await card.count()) === 1);
   await card.click();
   const sentence = await page.textContent("#clue-wizard .clue-sentence");

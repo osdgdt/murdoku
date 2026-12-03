@@ -336,7 +336,7 @@ def _parse_clause(text: str, names: list[str], rooms: list[str], out: Parsed) ->
             out.unknown.append(text)
         return
     if re.fullmatch(r"(?i)sedut[oa]", body):
-        out.clues.append(_clause("seated", {}, negate))
+        out.clues.append(_clause("onObjectType", {"objectTypeId": "anySeat"}, negate))  # «seduto/a»: una seduta qualsiasi
         return
 
     m = re.match(r"(?i)(?:accanto|vicino)\s+a(?:ll'|l|lla|llo|i|gli|lle)?\s*(.+)", body)
@@ -384,7 +384,9 @@ def _parse_clause(text: str, names: list[str], rooms: list[str], out: Parsed) ->
         if unsupported:
             out.unsupported.append(unsupported) if unsupported not in out.unsupported else None
         elif found and not found.startswith("#"):
-            out.clues.append(_clause("objectInRoom", {"objectTypeId": found}, negate != bool(m.group(1))))
+            out.clues.append(
+                _clause("sharesWith", {"relation": "same", "axis": "room", "targetId": {"object": found}}, negate != bool(m.group(1)))
+            )
         else:
             out.unknown.append(text)
         return

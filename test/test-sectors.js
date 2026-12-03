@@ -19,7 +19,8 @@ import { placeElevator, placeStairs, wayProblems } from "../src/model/floors.js"
 import { typeIdsFor } from "../src/editor/clueDraft.js";
 import { withDeclared } from "../src/model/declared.js";
 import { objectTypeTargetId } from "../src/model/icons.js";
-import { describeClue } from "../src/model/clueTypes.js";
+import { describeClue, CLUE_TYPES } from "../src/model/clueTypes.js";
+import { enumValuesFor } from "../src/model/sectors.js";
 import { zonesAreAdjacent } from "../src/solver/predicates/helpers.js";
 import { addRole, setEveryoneHasRole, roleProblems } from "../src/model/roles.js";
 import { checkUniqueness } from "../src/solver/validator.js";
@@ -597,9 +598,10 @@ export const tests = [
         return result;
       };
       const at = (ra, rb) => ({ [a.id]: [ra, 0], [b.id]: [rb, 1] });
-      assertEqual(holds("sameFloor", { targetId: b.id }, at(0, 1)), true);
-      assertEqual(holds("sameFloor", { targetId: b.id }, at(1, 2)), false);
-      assertEqual(holds("sameFloor", { targetId: b.id }, at(1, 2), true), true, "la negazione");
+      assertEqual(holds("sharesWith", { relation: "same", axis: "floor", targetId: b.id }, at(0, 1)), true);
+      assertEqual(holds("sharesWith", { relation: "notSame", axis: "floor", targetId: b.id }, at(0, 4)), true, "non allo stesso piano");
+      assertEqual(holds("sharesWith", { relation: "same", axis: "floor", targetId: b.id }, at(1, 2)), false);
+      assertEqual(holds("sharesWith", { relation: "same", axis: "floor", targetId: b.id }, at(1, 2), true), true, "la negazione");
       assertEqual(holds("floorOrder", { relation: "higher", targetId: b.id }, at(0, 3)), true, "A è più in alto di B");
       assertEqual(holds("floorOrder", { relation: "higher", targetId: b.id }, at(3, 0)), false);
       assertEqual(holds("floorOrder", { relation: "higher", targetId: b.id }, at(0, 1)), false, "stesso piano: non è più in alto");
@@ -613,12 +615,19 @@ export const tests = [
       assertEqual(holds("onFloor", { floorId: top.id }, at(3, 0), true), true);
       // in the editor and in the suggestions only when there are floors
       const offered = (p) => new Set(typeIdsFor(a.id, p));
-      for (const id of ["sameFloor", "floorOrder", "onFloor"]) assert(offered(puzzle).has(id), `${id} si offre coi piani`);
+      for (const id of ["floorOrder", "onFloor"]) assert(offered(puzzle).has(id), `${id} si offre coi piani`);
+      const floorAxis = (grid) =>
+        enumValuesFor(
+          CLUE_TYPES.sharesWith.params.find((p) => p.name === "axis"),
+          grid
+        ).includes("floor");
+      assert(floorAxis(puzzle.grid), "«stesso piano» si offre coi piani");
       assert(offered(puzzle).has("extremeInDirection"), "«il più a nord di tutti» e «del suo piano» si offrono coi piani");
       assert(!offered(puzzle).has("roleDirection"), "senza ruoli «a nord di tutti i…» non si offre");
       const plain = createPuzzle("Piano");
       addCharacter(plain, "A");
-      for (const id of ["sameFloor", "floorOrder", "onFloor"])
+      assert(!floorAxis(plain.grid), "«stesso piano» no senza piani");
+      for (const id of ["floorOrder", "onFloor"])
         assert(!new Set(typeIdsFor(plain.characters[0].id, plain)).has(id), `${id} no senza piani`);
       // the text, with the names of the floors
       const clue = { id: "x", characterId: a.id, type: "onFloor", params: { floorId: ground.id }, negate: false };
@@ -635,7 +644,7 @@ export const tests = [
       const people = [0, 1, 2, 3].map((i) => addCharacter(cube, `P${i}`, undefined, i === 3));
       cube.solution = { placements: [] };
       const [p0, p1] = people;
-      addClue(cube, p0.id, "sameFloor", { targetId: p1.id });
+      addClue(cube, p0.id, "sharesWith", { relation: "same", axis: "floor", targetId: p1.id });
       addClue(cube, p1.id, "onFloor", { floorId: cube.grid.sectors[1].id });
       addClue(cube, people[2].id, "floorOrder", { relation: "lower", targetId: p0.id }).negate = true;
       const expected = referenceSolutions(cube).length;

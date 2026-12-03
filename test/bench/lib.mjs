@@ -1,12 +1,15 @@
 // Deterministic cases for measuring the solver on big grids (12x12 - 16x16): a random map of rooms and
 // furniture, a random valid solution, and about four TRUE clues per suspect drawn at random (never a clue
-// about the victim). Same (size, seed) always gives the same case, whatever the machine.
+// about the victim). Same (size, seed) always gives the same case, whatever the machine. The clues of the cases of the baseline
+// are frozen (frozen-clues.js): drawing them again would follow every change to the clue types.
 import { createPuzzle, addCharacter, setSolutionPlacement } from "../../src/model/puzzle.js";
 import { resizeGrid, addZone, paintCellZone, placeObject } from "../../src/model/grid.js";
 import { validateSolution } from "../../src/solver/validator.js";
 import { suggestClues } from "../../src/solver/suggestions.js";
 import { solvePuzzle, WORK_NODE_WEIGHT } from "../../src/solver/solver.js";
 import { rng, isNewerClue } from "../helpers/random-puzzle.js";
+import { upgradeClueSpec } from "../../src/model/clueUpgrade.js";
+import { FROZEN_CLUES } from "./frozen-clues.js";
 
 const OBJECT_TYPES = ["chair", "plant", "table", "lamp", "rug", "shelf"];
 
@@ -70,6 +73,14 @@ export function benchCase(n, seed, { perSuspect = 4 } = {}) {
     if (validateSolution(puzzle).valid) placed = true;
   }
   if (!placed) return null;
+  const frozen = perSuspect === 4 ? FROZEN_CLUES[`${n}/${seed}`] : undefined;
+  if (frozen) {
+    // the clues as they were drawn once (frozen-clues.js), in today's types
+    const refs = { c: puzzle.characters, z: puzzle.grid.zones, o: puzzle.grid.objects };
+    const json = JSON.stringify(frozen).replace(/"@([czo])(\d+)"/g, (m, kind, i) => JSON.stringify(refs[kind][Number(i)].id));
+    puzzle.clues = JSON.parse(json).map((c, i) => upgradeClueSpec({ id: `c${i}`, ...c }));
+    return puzzle;
+  }
   const solution = new Map(puzzle.solution.placements.map((p) => [p.characterId, { row: p.row, col: p.col }]));
   const clues = [];
   for (const suspect of puzzle.characters.filter((c) => !c.isVictim)) {

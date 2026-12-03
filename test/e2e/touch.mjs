@@ -171,8 +171,14 @@ try {
       JSON.stringify(sizes)
     );
 
+    // «È accanto a» (with a target): the search also finds «È accanto a un muro», first in the family «Dov'è»
     await page.fill('#clue-wizard [data-key="search"]', "accanto");
-    await finger.tap(page.locator("#clue-wizard .clue-type-card").first());
+    await finger.tap(
+      page
+        .locator("#clue-wizard .clue-type-card")
+        .filter({ hasText: /^\s*È accanto a(?! un muro)/ })
+        .first()
+    );
     await page.waitForSelector('#clue-wizard [data-key$="|pick"]');
     await finger.tap(page.locator('#clue-wizard [data-key$="|pick"]'));
     await page.waitForSelector("#board .clue-pick-eligible");

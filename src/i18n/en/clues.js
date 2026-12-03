@@ -495,4 +495,26 @@ export default {
   "e (tutte)": "and (all of them)",
   "o (almeno una)": "or (at least one)",
   "Unite da (se 'più condizioni')": "Joined by (if 'several conditions')",
+  "È in diagonale rispetto a (nella casella accanto o sulla stessa diagonale)": "Is diagonal to (in the next cell or on the same diagonal)",
+  "nella casella accanto": "in the next cell",
+  "a qualunque distanza": "at any distance",
+  "Quanto lontano": "How far",
+  "Si trova su un oggetto (o è seduto/a)": "Is on an object (or is seated)",
+  "una seduta qualsiasi (sedia, sgabello…)": "any seat (chair, stool…)",
+  "Si trova nella riga/colonna (numero, pari o dispari)": "Is in the row/column (number, even or odd)",
+  "un numero preciso": "a given number",
+  Quale: "Which",
+  "Si trova in un angolo (della mappa o della sua stanza)": "Is in a corner (of the map or of their room)",
+  "della mappa": "of the map",
+  "della sua stanza": "of their room",
+  Angolo: "Corner",
+  "C'è qualcuno a nord/sud/est/ovest di lui/lei (a N righe e/o colonne)":
+    "There is someone north/south/east/west of them (N rows and/or columns away)",
+  "Non è allo stesso piano di {v}.": "Is not on the same floor as {v}.",
+  "È sempre allo stesso piano di {v}.": "Is always on the same floor as {v}.",
+  "Condivide (o non condivide) riga, colonna, stanza o piano con un bersaglio":
+    "Shares (or does not share) a row, column, room or floor with a target",
+  "Si trova nella stanza (una o più; facoltativo: quante persone ci sono)":
+    "Is in the room (one or more; optional: how many people are there)",
+  "Non si trova nella stanza {v}.": "Is not in the room {v}.",
 };

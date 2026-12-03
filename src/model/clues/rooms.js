@@ -1,4 +1,5 @@
 import { t } from "../../i18n/i18n.js";
+import { idsOf } from "../targetSets.js";
 import {
   targetLabel,
   propertyClause,
@@ -7,8 +8,6 @@ import {
   describeProperty,
   objectTypePhrase,
   describeNestedClue,
-  OBJECT_TYPE_IDS,
-  OBJECT_TYPE_LABELS,
 } from "./shared.js";
 
 // «Nella sua stanza ci sono esattamente due uomini che sono accanto a uno scaffale»: how many people (the owner included) of the
@@ -66,6 +65,11 @@ function allInOwnRoomSentence(params, puzzle) {
 
 // «È nella stessa colonna di un televisore che si trova nella sua stanza»: the line (row, column or room) shared with a target.
 const LINE_NOUN = () => ({ row: t("riga"), col: t("colonna"), room: t("stanza") });
+const isObjectTypeTargets = (targetId) => {
+  const ids = Array.isArray(targetId) ? targetId : [targetId];
+  return ids.length > 0 && ids.every((id) => typeof id === "string" && id.startsWith("objtype:"));
+};
+const objectTypesOf = (targetId) => (Array.isArray(targetId) ? targetId : [targetId]).map((id) => id.slice("objtype:".length));
 const lineParams = [
   {
     name: "relation",
@@ -78,8 +82,9 @@ const lineParams = [
   {
     name: "axis",
     kind: "enum",
-    values: ["row", "col", "room"],
-    labels: { row: t("Riga"), col: t("Colonna"), room: t("Stanza") },
+    values: ["row", "col", "room", "floor"],
+    floorValues: ["floor"], // the floor only on a case with floors
+    labels: { row: t("Riga"), col: t("Colonna"), room: t("Stanza"), floor: t("Piano") },
     label: t("In comune"),
   },
   { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") },
@@ -94,6 +99,15 @@ const lineParams = [
 ];
 const lineSentence = (params, puzzle, negated) => {
   if (params.relation === "notSame") return notLineSentence(params, puzzle, negated);
+  if (params.axis === "floor") {
+    const v = targetLabel(puzzle, params.targetId);
+    return negated ? t("Non è allo stesso piano di {v}.", { v }) : t("È allo stesso piano di {v}.", { v });
+  }
+  // «Nella sua stanza c'è un tavolo»: the room shared with a type of object
+  if (params.axis === "room" && isObjectTypeTargets(params.targetId)) {
+    const object = objectTypePhrase(objectTypesOf(params.targetId));
+    return negated ? t("Nella sua stanza non c'è {object}.", { object }) : t("Nella sua stanza c'è {object}.", { object });
+  }
   const noun = LINE_NOUN()[params.axis] || "?";
   const target = targetLabel(puzzle, params.targetId);
   const inRoom = params.where === "ownRoom" && params.axis !== "room";
@@ -107,6 +121,10 @@ const lineSentence = (params, puzzle, negated) => {
     : t("È nella stessa {noun} di {target}.", { noun, target });
 };
 const notLineSentence = (params, puzzle, negated) => {
+  if (params.axis === "floor") {
+    const v = targetLabel(puzzle, params.targetId);
+    return negated ? t("È sempre allo stesso piano di {v}.", { v }) : t("Non è allo stesso piano di {v}.", { v });
+  }
   const noun = LINE_NOUN()[params.axis] || "?";
   const target = targetLabel(puzzle, params.targetId);
   const inRoom = params.where === "ownRoom" && params.axis !== "room";
@@ -120,8 +138,8 @@ const notLineSentence = (params, puzzle, negated) => {
     : t("Non è nella stessa {noun} di {target}.", { noun, target });
 };
 
-const roomNames = (params, puzzle) => {
-  const names = (params.zoneIds || []).map((id) => targetLabel(puzzle, id));
+const roomList = (ids, puzzle) => {
+  const names = ids.map((id) => targetLabel(puzzle, id));
   return names.length ? names.join(", ") : "?";
 };
 
@@ -135,49 +153,40 @@ export const ROOMS_CLUES = {
   // With `relation: "notSame"`: true when SOME target (of those that count) does NOT share it ("a TV that is not in their column");
   // that is not the denial of the first one, which is the clue's own "no" box.
   sharesWith: {
-    label: t("Condivide (o non condivide) riga, colonna o stanza con un bersaglio"),
+    label: t("Condivide (o non condivide) riga, colonna, stanza o piano con un bersaglio"),
     params: lineParams,
     describe: (params, puzzle) => lineSentence(params, puzzle, false),
     negatedDescribe: (params, puzzle) => lineSentence(params, puzzle, true),
   },
-  // «Era in una delle stanze A e B» (optionally: «e in tutto c'erano N persone»; N = 1 is «c'è solo lui»).
-  inRooms: {
-    label: t("È in un insieme di stanze (facoltativo: quante persone ci sono)"),
+  // «Si trova nella stanza A», «È in una delle stanze A e B», and optionally «…e in tutto ci sono N persone» (N = 1: «c'è solo lui»).
+  inRoom: {
+    label: t("Si trova nella stanza (una o più; facoltativo: quante persone ci sono)"),
     params: [
-      { name: "zoneIds", kind: "characterOrObjectMulti", onlyZones: true, label: t("Stanze (Ctrl/Cmd-click per sceglierne più di una)") },
+      { name: "zoneId", kind: "zone", set: true, label: t("Stanza") },
       {
         name: "count",
         kind: "number",
         min: 1,
         optional: true,
+        noSuggest: true, // the suggested clues say only where he is (as before the merge: the count was never suggested)
         label: t("Quante persone in quelle stanze, lui compreso (vuoto = non detto)"),
       },
     ],
     describe: (params, puzzle) => {
-      const names = roomNames(params, puzzle);
+      const rooms = idsOf(params.zoneId);
+      if (rooms.length <= 1 && !params.count) return t("Si trova nella stanza {v}.", { v: targetLabel(puzzle, params.zoneId) });
+      const names = roomList(rooms, puzzle);
       if (!params.count) return t("È in una delle stanze {names}.", { names });
       if (params.count === 1) return t("Nelle stanze {names} c'è solo lui.", { names });
       return t("Le persone nelle stanze {names} sono {count}, lui compreso.", { names, count: params.count });
     },
     negatedDescribe: (params, puzzle) => {
-      const names = roomNames(params, puzzle);
+      const rooms = idsOf(params.zoneId);
+      if (rooms.length <= 1 && !params.count) return t("Non si trova nella stanza {v}.", { v: targetLabel(puzzle, params.zoneId) });
+      const names = roomList(rooms, puzzle);
       if (!params.count) return t("Non è in nessuna delle stanze {names}.", { names });
       return t("Non è vero che le persone nelle stanze {names} sono {count}, lui compreso.", { names, count: params.count });
     },
-  },
-  inRoom: {
-    label: t("Si trova nella stanza"),
-    params: [{ name: "zoneId", kind: "zone", label: t("Stanza") }],
-    describe: (params, puzzle) => t("Si trova nella stanza {v}.", { v: targetLabel(puzzle, params.zoneId) }),
-  },
-  // «Nella sua stanza c'è un tavolo»: the room the person stands in has at least one object of that type.
-  objectInRoom: {
-    label: t("Nella sua stanza c'è un oggetto"),
-    params: [
-      { name: "objectTypeId", kind: "enum", multi: true, values: OBJECT_TYPE_IDS, labels: OBJECT_TYPE_LABELS, label: t("Tipo di oggetto") },
-    ],
-    describe: (params) => t("Nella sua stanza c'è {object}.", { object: objectTypePhrase(params.objectTypeId) }),
-    negatedDescribe: (params) => t("Nella sua stanza non c'è {object}.", { object: objectTypePhrase(params.objectTypeId) }),
   },
   zoneAdjacentTo: {
     label: t("Si trova in una stanza adiacente a"),
@@ -272,15 +281,6 @@ export const ROOMS_CLUES = {
     ],
     describe: (params, puzzle) => t("Nella sua stanza non c'è nessuno, a parte {names}.", { names: personNames(params, puzzle) }),
     negatedDescribe: (params, puzzle) => t("Nella sua stanza c'è qualcuno che non è fra {names}.", { names: personNames(params, puzzle) }),
-  },
-  inRoomCorner: {
-    label: t("Si trova in un angolo della sua stanza"),
-    // Diverso da "si trova in un angolo": quello vale solo per i 4 angoli
-    // dell'intera mappa; questo vale per gli angoli della stanza in cui si
-    // trova il personaggio, qualunque forma abbia (anche irregolare) e
-    // ovunque sia sulla mappa.
-    params: [],
-    describe: () => t("Si trova in un angolo della sua stanza."),
   },
   // «Nella sua stanza ci sono esattamente due uomini accanto a uno scaffale»: counted among everybody in the room, the owner too.
   peopleInOwnRoom: {

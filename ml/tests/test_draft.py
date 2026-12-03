@@ -318,7 +318,7 @@ def test_tre_nuovi_indizi_e_il_genere_delle_persone():
     d["cards"][0]["extra"] = [
         {"type": "sharesWith", "negate": False, "params": {"axis": "col", "targetId": {"object": "chair"}, "where": "ownRoom"}},
         {"type": "sharesWith", "negate": False, "params": {"relation": "notSame", "axis": "row", "targetId": {"object": "chair"}, "where": "anywhere"}},
-        {"type": "inRooms", "negate": False, "params": {"zoneIds": [{"room": "Sala"}], "count": 1}},
+        {"type": "inRoom", "negate": False, "params": {"zoneId": [{"room": "Sala"}], "count": 1}},
     ]
     puzzle, _, problems, _ = D.assemble(d)
     assert problems == []
@@ -326,7 +326,7 @@ def test_tre_nuovi_indizi_e_il_genere_delle_persone():
     by_type = {c["type"]: c for c in puzzle["clues"]}
     assert shares["same"]["params"] == {"axis": "col", "targetId": "objtype:chair", "where": "ownRoom"}
     assert shares["notSame"]["params"]["where"] == "anywhere"
-    assert by_type["inRooms"]["params"] == {"zoneIds": ["zone_0"], "count": 1}
+    assert by_type["inRoom"]["params"] == {"zoneId": ["zone_0"], "count": 1}
     assert puzzle["characters"][0]["gender"] == "female" and puzzle["characters"][1]["gender"] is None
 
 
@@ -338,8 +338,9 @@ def test_il_catalogo_ha_i_tre_nuovi_indizi():
     relation = {p["name"]: p for p in types["sharesWith"]["params"]}["relation"]
     assert {v["value"] for v in relation["values"]} == {"same", "notSame"} and relation["default"] == "same"
     assert "notSharesWith" not in types
-    rooms = types["inRooms"]["params"][0]
-    assert rooms["kind"] == "zoneMulti" and types["inRooms"]["scope"] == "character"
+    rooms = types["inRoom"]["params"][0]
+    assert rooms["kind"] == "zoneMulti" and types["inRoom"]["scope"] == "character"  # una stanza o più
+    assert "inRooms" not in types
 
 
 def test_indizio_generale_con_bersaglio_sconosciuto_e_un_problema():
@@ -465,7 +466,7 @@ def test_i_tipi_vecchi_diventano_quelli_di_oggi_con_lo_stesso_significato():
     row, room, alone, nested = d["cards"][0]["extra"]
     assert row == {"type": "sharesWith", "negate": False, "params": {"relation": "same", "axis": "col", "targetId": {"object": "chair"}, "where": "anywhere"}}
     assert room["type"] == "sharesWith" and room["negate"] is True and room["params"]["axis"] == "room" and room["params"]["targetId"] == {"name": "Bors"}
-    assert alone == {"type": "inRooms", "negate": False, "params": {"zoneIds": [{"room": "Sala"}], "count": 1}}
+    assert alone == {"type": "inRoom", "negate": False, "params": {"zoneId": [{"room": "Sala"}], "count": 1}}
     assert nested["params"]["a"]["type"] == "sharesWith" and nested["params"]["b"]["type"] == "adjacent"  # anche dentro un «oppure»
     either = d["general"][0]
     assert either["type"] == "orClue" and either["params"]["a"]["params"]["targetId"] == {"name": "Anna"}
@@ -481,7 +482,7 @@ def test_gli_indizi_convertiti_sono_tipi_che_il_menu_conosce_e_si_risolvono():
         assert e["type"] in known
     puzzle, _, problems, _ = D.assemble(d)
     assert not [p for p in problems if "sconosciut" in p or "tipo" in p], problems
-    assert {c["type"] for c in puzzle["clues"]} >= {"sharesWith", "inRooms"}
+    assert {c["type"] for c in puzzle["clues"]} >= {"sharesWith", "inRoom"}
 
 
 def test_aprire_una_bozza_vecchia_la_converte_e_convert_old_drafts_la_riscrive_con_una_copia(tmp_path, monkeypatch):
@@ -552,3 +553,25 @@ def test_il_solver_giudica_un_caso_con_i_pezzi():
     result = D.check(d)
     assert result["problems"] == [] or all("solver" not in p for p in result["problems"])
     assert result["report"] is not None  # il solver ha risposto (con ruoli dichiarati nel caso), senza errori di forma
+
+
+def test_i_tipi_fusi_diventano_quelli_generali_anche_dentro_un_oppure():
+    d = tiny_draft()
+    d["cards"][0]["extra"] = [
+        {"type": "seated", "negate": True, "params": {}},
+        {"type": "inRoomCorner", "negate": False, "params": {}},
+        {"type": "sameDiagonal", "negate": False, "params": {"targetId": {"name": "Bors"}}},
+        {"type": "rowOrColParity", "negate": False, "params": {"axis": "row", "parity": "odd"}},
+        {"type": "someoneAtDirectionDistance", "negate": False, "params": {"direction": "west", "distance": 2, "property": "male"}},
+        {"type": "orClue", "negate": False, "params": {"a": {"type": "objectInRoom", "params": {"objectTypeId": "table"}}, "b": {"type": "inRooms", "params": {"zoneIds": [{"room": "Sala"}]}}}},
+    ]
+    assert D.upgrade_clue_types(d) == 7
+    seated, corner, diagonal, parity, offset, either = d["cards"][0]["extra"]
+    assert seated == {"type": "onObjectType", "negate": True, "params": {"objectTypeId": "anySeat"}}
+    assert corner["type"] == "inCorner" and corner["params"] == {"scope": "room"}
+    assert diagonal["params"] == {"targetId": {"name": "Bors"}, "reach": "any"}
+    assert parity == {"type": "inRowOrCol", "negate": False, "params": {"axis": "row", "parity": "odd"}}
+    assert offset["params"] == {"property": "male", "rowDirection": "", "rows": None, "colDirection": "west", "cols": 2}
+    assert either["params"]["a"] == {"type": "sharesWith", "params": {"relation": "same", "axis": "room", "targetId": {"object": "table"}}}
+    assert either["params"]["b"] == {"type": "inRoom", "params": {"zoneId": [{"room": "Sala"}]}}
+    assert D.upgrade_clue_types(d) == 0

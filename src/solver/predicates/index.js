@@ -11,14 +11,18 @@ import { builders as floors } from "./floors.js";
 import { builders as sight } from "./sight.js";
 import { hasRoles } from "../../model/roles.js";
 import { hasSeals } from "../../model/grid.js";
+import { currentClue, narrowClue } from "../../model/clueUpgrade.js";
 
 export { resolveTargetPositions, victimId } from "./helpers.js";
 
 // type -> builder. Adding a clue type means adding one entry to the family
 // module it belongs to; nothing here needs to change.
+// The builders of the narrower types that were merged into general ones (inRooms, seated, sameDiagonal…) stay here: a merged clue
+// is built by the one that does its job (see narrowClue), and an old clue met outside a document is brought up to date first.
 const BUILDERS = { ...placement, ...rooms, ...scene, ...logic, ...roles, ...terrain, ...placeNames, ...floors, ...sight };
 
-function buildPositivePredicate(clue, puzzle) {
+function buildPositivePredicate(original, puzzle) {
+  const clue = narrowClue(currentClue(original));
   const build = BUILDERS[clue.type];
   if (!build) return () => undefined;
   return build({ clue, puzzle, ownerId: clue.characterId, params: clue.params || {} });

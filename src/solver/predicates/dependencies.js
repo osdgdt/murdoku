@@ -18,12 +18,14 @@
 // only the owner's position and the positions of the characters named in its params. The rest scan
 // every character (someone in the room, nobody near, how many rooms are empty...) or change meaning
 // when the board is complete (alone in the room), so they are "all".
+import { currentClue, narrowClue } from "../../model/clueUpgrade.js";
+
 const LOCAL_TYPES = new Set([
   "inRoom",
   "inRoomCorner",
   "objectInRoom",
   "sharesWith",
-  "inRooms",
+  "inRooms", // only without a count: with one, it counts everybody in the rooms (see collect)
   "inCorner",
   "onSeal",
   "nextToWall",
@@ -67,7 +69,9 @@ function collect(spec, ownerId, characterIds, into) {
   if (spec && spec.type === "orClue") {
     return collect(spec.params?.a, ownerId, characterIds, into) && collect(spec.params?.b, ownerId, characterIds, into);
   }
+  spec = narrowClue(currentClue(spec));
   if (!spec || !LOCAL_TYPES.has(spec.type)) return false;
+  if (spec.type === "inRooms" && spec.params?.count) return false;
   if (ownerId) into.add(ownerId);
   addNamedCharacters(spec.params, characterIds, into);
   return true;

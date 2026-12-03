@@ -375,7 +375,7 @@ export const tests = [
       const w = world();
       const kept = convertParams("adjacent", { targetId: [w.b.id, w.c.id] }, "facing", w.puzzle);
       assertEqual(kept.targetId, [w.b.id, w.c.id], "l'insieme resta quando si cambia tipo");
-      const types = convertParams("onObjectType", { objectTypeId: ["chair", "stool"] }, "objectInRoom", w.puzzle);
+      const types = convertParams("onObjectType", { objectTypeId: ["chair", "stool"] }, "roleOnObjectType", w.puzzle);
       assertEqual(types.objectTypeId, ["chair", "stool"]);
     },
   },

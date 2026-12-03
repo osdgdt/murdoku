@@ -102,7 +102,7 @@ export const LOGIC_CLUES = {
   orGeneral: {
     scope: "generic",
     combinator: true,
-    label: t("Due fatti generali uniti da «oppure» o «e inoltre»"),
+    label: t("Due indizi uniti da «oppure» o «e inoltre» (indizio composto)"), // as orClue: the same thing, without an owner
     params: [JOINER_PARAM],
     describe: orSentence,
     negatedDescribe: notOrSentence,

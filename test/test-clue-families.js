@@ -31,7 +31,7 @@ export const tests = [
         familiesFor(["adjacent"])
           .map((f) => f.id)
           .join(),
-        "near"
+        "relative"
       );
     },
   },

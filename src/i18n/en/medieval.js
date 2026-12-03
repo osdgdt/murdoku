@@ -307,7 +307,8 @@ export default {
   "Ogni persona può avere un ruolo che nessuno dichiara: lo si deduce dagli indizi. Un ruolo può permettere o vietare le aree nobili (♛), può avere delle caselle riservate e può essere un pezzo degli scacchi (che «vede» in modo diverso). Senza ruoli il caso funziona come sempre.":
     "Each person may have a role that nobody declares: it is deduced from the clues. A role can allow or forbid the noble areas (♛), can have reserved cells and can be a chess piece (which “sees” in its own way). Without roles the case works as always.",
   "Pezzo degli scacchi di {role}": "Chess piece of {role}",
-  "Se il ruolo è un pezzo degli scacchi, gli indizi possono dire che cosa vede": "If the role is a chess piece, the clues can say what it sees",
+  "Se il ruolo è un pezzo degli scacchi, gli indizi possono dire che cosa vede":
+    "If the role is a chess piece, the clues can say what it sees",
   "Nessun pezzo": "No piece",
   "Direzione del pedone {role}": "Direction of the pawn {role}",
   "Nome del ruolo": "Name of the role",

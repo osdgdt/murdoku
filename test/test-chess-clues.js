@@ -116,7 +116,7 @@ export const tests = [
     name: "indizi pezzi: seesCount con persone non ancora piazzate dà solo risposte sicure",
     fn: () => {
       const { puzzle, people, defs } = scene();
-      const [v, a, b] = people;
+      const [v, a] = people;
       const roles = roleMap([[a, defs.bishop]]);
       const exactly = (n) => clueOf(puzzle, a, "seesCount", { what: "people", comparison: "exactly", count: n });
       // A in 0,0, V in 1,1 già piazzato, B no: V è sicuramente visto, B (dietro V) non si può vedere

@@ -8,7 +8,7 @@ import { buildPredicate } from "../src/solver/predicates/index.js";
 import { humanSolve } from "../src/solver/techniques/engine.js";
 import { levelOfTechnique as levelOf } from "../src/solver/techniques/catalog.js";
 import { solvePuzzle } from "../src/solver/solver.js";
-import { randomPuzzle, rng } from "./helpers/random-puzzle.js";
+import { randomPuzzle } from "./helpers/random-puzzle.js";
 import { assert, assertEqual } from "./assert.js";
 
 const PIECES = ["bishop", "rook", "knight", "king", "queen", "pawn"];

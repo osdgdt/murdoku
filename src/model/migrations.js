@@ -249,6 +249,10 @@ const MIGRATIONS = [
   // 12 -> 13: the clue `someoneOfSet` (one of a set of people satisfies a person clue). New and optional, so nothing in an older
   // document changes; the version number is there so that an older app refuses a case that uses it.
   () => {},
+  // 13 -> 14: more clue parameters may hold a LIST of ids (a set): the person of `sameFloor` and `floorOrder`, the target of
+  // `peopleNear`, both sides of `sameRoomTogether` and `sameRoomSizeAs`. All new and optional, so nothing in an older document
+  // changes; the version number is there so that an older app refuses a case that uses a set instead of reading a list as an id.
+  () => {},
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

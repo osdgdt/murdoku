@@ -41,7 +41,7 @@ export const FLOOR_CLUES = {
   sameFloor: {
     floors: true,
     label: t("È allo stesso piano di"),
-    params: [{ name: "targetId", kind: "character", label: t("Personaggio") }],
+    params: [{ name: "targetId", kind: "character", set: true, label: t("Personaggio") }],
     describe: (params, puzzle) => t("È allo stesso piano di {v}.", { v: targetLabel(puzzle, params.targetId) }),
   },
   floorOrder: {
@@ -49,7 +49,7 @@ export const FLOOR_CLUES = {
     label: t("È a un piano più alto o più basso di"),
     params: [
       { name: "relation", kind: "enum", values: FLOOR_RELATIONS, labels: FLOOR_RELATION_LABELS, label: t("Quale piano") },
-      { name: "targetId", kind: "character", label: t("Personaggio") },
+      { name: "targetId", kind: "character", set: true, label: t("Personaggio") },
     ],
     describe: (params, puzzle) => t("È {rel} {v}.", { rel: floorRelationLabel(params.relation), v: targetLabel(puzzle, params.targetId) }),
   },

@@ -2,7 +2,7 @@
 // Each builder: ({ clue, puzzle, ownerId, params }) -> predicate (pm, isComplete) -> true|false|undefined.
 import { sealOf, isWallEdge } from "../../model/grid.js";
 import { sameFloor, floorBox, localRow } from "../../model/sectors.js";
-import { isDiagonal, isDirection, isDirectionDistance, isSameRowOrCol, manhattan } from "../../util/geometry.js";
+import { isDiagonal, isOnSameDiagonal, isDirection, isDirectionDistance, isSameRowOrCol, manhattan } from "../../util/geometry.js";
 import {
   isNextTo,
   posOfCharacter,
@@ -34,6 +34,18 @@ export const builders = {
       if (targets === null) return undefined;
       if (targets.length === 0) return false;
       return targets.some((t) => sameFloor(puzzle.grid, a, t) && isDiagonal(a, t));
+    };
+  },
+
+  // Along a diagonal, any distance, on the same floor; no obstacle stops it (it is a line on the grid, not a line of sight).
+  sameDiagonal: ({ clue, puzzle, ownerId, params }) => {
+    return (pm) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const targets = resolveTargetPositions(pm, puzzle, params.targetId);
+      if (targets === null) return undefined;
+      if (targets.length === 0) return false;
+      return targets.some((t) => sameFloor(puzzle.grid, a, t) && isOnSameDiagonal(a, t));
     };
   },
 

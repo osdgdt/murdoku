@@ -37,6 +37,7 @@ const LOCAL_TYPES = new Set([
   "inFrontOfWindow",
   "adjacent",
   "diagonal",
+  "sameDiagonal",
   "facing",
   "rowOrColAdjacentTo",
   "directionDistance",

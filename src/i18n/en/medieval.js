@@ -287,6 +287,19 @@ export default {
   "Le scale e gli ascensori servono ai casi con più piani.": "Stairs and lifts are for cases with several floors.",
   "Scale: clicca la casella di partenza, poi quella d'arrivo nel piano sopra o sotto.":
     "Stairs: click the starting cell, then the cell they come out at on the floor above or below.",
+  "Auto (parte anteriore)": "Car (front)",
+  "Auto (parte posteriore)": "Car (back)",
+  Auto: "Car",
+  Veicoli: "Vehicles",
+  "Auto: clicca la casella della parte anteriore, poi quella vicina della parte posteriore.":
+    "Car: click the cell of the front, then the neighbouring cell of the back.",
+  "Auto: ora clicca la casella vicina della parte posteriore.": "Car: now click the neighbouring cell of the back.",
+  "L'auto occupa due caselle vicine: scegli la seconda accanto alla prima.":
+    "A car takes two neighbouring cells: pick the second next to the first.",
+  "L'auto va su caselle dove una persona può stare.": "A car goes on cells where a person can stand.",
+  "Le due parti dell'auto devono stare nella stessa stanza.": "The two halves of a car must be in the same room.",
+  "Un'auto non è completa: ci vogliono la parte anteriore e quella posteriore, vicine e nella stessa stanza.":
+    "A car is not complete: it needs a front and a back, next to each other and in the same room.",
   "Scale: ora clicca la casella d'arrivo, nel piano sopra o sotto.":
     "Stairs: now click the cell they come out at, on the floor above or below.",
   "Una persona con un ruolo è su un oggetto di un certo tipo": "A person with a role is on an object of a certain type",

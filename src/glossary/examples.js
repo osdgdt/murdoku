@@ -219,6 +219,18 @@ export const ENTRIES = [
     world: { map: TWO_ROOMS, rooms: ROOM_NAMES, cast: { b: { at: [2, 2] } } },
   },
   {
+    id: "sameDiagonal",
+    type: "sameDiagonal",
+    family: "near",
+    owner: "a",
+    params: { targetId: "@c:b" },
+    explain: () =>
+      t(
+        "Il personaggio sta sulla stessa diagonale del bersaglio, a qualunque distanza (anche nella casella in diagonale subito accanto). Le stanze non contano e nulla la interrompe."
+      ),
+    world: { map: TWO_ROOMS, rooms: ROOM_NAMES, cast: { b: { at: [2, 2] } } },
+  },
+  {
     id: "onObjectType",
     type: "onObjectType",
     family: "near",

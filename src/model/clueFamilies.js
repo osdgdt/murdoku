@@ -8,7 +8,7 @@ export const CLUE_FAMILIES = [
     id: "near",
     title: () => t("Vicino a qualcosa o a qualcuno"),
     blurb: () => t("Accanto, in diagonale, tra due, di fronte, più vicino a uno che a un altro."),
-    types: ["adjacent", "diagonal", "between", "facing", "closerTo", "onlyPersonNear"],
+    types: ["adjacent", "diagonal", "sameDiagonal", "between", "facing", "closerTo", "onlyPersonNear"],
   },
   {
     id: "objects",

@@ -12,6 +12,12 @@ export function isDiagonal(a, b) {
   return Math.abs(a.row - b.row) === 1 && Math.abs(a.col - b.col) === 1;
 }
 
+// On the same diagonal at ANY distance (the neighbour on a diagonal included, the same cell not).
+export function isOnSameDiagonal(a, b) {
+  const dr = Math.abs(a.row - b.row);
+  return dr > 0 && dr === Math.abs(a.col - b.col);
+}
+
 export function isSameRowOrCol(a, b) {
   return a.row === b.row || a.col === b.col;
 }

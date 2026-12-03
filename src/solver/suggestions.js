@@ -5,7 +5,7 @@
 //
 // Import order: clueTypes.js first (clues/shared.js and clueTypes.js import each other).
 import { CLUE_TYPES } from "../model/clueTypes.js";
-import { objectTypeTargetId, objectCategoryTargetId, OBJECT_CATEGORIES, OBJECT_TYPES } from "../model/icons.js";
+import { objectTypeTargetId, objectCategoryTargetId, OBJECT_CATEGORIES, OBJECT_TYPES, carPartOf } from "../model/icons.js";
 import { hasSeals, sealedCells } from "../model/grid.js";
 import { buildPredicate } from "./predicates/index.js";
 import { hasRoles, hasPieces } from "../model/roles.js";
@@ -62,7 +62,10 @@ export function enumerateParams(def, puzzle, ownerId) {
         // Only the seals that are really on the map (none on a map without seals: no clue about them).
         if (p.name === "sealKind")
           return p.values.filter((k) => (k === "any" ? hasSeals(puzzle.grid) : sealedCells(puzzle.grid).some((s) => s.seal === k)));
-        return enumValuesFor(p, puzzle.grid).filter((v) => v !== "" && v !== "custom");
+        // (the halves of a car only where there is one: a map without cars suggests what it always did)
+        return enumValuesFor(p, puzzle.grid).filter(
+          (v) => v !== "" && v !== "custom" && !(p.name === "objectTypeId" && carPartOf(v) && !presentObjectTypes.includes(v))
+        );
       default:
         return null; // multi / clueRef: not enumerated
     }

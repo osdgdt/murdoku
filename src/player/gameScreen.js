@@ -366,6 +366,8 @@ export function createGameScreen({
       state.selectedTool = { kind: "character", id: result.characterId };
     } else if (result.type === "eliminatedCell") {
       hintHighlight = { cells: [{ row: result.row, col: result.col, cls: "hint-info" }] };
+    } else if (result.type === "roleKnown") {
+      state.selectedTool = { kind: "character", id: result.characterId };
     } else if (result.type === "contradiction" && result.culprits.length > 0) {
       hintHighlight = {
         cells: result.culprits

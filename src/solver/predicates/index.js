@@ -8,6 +8,7 @@ import { builders as roles, roleRulePredicate } from "./roles.js";
 import { builders as terrain } from "./terrain.js";
 import { builders as placeNames } from "./placeNames.js";
 import { builders as floors } from "./floors.js";
+import { builders as sight } from "./sight.js";
 import { hasRoles } from "../../model/roles.js";
 import { hasSeals } from "../../model/grid.js";
 
@@ -15,7 +16,7 @@ export { resolveTargetPositions, victimId } from "./helpers.js";
 
 // type -> builder. Adding a clue type means adding one entry to the family
 // module it belongs to; nothing here needs to change.
-const BUILDERS = { ...placement, ...rooms, ...scene, ...logic, ...roles, ...terrain, ...placeNames, ...floors };
+const BUILDERS = { ...placement, ...rooms, ...scene, ...logic, ...roles, ...terrain, ...placeNames, ...floors, ...sight };
 
 function buildPositivePredicate(clue, puzzle) {
   const build = BUILDERS[clue.type];

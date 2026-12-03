@@ -153,10 +153,20 @@ def save_draft(draft: dict) -> None:
     draft_path(int(draft["number"])).write_text(json.dumps(draft, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+# i pezzi degli scacchi che un ruolo può essere (gli stessi di `CHESS_PIECES` in src/model/roles.js) e le direzioni del pedone
+ROLE_PIECES = ("pawn", "knight", "bishop", "rook", "queen", "king")
+PIECE_FACINGS = ("north", "south")
+CHESS_ROLES = (  # il preset «Pezzi degli scacchi» dell'editor (nome, pezzo, direzione)
+    ("Pedone", "pawn", "north"), ("Cavallo (scacchi)", "knight", None), ("Alfiere", "bishop", None),
+    ("Torre", "rook", None), ("Regina", "queen", None), ("Re", "king", None),
+)
+
+
 def blank_draft(number: int, title: str = "") -> dict:
     return {
         "number": number, "title": title, "rows": 0, "cols": 0, "cells": [], "edges": [], "rooms": [], "cards": [],
         "culprit": "", "placements": [], "unsupported": [], "notes": "", "boxes": {},
+        "roles": {"everyone": False, "defs": [], "counts": {}},
     }
 
 
@@ -397,6 +407,40 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
     by_name = {n.lower(): ids[i] for i, n in enumerate(names)}
     zone_by_name = {z["name"].lower(): z["id"] for z in zones}
 
+    # i ruoli nascosti (anche i pezzi degli scacchi): nella bozza si chiamano per NOME, come le stanze e le persone
+    roles_draft = draft.get("roles") if isinstance(draft.get("roles"), dict) else {}
+    role_ids: dict[str, str] = {}
+    role_list: list[dict] = []
+    for i, item in enumerate(d for d in roles_draft.get("defs") or [] if isinstance(d, dict)):
+        role_name = str(item.get("name") or "").strip()
+        if not role_name:
+            problems.append("un ruolo non ha il nome")
+            continue
+        if role_name.lower() in role_ids:
+            problems.append(f"due ruoli hanno lo stesso nome «{role_name}»")
+            continue
+        role = {"id": f"role_{i}", "name": role_name, "rule": "none"}
+        piece = item.get("piece") or None
+        if piece is not None and piece not in ROLE_PIECES:
+            problems.append(f"il ruolo «{role_name}» ha un pezzo che non esiste: {piece}")
+            piece = None
+        if piece:
+            role["piece"] = piece
+            if piece == "pawn":
+                role["facing"] = item.get("facing") if item.get("facing") in PIECE_FACINGS else "north"
+        role_ids[role_name.lower()] = role["id"]
+        role_list.append(role)
+
+    def resolve_role(value, card_index: int | None):
+        if isinstance(value, list):
+            return [found for found in (resolve_role(x, card_index) for x in value) if found]
+        if value == "*":
+            return "*"
+        found = role_ids.get(str(value).lower())
+        if not found:
+            problems.append(f"{who(card_index)}: il ruolo «{value}» non è nella lista dei ruoli")
+        return found
+
     def who(card_index: int | None) -> str:
         return f"scheda {cards[card_index]['letter']}" if card_index is not None else "indizio generale"
 
@@ -422,6 +466,8 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
         for key, value in params.items():
             if key == "target":
                 out["targetId"] = resolve_target(value, card_index)
+            elif key == "roleId":
+                out["roleId"] = resolve_role(value, card_index)
             elif key == "room":
                 out["zoneId"] = zone_by_name.get(str(value).lower())
                 if out["zoneId"] is None:
@@ -470,12 +516,29 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
         for i in range(len(cards))
     ]
     puzzle = {
-        "schemaVersion": 4, "id": f"puzzle_ml_{draft['number']:03d}", "title": draft.get("title") or f"Caso {draft['number']}",
+        "schemaVersion": 11 if role_list else 4, "id": f"puzzle_ml_{draft['number']:03d}", "title": draft.get("title") or f"Caso {draft['number']}",
         "author": "", "difficulty": "medium", "completed": False, "bestTimeSeconds": None, "briefing": "", "resolutionNote": "",
         "tense": "past", "createdAt": 0, "updatedAt": 0,
         "grid": {"size": {"rows": rows, "cols": cols}, "cells": grid_cells, "zones": zones, "objects": objects},
         "characters": characters, "clues": clues, "solution": {"placements": []}, "manualHints": [],
     }
+
+    if role_list:
+        counts = {}
+        for role_name, n in (roles_draft.get("counts") or {}).items():
+            if str(role_name).lower() in role_ids and isinstance(n, int) and n >= 0:
+                counts[role_ids[str(role_name).lower()]] = n
+        puzzle["roles"] = {"everyone": bool(roles_draft.get("everyone")), "defs": role_list, "counts": counts}
+        # il ruolo di ogni scheda, se la bozza lo dice (la soluzione dell'autore: serve a chi legge, il giudizio non lo usa)
+        declared = {}
+        for i, card in enumerate(cards):
+            if "role" in card:
+                wanted = str(card.get("role") or "").strip().lower()
+                if wanted and wanted not in role_ids:
+                    problems.append(f"scheda {card['letter']}: il ruolo «{card['role']}» non è nella lista dei ruoli")
+                declared[ids[i]] = role_ids.get(wanted)
+        if declared:
+            puzzle["solution"]["roles"] = declared
 
     printed: list[dict] = []
     letter_to_name = {card["letter"]: names[i] for i, card in enumerate(cards)}

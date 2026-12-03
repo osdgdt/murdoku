@@ -239,6 +239,10 @@ const MIGRATIONS = [
   // and optional, so nothing in an older document changes; the version number is there so that an older app refuses a case that
   // uses a set instead of reading a list as if it were an id.
   () => {},
+  // 10 -> 11: a role may be a chess piece (`roles.defs[i].piece`, and `facing` for a pawn) and the clues about what a piece
+  // "sees" exist. All new and optional, so nothing in an older document changes; the version number is there so that an older
+  // app refuses a case that uses them instead of playing the pieces as plain roles.
+  () => {},
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

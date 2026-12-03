@@ -8,7 +8,9 @@ import { t } from "../i18n/i18n.js";
 //
 // One mechanism for all of them. A case may declare `puzzle.roles`:
 //   { everyone: boolean,                // true: every person has one of the roles (no "nobody-special")
-//     defs:     [{ id, name, rule }],   // the roles, `rule` says where a person with that role may stand
+//     defs:     [{ id, name, rule, piece?, facing? }], // the roles, `rule` says where a person with that role may stand;
+//                                      // `piece` (optional) makes the role a chess piece: what the person "sees" (see CHESS_PIECES),
+//                                      // `facing` (pawns only) the way the pawn looks: "north" or "south"
 //     counts:   { [roleId]: n } }       // how many people have each role (a role left out: any number)
 // and, on the map, rooms may be "noble areas" (`zone.kind === "noble"`) and cells may be "role cells"
 // (`cell.roleCell === roleId`: only a person with that role can stand there, the Preistoria task squares).
@@ -23,6 +25,32 @@ export const ROLE_RULES = ["none", "inNoble", "notInNoble", "onePerSector"];
 export const MAX_ROLES = 8;
 export const MAX_ROLE_NAME = 30;
 
+// Chess pieces a role may be: what a person with the role "sees" (model/sight.js). Optional on a role, so an older case keeps
+// its roles as they were.
+export const CHESS_PIECES = ["pawn", "knight", "bishop", "rook", "queen", "king"];
+export const PIECE_FACINGS = ["north", "south"];
+export const PIECE_LABELS = {
+  pawn: t("Pedone"),
+  knight: t("Cavallo (scacchi)"),
+  bishop: t("Alfiere"),
+  rook: t("Torre"),
+  queen: t("Regina"),
+  king: t("Re"),
+};
+// With the article, for sentences: «È un cavallo», «È una torre».
+export const PIECE_NOUNS = {
+  pawn: t("un pedone"),
+  knight: t("un cavallo"),
+  bishop: t("un alfiere"),
+  rook: t("una torre"),
+  queen: t("una regina"),
+  king: t("un re"),
+};
+export const FACING_LABELS = { north: t("verso nord"), south: t("verso sud") };
+
+export const isChessPiece = (piece) => CHESS_PIECES.includes(piece);
+export const isPieceFacing = (facing) => PIECE_FACINGS.includes(facing);
+
 export const ROLE_RULE_LABELS = {
   none: t("Può stare dove vuole"),
   inNoble: t("Solo nelle aree nobili"),
@@ -30,7 +58,7 @@ export const ROLE_RULE_LABELS = {
   onePerSector: t("Uno solo per vagone o piano"),
 };
 
-// Ready-made sets of roles of the book's chapters.
+// Ready-made sets of roles of the book's chapters. A role is [name, rule] or [name, rule, piece] (and, for a pawn, [..., facing]).
 export const ROLE_PRESETS = {
   medieval: {
     label: t("Nobili, villici e cavalieri"),
@@ -42,6 +70,18 @@ export const ROLE_PRESETS = {
     ],
   },
   outlaws: { label: t("Fuorilegge"), everyone: false, roles: [[t("Fuorilegge"), "none"]] },
+  chess: {
+    label: t("Pezzi degli scacchi"),
+    everyone: false,
+    roles: [
+      [t("Pedone"), "none", "pawn", "north"],
+      [t("Cavallo (scacchi)"), "none", "knight"],
+      [t("Alfiere"), "none", "bishop"],
+      [t("Torre"), "none", "rook"],
+      [t("Regina"), "none", "queen"],
+      [t("Re"), "none", "king"],
+    ],
+  },
   tasks: {
     label: t("Mansioni"),
     everyone: false,
@@ -59,6 +99,11 @@ export const isRoleRule = (rule) => ROLE_RULES.includes(rule);
 
 export function hasRoles(puzzle) {
   return Array.isArray(puzzle?.roles?.defs) && puzzle.roles.defs.length > 0;
+}
+
+// Does some role of the case stand for a chess piece (so the clues about what a piece sees make sense)?
+export function hasPieces(puzzle) {
+  return hasRoles(puzzle) && puzzle.roles.defs.some((d) => isChessPiece(d.piece));
 }
 
 export function roleDef(puzzle, roleId) {
@@ -84,15 +129,51 @@ function cleanName(name) {
     .trim();
 }
 
-// Adds a role. Returns it, or null when the name is blank or taken, or there are too many roles.
-export function addRole(puzzle, name, rule = "none") {
+// Adds a role. Returns it, or null when the name is blank or taken, or there are too many roles. `piece` (optional) makes it
+// a chess piece; a pawn looks north unless `facing` says otherwise.
+export function addRole(puzzle, name, rule = "none", piece = null, facing = null) {
   const clean = cleanName(name);
   const roles = ensureRoles(puzzle);
   if (!clean || roles.defs.length >= MAX_ROLES) return null;
   if (roles.defs.some((d) => d.name.toLowerCase() === clean.toLowerCase())) return null;
   const def = { id: makeId("role"), name: clean, rule: isRoleRule(rule) ? rule : "none" };
   roles.defs.push(def);
+  if (isChessPiece(piece)) setRolePiece(puzzle, def.id, piece, facing);
   return def;
+}
+
+// The chess piece of a role (null: an ordinary role, or no role).
+export function rolePiece(puzzle, roleId) {
+  const piece = roleId ? roleDef(puzzle, roleId)?.piece : null;
+  return isChessPiece(piece) ? piece : null;
+}
+
+// Where a pawn looks ("north" when the role does not say).
+export function roleFacing(puzzle, roleId) {
+  return roleDef(puzzle, roleId)?.facing === "south" ? "south" : "north";
+}
+
+// Makes a role a chess piece (piece null: an ordinary role again). A pawn has a facing, the others do not.
+export function setRolePiece(puzzle, roleId, piece, facing = null) {
+  const def = roleDef(puzzle, roleId);
+  if (!def || (piece !== null && piece !== undefined && !isChessPiece(piece))) return false;
+  if (!piece) {
+    delete def.piece;
+    delete def.facing;
+    return true;
+  }
+  def.piece = piece;
+  if (piece === "pawn") def.facing = isPieceFacing(facing) ? facing : isPieceFacing(def.facing) ? def.facing : "north";
+  else delete def.facing;
+  return true;
+}
+
+// The way a pawn looks. Only a pawn has one.
+export function setRoleFacing(puzzle, roleId, facing) {
+  const def = roleDef(puzzle, roleId);
+  if (!def || def.piece !== "pawn" || !isPieceFacing(facing)) return false;
+  def.facing = facing;
+  return true;
 }
 
 export function renameRole(puzzle, roleId, name) {
@@ -159,8 +240,8 @@ export function applyRolePreset(puzzle, presetId) {
   const preset = ROLE_PRESETS[presetId];
   if (!preset) return [];
   const added = [];
-  for (const [name, rule] of preset.roles) {
-    const def = addRole(puzzle, name, rule);
+  for (const [name, rule, piece, facing] of preset.roles) {
+    const def = addRole(puzzle, name, rule, piece, facing);
     if (def) added.push(def);
   }
   if (preset.everyone && added.length > 0) setEveryoneHasRole(puzzle, true);
@@ -273,6 +354,9 @@ export function roleProblems(puzzle) {
       problems.push(t("Un ruolo non è valido."));
       continue;
     }
+    if (def.piece !== undefined && !isChessPiece(def.piece)) problems.push(t("Un ruolo ha un pezzo che non esiste."));
+    if (def.facing !== undefined && (def.piece !== "pawn" || !isPieceFacing(def.facing)))
+      problems.push(t("Solo il pedone ha una direzione (nord o sud)."));
     ids.add(def.id);
   }
   if (roles.defs.some((d) => d?.rule === "onePerSector") && !hasSectors(puzzle.grid)) {

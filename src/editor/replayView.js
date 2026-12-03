@@ -9,6 +9,7 @@ import { renderPlayerBoard } from "../player/boardView.js";
 import { describeClue } from "../model/clueTypes.js";
 import { createReplayer, navigationSteps, navigationPositionOf } from "../solver/techniques/replay.js";
 import { techniqueName, techniqueText } from "../solver/techniques/names.js";
+import { roleName } from "../model/roles.js";
 import { t } from "../i18n/i18n.js";
 
 const PLAY_INTERVAL_MS = 900;
@@ -23,6 +24,7 @@ export function createReplayView({ puzzle, trace }) {
   let timer = null;
 
   const nameOf = (id) => puzzle.characters.find((c) => c.id === id)?.name ?? "?";
+  const roleLabel = (id) => (id === "" ? t("nessun ruolo") : roleName(puzzle, id));
   const button = (label, onClick, extra = {}) => el("button", { type: "button", class: "replay-btn", onClick, ...extra }, label);
 
   const first = button("⏮", () => goTo(0), { "aria-label": t("Torna all'inizio"), title: t("Torna all'inizio") });
@@ -104,10 +106,18 @@ export function createReplayView({ puzzle, trace }) {
       ? step.t === "exhaustive"
         ? t("{name} sta nella casella evidenziata: si trova provando le possibilità.", { name })
         : t("{name} deve stare nella casella evidenziata: è l'unica rimasta.", { name })
-      : t("{name}: {count} caselle in meno tra le sue note.", { name, count: step.e?.length ?? 0 });
+      : step.e?.length || !(step.ro?.length || step.r !== undefined)
+        ? t("{name}: {count} caselle in meno tra le sue note.", { name, count: step.e?.length ?? 0 })
+        : "";
+    const roleLines = [];
+    if (step.ro?.length) roleLines.push(t("{name} non può essere: {roles}.", { name, roles: step.ro.map(roleLabel).join(", ") }));
+    if (step.r !== undefined)
+      roleLines.push(
+        step.r === "" ? t("{name} non ha nessun ruolo.", { name }) : t("{name} è: {role}.", { name, role: roleLabel(step.r) })
+      );
     const clues = (step.k ?? []).map((id) => puzzle.clues.find((c) => c.id === id)).filter(Boolean);
     return [
-      el("p", {}, [el("strong", {}, `${techniqueName(step.t)} `), what]),
+      el("p", {}, [el("strong", {}, `${techniqueName(step.t)} `), [what, ...roleLines].filter(Boolean).join(" ")]),
       el("p", { class: "muted" }, techniqueText(step.t)),
       step.b?.length
         ? el("p", { class: "muted" }, t("Il ragionamento guarda anche: {names}.", { names: step.b.map(nameOf).join(", ") }))

@@ -2,6 +2,8 @@
 // the culprit. Node only (it imports from tools/).
 import { validateForMl } from "../tools/lib/ml-validate.mjs";
 import { uniqueCase } from "./helpers/unique-case.js";
+import { applyRolePreset, setSolutionRole } from "../src/model/roles.js";
+import { addClue } from "../src/model/puzzle.js";
 import { assert, assertEqual } from "./assert.js";
 
 function oneUniqueCase() {
@@ -20,6 +22,23 @@ const printedOf = (puzzle) => ({
 });
 
 export const tests = [
+  {
+    name: "ml-validate: un caso con ruoli-pezzo (come li fa la bozza) è valido; un ruolo rotto no",
+    fn: () => {
+      const puzzle = JSON.parse(JSON.stringify(oneUniqueCase()));
+      const [first] = puzzle.characters;
+      const defs = applyRolePreset(puzzle, "chess");
+      setSolutionRole(puzzle, first.id, defs[2].id); // alfiere
+      addClue(puzzle, first.id, "hasPiece", { piece: ["bishop", "queen"] });
+      addClue(puzzle, first.id, "seesCount", { what: "people", comparison: "atLeast", count: 0 });
+      const report = validateForMl({ puzzle });
+      assertEqual(report.stage, "done");
+      assert(report.unique && report.ok, JSON.stringify(report.problems));
+      const broken = JSON.parse(JSON.stringify(puzzle));
+      broken.roles.defs[0].piece = "drago";
+      assert(!validateForMl({ puzzle: broken }).ok, "un pezzo inventato non passa la validazione");
+    },
+  },
   {
     name: "ml-validate: un caso con una sola soluzione è valido, dice colpevole, livello e passi",
     fn: () => {

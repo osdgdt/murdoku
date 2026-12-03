@@ -10,7 +10,8 @@ from __future__ import annotations
 UNSUPPORTED: dict[str, tuple[str, str]] = {
     "hidden_roles": (
         "Ruoli nascosti da scoprire: alcuni personaggi hanno «ruolo sconosciuto» e gli indizi parlano di ruoli (l'Acrobata, il Lanciatore di coltelli…). "
-        "L'app ora li rappresenta (nobili, fuorilegge, mansioni: `puzzle.roles`) ma il lettore non li legge ancora: né i ruoli, né i conteggi, né gli indizi sui ruoli",
+        "L'app li rappresenta (`puzzle.roles`) e la bozza ha il suo pannello dei ruoli (ruoli semplici e pezzi degli scacchi, con il menu degli indizi), ma il lettore automatico non li legge: "
+        "restano fuori dalla bozza le aree nobili e le caselle riservate. Spuntalo solo se il caso ha ruoli che non si riescono a inserire",
         "caso 75 «Al circo»",
     ),
     # (ora c'è: l'indizio «È accanto a un muro», che la grammatica legge; il codice resta per i record già salvati)

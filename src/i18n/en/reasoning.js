@@ -8,6 +8,14 @@ export default {
     "Somebody already placed takes their row and column: nobody else can stand there.",
   "Unico candidato": "Only candidate",
   "Al personaggio resta una sola cella possibile: deve stare lì.": "The character has a single cell left: they must be there.",
+  "Ruoli e pezzi": "Roles and pieces",
+  "Gli indizi sui ruoli e su ciò che vedono i pezzi degli scacchi legano chi è a dove sta: un ruolo è escluso se in nessuna delle caselle possibili di quella persona gli indizi possono essere veri, una casella è esclusa se nessun ruolo possibile ci sta bene, e i numeri dichiarati (tre cavalli) fanno il resto.":
+    "The clues about roles and about what the chess pieces see tie who somebody is to where they stand: a role is ruled out if in none of that person's possible cells the clues can hold, a cell is ruled out if no role they can still have fits it, and the declared numbers (three knights) do the rest.",
+  "«Anna non è un cavallo» e ognuno ha un ruolo: Anna è un alfiere. «Anna vede esattamente 3 persone»: le caselle da cui un alfiere non potrebbe vederne tre sono escluse per lei.":
+    "«Ann is not a knight» and everybody has a role: Ann is a bishop. «Ann sees exactly 3 people»: the cells from which a bishop could not see three people are ruled out for her.",
+  "{name} non può essere: {roles}.": "{name} cannot be: {roles}.",
+  "{name} non ha nessun ruolo.": "{name} has no role.",
+  "{name} è: {role}.": "{name} is: {role}.",
   "Indizio con riferimento noto": "Clue with a known reference",
   "L'indizio nomina qualcuno già piazzato, quindi si sa esattamente dove cercare.":
     "The clue names somebody already placed, so it is known exactly where to look.",

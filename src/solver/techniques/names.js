@@ -21,6 +21,13 @@ const TEXTS = {
     name: () => t("Unico candidato"),
     text: () => t("Al personaggio resta una sola cella possibile: deve stare lì."),
   },
+  roleDeduction: {
+    name: () => t("Ruoli e pezzi"),
+    text: () =>
+      t(
+        "Gli indizi sui ruoli e su ciò che vedono i pezzi degli scacchi legano chi è a dove sta: un ruolo è escluso se in nessuna delle caselle possibili di quella persona gli indizi possono essere veri, una casella è esclusa se nessun ruolo possibile ci sta bene, e i numeri dichiarati (tre cavalli) fanno il resto."
+      ),
+  },
   relationalKnown: {
     name: () => t("Indizio con riferimento noto"),
     text: () => t("L'indizio nomina qualcuno già piazzato, quindi si sa esattamente dove cercare."),
@@ -158,6 +165,10 @@ const EXAMPLES = {
   rowColTaken: () =>
     t("Bruno è già nella riga 2 e nella colonna 3: nessun altro può stare in nessuna casella di quella riga o di quella colonna."),
   onlyCandidate: () => t("Dopo gli altri ragionamenti a Carla resta una sola casella in cui gli indizi sono veri: è lì."),
+  roleDeduction: () =>
+    t(
+      "«Anna non è un cavallo» e ognuno ha un ruolo: Anna è un alfiere. «Anna vede esattamente 3 persone»: le caselle da cui un alfiere non potrebbe vederne tre sono escluse per lei."
+    ),
   relationalKnown: () =>
     t(
       "«Bruno è in diagonale rispetto ad Anna» e Anna è già piazzata: Bruno può stare solo nelle caselle in diagonale rispetto a lei, se sono libere."

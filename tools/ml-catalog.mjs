@@ -2,7 +2,9 @@
 // correzione (ml/reader/review.py). Li legge dallo stesso elenco che usa l'editor (src/model/clueTypes.js), così non c'è una seconda lista da tenere
 // allineata. Ogni tipo porta `scope`: "character" (l'indizio di una scheda) o "generic" (un fatto sulla scena, senza personaggio).
 // Sono lasciati fuori i tipi che non si fanno con un menu semplice: i composti (O), quelli dei piani (la bozza non ha piani) e quelli i cui valori
-// vengono dal caso (ruoli, luoghi da identificare). Delle proprietà di una persona (accanto a…, uomo, donna, seduto…, un'altra condizione) c'è
+// vengono dal caso (i luoghi da identificare). I ruoli sì: la bozza ha i suoi (`roles`, anche i pezzi degli scacchi) e i tipi che li nominano
+// portano `roles: true` (parametro `dynamic: "roles"`, i valori sono i nomi dei ruoli della bozza) o `pieces: true` (solo se un ruolo è un pezzo),
+// così la pagina di correzione li offre solo quando servono. Delle proprietà di una persona (accanto a…, uomo, donna, seduto…, un'altra condizione) c'è
 // tutto: «un'altra condizione» porta dentro un indizio intero (parametro `customClue`, kind "clueRef"), che il menu compone con lo stesso catalogo.
 globalThis.__MURDOKU_LANG__ = "it";
 const { CLUE_TYPES, characterClueTypeIds, genericClueTypeIds } = await import("../src/model/clueTypes.js");
@@ -17,8 +19,10 @@ const familyOf = (id) => {
 const SIMPLE_KINDS = new Set(["character", "characterOrObject", "zone", "enum", "number", "flag"]);
 // gli indizi dentro un altro che il menu sa comporre: la condizione di «un'altra condizione» e le due parti di un composto (O / E)
 const isNestedCondition = (p) => p.kind === "clueRef" && p.name === "customClue";
-// i ruoli e i luoghi da identificare dipendono dal caso (la bozza non ha né gli uni né gli altri)
-const HIDDEN_PARAMS = new Set(["roleId", "placeName"]);
+// i luoghi da identificare dipendono dal caso (la bozza non li ha)
+const HIDDEN_PARAMS = new Set(["placeName"]);
+// un parametro i cui valori sono i ruoli della bozza: la lista non sta nel catalogo, la pagina di correzione la prende dalla bozza
+const isRoleParam = (p) => p.kind === "enum" && p.dynamic === "roles";
 // dei parametri di una proprietà conta solo quello che la proprietà scelta usa (come nell'editor: clueDraft.js, PROPERTY_PARAM)
 const PROPERTY_PARAM = { targetId: "adjacentTo", objectTypeId: "sittingOn", customClue: "custom" };
 
@@ -41,6 +45,8 @@ function describeParam(def, p) {
     // un parametro che conta solo per certi valori di un altro (`showIf: { axis: ["row", "col"] }`)
     ...(p.showIf ? { showIf: p.showIf } : {}),
     ...(p.default != null ? { default: p.default } : {}),
+    ...(p.multi ? { multi: true } : {}),
+    ...(isRoleParam(p) ? { dynamic: "roles" } : {}),
     ...(values ? { values: values.map((v) => ({ value: v, label: (p.labels && p.labels[v]) || String(v) })) } : {}),
     ...(p.kind === "number" ? { min: p.min ?? null, max: p.max ?? null } : {}),
   };
@@ -73,12 +79,20 @@ for (const [scope, ids] of [
       params.some(
         (p) =>
           (!SIMPLE_KINDS.has(p.kind) && !isNestedCondition(p) && !isRoomSet(p) && !isPersonSet(p)) ||
-          (p.kind === "enum" && !(p.values || []).length) ||
+          (p.kind === "enum" && !(p.values || []).length && !isRoleParam(p)) ||
           HIDDEN_PARAMS.has(p.name)
       )
     )
       continue;
-    types.push({ id, scope, ...familyOf(id), label: def.label, params: params.map((p) => describeParam(def, p)) });
+    types.push({
+      id,
+      scope,
+      ...familyOf(id),
+      label: def.label,
+      ...(params.some(isRoleParam) ? { roles: true } : {}),
+      ...(def.pieces ? { pieces: true } : {}),
+      params: params.map((p) => describeParam(def, p)),
+    });
   }
 }
 process.stdout.write(JSON.stringify({ types }));

@@ -6,6 +6,8 @@ import { isUsable, isOccupiable, sealedCells } from "../model/grid.js";
 import { resolveTargetPositions, buildPredicates } from "./predicates/index.js";
 import { objectPositions } from "./predicates/helpers.js";
 import { isSeaZone, isShipZone } from "../model/terrain.js";
+import { withDeclaredRoles, rolePiece, roleFacing } from "../model/roles.js";
+import { seenCells } from "../model/sight.js";
 
 // Resolves the "proprietà" (property) family shared by several clue types
 // (someoneInRoomWithProperty, aloneWithPersonProperty, someoneAtDirectionDistance,
@@ -180,6 +182,16 @@ function resolveClueHoverCellsUnsafe(clue, puzzle, placementMap) {
         if (!cell.blocked && cell.zoneId && ids.has(cell.zoneId)) cells.push({ row: r, col: c });
       }
     }
+  }
+
+  // seesCount: the cells the piece sees from where it stands (the roles of the author's solution tell which piece it is: a
+  // player's board does not know them, and then nothing is shown).
+  if (clue.type === "seesCount" && clue.characterId) {
+    const view = withDeclaredRoles(puzzle);
+    const role = view.roleOf?.get(clue.characterId);
+    const piece = rolePiece(view, role);
+    const from = placementMap?.get(clue.characterId);
+    if (piece && from) cells.push(...seenCells(view, placementMap, clue.characterId, piece, roleFacing(view, role), from));
   }
 
   // orClue: due sotto-indizi annidati in params.a/params.b, mai dichiarati

@@ -277,6 +277,15 @@ export default {
   "Riga e colonna in ogni piano": "Row and column on every floor",
   "In un grattacielo ogni piano ha le sue righe e colonne: «riga 2» è la seconda riga di ciascun piano, «colonna 3» la terza colonna di ciascun piano. Lo stesso vale per pari e dispari.":
     "In a skyscraper every floor has its own rows and columns: “row 2” is the second row of each floor, “column 3” the third column of each floor. The same goes for odd and even.",
+  // chess pieces
+  "Alcuni ruoli sono pezzi degli scacchi (pedone, cavallo, alfiere, torre, regina, re). Nessuno dice che pezzo è chi: si deduce dagli indizi. Questo indizio lo dice apertamente: il personaggio è proprio quel pezzo.":
+    "Some roles are chess pieces (pawn, knight, bishop, rook, queen, king). Nobody says who is which piece: it is deduced from the clues. This clue says it openly: the character is exactly that piece.",
+  "Il personaggio è un pezzo degli scacchi e vede un certo numero di persone, oggetti, altre stanze o celle libere. L'alfiere vede lungo le diagonali, la torre lungo righe e colonne, la regina in tutte e due; si fermano alla prima persona o al primo mobile su cui nessuno può stare (che vedono). Il cavallo salta, il re vede le 8 caselle intorno, il pedone le 2 diagonali davanti a sé. Chi non è un pezzo non vede niente.":
+    "The character is a chess piece and sees a number of people, objects, other rooms or free cells. The bishop sees along the diagonals, the rook along rows and columns, the queen along both; they stop at the first person or the first piece of furniture nobody can stand on (which they do see). The knight jumps, the king sees the 8 squares around it, the pawn the 2 diagonals in front of it. Whoever is not a piece sees nothing.",
+  "Anche «almeno» e «al massimo»: e, negato, «non vede esattamente».":
+    "Also “at least” and “at most”: and, negated, “does not see exactly”.",
+  "Il personaggio è un pezzo degli scacchi e tra quello che vede c'è proprio quella persona (o quell'oggetto).":
+    "The character is a chess piece and that very person (or object) is among what it sees.",
   // hidden roles
   "Nobili, villici, cavalieri, fuorilegge, mansioni: ruoli che nessuno dichiara e che si deducono.":
     "Nobles, villagers, knights, outlaws, tasks: roles that nobody declares and that are deduced.",

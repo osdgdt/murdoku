@@ -8,7 +8,7 @@ import { CLUE_TYPES } from "../model/clueTypes.js";
 import { objectTypeTargetId, objectCategoryTargetId, OBJECT_CATEGORIES, OBJECT_TYPES } from "../model/icons.js";
 import { hasSeals, sealedCells } from "../model/grid.js";
 import { buildPredicate } from "./predicates/index.js";
-import { hasRoles } from "../model/roles.js";
+import { hasRoles, hasPieces } from "../model/roles.js";
 import { withDeclared } from "../model/declared.js";
 import { placeNameLabels, isNameHidden } from "../model/placeNames.js";
 import { hasFloors, longestFloor, enumValuesFor } from "../model/sectors.js";
@@ -105,6 +105,8 @@ export function suggestClues(puzzle, placementMap, { ownerId, limit = 3000, maxE
     if (def.internal || SKIP_TYPES.has(type)) continue;
     // the clues about floors only on a skyscraper
     if (!hasFloors(puzzle.grid) && def.floors) continue;
+    // the clues about chess pieces only when some role is one
+    if (!hasPieces(puzzle) && def.pieces) continue;
     const owners = def.scope === "generic" ? [null] : puzzle.characters.map((c) => c.id);
     for (const owner of owners) {
       if (ownerId !== undefined && owner !== ownerId) continue;

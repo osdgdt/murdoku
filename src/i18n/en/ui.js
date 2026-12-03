@@ -113,6 +113,8 @@ export default {
   "{name} deve trovarsi nella cella evidenziata{where}: lo rivela un'analisi completa del caso, non uno specifico indizio.":
     "{name} must be in the highlighted cell{where}: a full analysis of the case shows it, not one specific clue.",
   "Sto calcolando un suggerimento…": "Working out a hint…",
+  "{name} ha il ruolo: {role}.": "{name} has the role: {role}.",
+  "{name} non ha nessun ruolo.": "{name} has no role.",
   "Concentrati su {name}: con gli indizi e le regole, la sua posizione si può dedurre.":
     "Focus on {name}: the clues and the rules are enough to work out where this character is.",
   "Concentrati su {name}: ci sono caselle che puoi escludere per questo personaggio.":
@@ -508,6 +510,9 @@ export default {
   "Ruoli nascosti": "Hidden roles",
   "Nobili, villici, cavalieri, fuorilegge, mansioni: ruoli che nessuno dichiara e che si deducono.":
     "Nobles, peasants, knights, outlaws, duties: roles nobody declares and that are deduced.",
+  "Pezzi degli scacchi": "Chess pieces",
+  "Pedone, cavallo, alfiere, torre, regina, re: che pezzo è e che cosa vede (persone, oggetti, stanze, celle).":
+    "Pawn, knight, bishop, rook, queen, king: which piece it is and what it sees (people, objects, rooms, cells).",
   "Mare e luoghi": "Sea and places",
   "Chi è in mare, su una nave o a terra; i luoghi da identificare.": "Who is at sea, on a ship or on land; the places to identify.",
   "Treno e grattacielo": "Train and skyscraper",

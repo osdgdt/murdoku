@@ -1,5 +1,6 @@
 import { solvePuzzle } from "./solver.js";
 import { attachTechniques } from "./techniques/hintTechniques.js";
+import { attachRoleSteps } from "./hintRoles.js";
 import { isOccupiable } from "../model/grid.js";
 import { lineTracker } from "../model/sectors.js";
 import { buildPredicates } from "./predicates/index.js";
@@ -401,6 +402,7 @@ export function computeHintChain(puzzle, currentPlacements, candidates = new Map
     onProgress ? (fraction) => onProgress(WAVES_SHARE + (1 - WAVES_SHARE) * fraction) : null
   );
   attachTechniques(puzzle, steps, currentPlacements);
+  attachRoleSteps(puzzle, steps, currentPlacements);
   return steps;
 }
 

@@ -832,8 +832,8 @@ export default {
   "Accanto, in diagonale, tra due, di fronte, più vicino a…, a nord/sud/est/ovest di…, la stessa riga, colonna, stanza o piano.":
     "Next to, diagonal, between two, facing, closer to…, north/south/east/west of…, the same row, column, room or floor.",
   "Chi c'è con lei o vicino a lei": "Who is with her or near her",
-  "Da solo/a, con chi è nella sua stanza, qualcuno a nord/sud/est/ovest, l'unica persona che…":
-    "Alone, who is in their room, someone north/south/east/west, the only person who…",
+  "Chi è nella sua stanza (nessuno, qualcuno, quanti, tutti), qualcuno a nord/sud/est/ovest, l'unica persona che…":
+    "Who is in their room (nobody, someone, how many, everybody), someone north/south/east/west, the only person who…",
   "Quante persone (la scena)": "How many people (the scene)",
   "Indizi generali, su tutta la scena: quante persone in un posto o con una proprietà, le stanze piene o vuote.":
     "General clues, about the whole scene: how many people in a place or with a trait, the full or empty rooms.",

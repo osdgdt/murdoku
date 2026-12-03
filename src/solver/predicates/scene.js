@@ -34,6 +34,42 @@ function pairVerdict(pm, params, test) {
 }
 
 export const builders = {
+  // «Quante persone…» with what no internal form says (a property in a row or a column, or in rooms with N ≥ 1; the others are
+  // narrowed to peopleIn / exactlyNWithProperty / noOneWithProperty, clueUpgrade.js): exactly `count` people in the place that have
+  // the property. A gender (or «una fra queste persone») is settled at once, so a person who can never count never waits.
+  peopleCount: ({ puzzle, params }) => {
+    const wanted = Number.isFinite(params.count) ? params.count : 1;
+    const axis = params.axis || "room"; // the default choice
+    const rooms = idsOf(params.zoneId);
+    const index = params.index - 1;
+    const inside = (pos) =>
+      axis === "room"
+        ? rooms.includes(zoneAt(puzzle, pos))
+        : axis === "row"
+          ? localRow(puzzle.grid, pos.row) === index
+          : axis === "col"
+            ? pos.col === index
+            : true;
+    return (pm, isComplete) => {
+      let yes = 0;
+      let undetermined = 0;
+      for (const c of puzzle.characters) {
+        const has = params.property ? personHasProperty(puzzle, pm, c, params, isComplete) : true;
+        if (has === false) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) {
+          undetermined++; // could still come here
+          continue;
+        }
+        if (!inside(pos)) continue;
+        if (has === true) yes++;
+        else undetermined++;
+      }
+      if (yes > wanted || yes + undetermined < wanted) return false; // too many already, or not enough left to reach N
+      return undetermined === 0 ? yes === wanted : undefined;
+    };
+  },
+
   // Exactly `count` people in a room, row or column (count 0: nobody). Too many already: false early.
   peopleIn: ({ clue, puzzle, ownerId, params }) => {
     const room = params.axis !== "row" && params.axis !== "col";

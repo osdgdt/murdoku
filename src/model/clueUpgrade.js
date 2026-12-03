@@ -10,6 +10,19 @@
 //   someoneAtDirectionDistance {direction, distance, …property} -> someoneAtOffset {rowDirection/rows or colDirection/cols, …property}
 //   sameFloor {targetId}                -> sharesWith {relation: "same", axis: "floor", targetId}
 //   objectInRoom {objectTypeId}         -> sharesWith {relation: "same", axis: "room", targetId: "objtype:<type>" (or a list)}
+//
+// Schema 16 -> 17: «Nella sua stanza…» and «Quante persone…», one type each. The old types stay declared as internal forms (not
+// offered, but with their sentences and their builders): a clue of the new type is narrowed back to one of them when it can be.
+//   aloneInRoom {zoneId}                -> inOwnRoom {who: "nobody", zoneId}
+//   someoneInRoomWithProperty {…}       -> inOwnRoom {who: "someone", …property}
+//   peopleInOwnRoom {count, onlyGender} -> inOwnRoom {who: "count", count, …property} (the gender becomes a condition: «più condizioni»)
+//   aloneWithPersonProperty {…}         -> inOwnRoom {who: "only", …property}
+//   aloneWithPerson {targetId}          -> inOwnRoom {who: "only", property: "oneOf", personIds}
+//   allInOwnRoom {…, includeSelf}       -> inOwnRoom {who: "all", includeSelf, …property}
+//   onlyTheseInRoom {personIds}         -> inOwnRoom {who: "all", includeSelf: false, property: "oneOf", personIds}
+//   peopleIn {axis, zoneId|index, count} -> peopleCount {count, axis, zoneId|index}
+//   exactlyNWithProperty {count, …}     -> peopleCount {count, axis: "anywhere", …property}
+//   noOneWithProperty {zoneId, onlyGender, …} -> peopleCount {count: 0, axis: "room" or "anywhere", zoneId, …property}
 
 const OBJECT_TYPE_TARGET_PREFIX = "objtype:"; // as in icons.js (kept here so this module imports nothing)
 
@@ -27,9 +40,58 @@ export const MERGED_TYPES = new Set([
   "objectInRoom",
 ]);
 
+// The types the internal forms below are merged into: the suggested clues are found through the internal forms (suggestions.js).
+export const MERGED_INTO = new Set(["inOwnRoom", "peopleCount"]);
+
+// Kept as internal forms of `inOwnRoom` and `peopleCount` (see above): no longer offered, but still declared.
+export const INTERNAL_FORMS = new Set([
+  "aloneInRoom",
+  "someoneInRoomWithProperty",
+  "peopleInOwnRoom",
+  "aloneWithPersonProperty",
+  "aloneWithPerson",
+  "allInOwnRoom",
+  "onlyTheseInRoom",
+  "peopleIn",
+  "exactlyNWithProperty",
+  "noOneWithProperty",
+]);
+
 // The property family's parameters, carried over unchanged by the types that have them.
-const PROPERTY_KEYS = ["property", "targetId", "objectTypeId", "customClue", "conditions", "conditionJoiner"];
+const PROPERTY_KEYS = ["property", "targetId", "objectTypeId", "personIds", "customClue", "conditions", "conditionJoiner"];
 const pick = (params, keys) => Object.fromEntries(keys.filter((k) => k in params).map((k) => [k, params[k]]));
+const isGender = (value) => value === "male" || value === "female";
+const condition = (params) => ({ type: "hasProperty", params });
+
+// The property of a clue with the old gender filter (`onlyGender`), as one property: the gender alone, or the gender and the
+// property as two conditions of «più condizioni» (joined by «e»). Null when that cannot be said (a gender and conditions
+// joined by «o»): the clue then keeps its old type.
+function foldGender(params) {
+  const prop = pick(params, PROPERTY_KEYS);
+  const gender = params.onlyGender;
+  if (!isGender(gender) || isGender(prop.property)) return prop; // no filter, or the property already says the gender (it wins)
+  if (!prop.property) return { property: gender };
+  if (prop.property === "several") {
+    if (prop.conditionJoiner === "or") return null;
+    const conditions = Array.isArray(prop.conditions) ? prop.conditions : [];
+    return { property: "several", conditionJoiner: "and", conditions: [condition({ property: gender }), ...conditions] };
+  }
+  const single = Object.fromEntries(Object.entries(prop).filter(([k]) => k !== "conditions" && k !== "conditionJoiner"));
+  return { property: "several", conditionJoiner: "and", conditions: [condition({ property: gender }), condition(single)] };
+}
+
+// The other way round: a gender condition of «più condizioni» joined by «e» becomes the gender filter again, and the rest the
+// property (a single condition without «non» as the plain property). So the old builders prune on the gender as before.
+function splitGender(prop) {
+  const conditions = Array.isArray(prop.conditions) ? prop.conditions : [];
+  if (prop.property !== "several" || prop.conditionJoiner === "or") return prop;
+  const at = conditions.findIndex((c) => c && !c.negate && isGender(c.params?.property));
+  if (at < 0 || conditions.length < 2) return prop;
+  const gender = conditions[at].params.property;
+  const rest = conditions.filter((_, i) => i !== at);
+  if (rest.length === 1 && !rest[0].negate) return { onlyGender: gender, ...(rest[0].params || {}) };
+  return { onlyGender: gender, property: "several", conditionJoiner: "and", conditions: rest };
+}
 
 // Rewrites one clue spec ({ type, params, negate, … }) in place, and the clues nested in it (the two parts of a combination, the
 // clue of «un'altra condizione» / «uno fra queste persone», the conditions of «più condizioni»). Idempotent.
@@ -84,6 +146,55 @@ export function upgradeClueSpec(spec) {
         targetId: choiceOf(listOf(params.objectTypeId).map((type) => OBJECT_TYPE_TARGET_PREFIX + type)),
       };
       break;
+    case "aloneInRoom":
+      spec.type = "inOwnRoom";
+      spec.params = { who: "nobody", ...(listOf(params.zoneId).length ? { zoneId: params.zoneId } : {}) };
+      break;
+    case "someoneInRoomWithProperty":
+      spec.type = "inOwnRoom";
+      spec.params = { who: "someone", ...pick(params, PROPERTY_KEYS) };
+      break;
+    case "aloneWithPersonProperty":
+      spec.type = "inOwnRoom";
+      spec.params = { who: "only", ...pick(params, PROPERTY_KEYS) };
+      break;
+    case "aloneWithPerson":
+      spec.type = "inOwnRoom";
+      spec.params = { who: "only", property: "oneOf", personIds: listOf(params.targetId) };
+      break;
+    case "allInOwnRoom":
+      spec.type = "inOwnRoom";
+      spec.params = { who: "all", ...pick(params, PROPERTY_KEYS), includeSelf: params.includeSelf !== false };
+      break;
+    case "onlyTheseInRoom":
+      spec.type = "inOwnRoom";
+      spec.params = { who: "all", includeSelf: false, property: "oneOf", personIds: listOf(params.personIds) };
+      break;
+    case "peopleInOwnRoom": {
+      const prop = foldGender(params);
+      if (!prop) break; // a gender and conditions joined by «o»: it stays as it is
+      spec.type = "inOwnRoom";
+      spec.params = { who: "count", count: Number.isFinite(params.count) ? params.count : 1, ...prop };
+      break;
+    }
+    case "peopleIn": {
+      const axis = params.axis === "row" || params.axis === "col" ? params.axis : "room";
+      spec.type = "peopleCount";
+      spec.params = { count: params.count, axis, ...(axis === "room" ? { zoneId: params.zoneId } : { index: params.index }) };
+      break;
+    }
+    case "exactlyNWithProperty":
+      spec.type = "peopleCount";
+      spec.params = { count: Number.isFinite(params.count) ? params.count : 1, axis: "anywhere", ...pick(params, PROPERTY_KEYS) };
+      break;
+    case "noOneWithProperty": {
+      const prop = foldGender(params);
+      if (!prop) break;
+      const room = listOf(params.zoneId).length > 0;
+      spec.type = "peopleCount";
+      spec.params = { count: 0, axis: room ? "room" : "anywhere", ...(room ? { zoneId: params.zoneId } : {}), ...prop };
+      break;
+    }
     default:
       break;
   }
@@ -93,7 +204,7 @@ export function upgradeClueSpec(spec) {
 // Does a clue (or a clue nested in it) still use a merged type?
 function usesMergedType(spec) {
   if (!spec || typeof spec !== "object") return false;
-  if (MERGED_TYPES.has(spec.type)) return true;
+  if (MERGED_TYPES.has(spec.type) || INTERNAL_FORMS.has(spec.type)) return true;
   const params = spec.params || {};
   return [params.a, params.b, params.customClue, ...(Array.isArray(params.conditions) ? params.conditions : [])].some(usesMergedType);
 }
@@ -152,6 +263,38 @@ export function narrowClue(clue) {
         }
       }
       return clue;
+    case "inOwnRoom": {
+      const prop = pick(params, PROPERTY_KEYS);
+      switch (params.who) {
+        case "nobody":
+          return as("aloneInRoom", listOf(params.zoneId).length ? { zoneId: params.zoneId } : {});
+        case "count":
+          return as("peopleInOwnRoom", { count: Number.isFinite(params.count) ? params.count : 1, ...splitGender(prop) });
+        case "only":
+          return params.property === "oneOf"
+            ? as("aloneWithPerson", { targetId: choiceOf(listOf(params.personIds)) })
+            : as("aloneWithPersonProperty", prop);
+        case "all":
+          return params.property === "oneOf" && params.includeSelf === false
+            ? as("onlyTheseInRoom", { personIds: listOf(params.personIds) })
+            : as("allInOwnRoom", { ...prop, includeSelf: params.includeSelf !== false });
+        default:
+          return as("someoneInRoomWithProperty", prop);
+      }
+    }
+    case "peopleCount": {
+      const axis = params.axis || "room"; // the default choice
+      const count = Number.isFinite(params.count) ? params.count : 1;
+      const prop = pick(params, PROPERTY_KEYS);
+      if (!params.property) {
+        if (axis === "anywhere") return clue;
+        return as("peopleIn", { axis, ...(axis === "room" ? { zoneId: params.zoneId } : { index: params.index }), count });
+      }
+      if (count === 0 && (axis === "anywhere" || axis === "room"))
+        return as("noOneWithProperty", { ...(axis === "room" ? { zoneId: params.zoneId } : {}), ...splitGender(prop) });
+      if (axis === "anywhere") return as("exactlyNWithProperty", { count, ...prop });
+      return clue; // a row or a column, or rooms with N ≥ 1, with a property: only the general builder says it
+    }
     default:
       return clue;
   }

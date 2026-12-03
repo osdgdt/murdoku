@@ -68,7 +68,7 @@ export const LOGIC_CLUES = {
     label: t("Ha una caratteristica"),
     params: [
       { name: "property", kind: "enum", values: SINGLE_PERSON_PROPERTIES, labels: PERSON_PROPERTY_LABELS, label: t("Condizione") },
-      ...propertyParams.slice(1, 4),
+      ...propertyParams.slice(1, 5), // targetId, objectTypeId, personIds, customClue
     ],
     describe: (params, puzzle) =>
       params.property === "custom"

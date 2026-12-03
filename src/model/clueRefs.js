@@ -16,6 +16,12 @@ function counts(params, key) {
   if (key === "targetId" && "property" in params) return params.property === "adjacentTo";
   if (key === "customClue") return !("property" in params) || params.property === "custom";
   if (key === "conditions") return params.property === "several";
+  // «una fra queste persone» (a property) names its people only when chosen; elsewhere (`onlyTheseInRoom`, `someoneOfSet`) always
+  if (key === "personIds" && "property" in params) return params.property === "oneOf";
+  // the room of «Nella sua stanza non c'è nessun altro» (only that choice has one), and of «Quante persone… nelle stanze»
+  if (key === "zoneId" && "who" in params) return params.who === "nobody";
+  if (key === "zoneId" && params.axis !== undefined && ["anywhere", "room", "row", "col"].includes(params.axis))
+    return params.axis === "room";
   return true;
 }
 
@@ -41,7 +47,7 @@ export function mapClueRefs(params, fn) {
     if (Array.isArray(out[key])) out[key] = out[key].map((id) => fn(id, key));
     else if (isSet(out[key])) out[key] = fn(out[key], key);
   }
-  for (const key of LIST) if (Array.isArray(out[key])) out[key] = out[key].map((id) => fn(id, key));
+  for (const key of LIST) if (Array.isArray(out[key]) && counts(out, key)) out[key] = out[key].map((id) => fn(id, key));
   for (const key of ["a", "b", "customClue"]) {
     const nested = out[key];
     if (nested && typeof nested === "object" && counts(out, key)) out[key] = { ...nested, params: mapClueRefs(nested.params, fn) };

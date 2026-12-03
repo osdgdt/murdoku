@@ -55,7 +55,8 @@ export const tests = [
       const seatedWoman = { property: "several", conditions: [cond({ property: "female" }), cond({ property: "seated" }, true)] };
       assertEqual(describeClue(someoneInRoom(v, seatedWoman), puzzle), "Qualcun altro nella sua stanza è una donna e non seduta.");
       const noOne = { id: "n", type: "noOneWithProperty", characterId: null, params: { ...womanNearTable() } };
-      assertEqual(describeClue(noOne, puzzle), "Nessuno che è una donna e accanto a un tavolo si trova sulla mappa.");
+      // the gender among conditions joined by «e» is said as the subject («Nessuna donna…»), as the old gender filter did
+      assertEqual(describeClue(noOne, puzzle), "Nessuna donna che è accanto a un tavolo si trova sulla mappa.");
     },
   },
   {

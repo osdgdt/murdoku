@@ -102,7 +102,7 @@ export const tests = [
         result.added.some((c) => c.type === "sharesWith"),
         "ora l'indizio di Carla entra"
       );
-      assert(result.added.every((c) => !(c.characterId === null && c.type !== "peopleIn")));
+      assert(result.added.every((c) => !(c.characterId === null && c.type !== "peopleCount")));
     },
   },
   {

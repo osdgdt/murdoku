@@ -264,6 +264,11 @@ const MIGRATIONS = [
   (p) => {
     if (Array.isArray(p.clues)) for (const clue of p.clues) upgradeClueSpec(clue);
   },
+  // 16 -> 17: «Nella sua stanza…» (seven types) becomes `inOwnRoom`, «Quante persone…» (three types) becomes `peopleCount`; the
+  // gender filter becomes a condition of «più condizioni» (see clueUpgrade.js). The same rewrite as above, which now knows them too.
+  (p) => {
+    if (Array.isArray(p.clues)) for (const clue of p.clues) upgradeClueSpec(clue);
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS.length;

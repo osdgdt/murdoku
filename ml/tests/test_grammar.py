@@ -95,11 +95,11 @@ def test_distanza_esplicita():
 
 def test_sola_e_sola_con():
     _, found = clues("Non era sola.")
-    assert found == [("aloneInRoom", {}, True)]
+    assert found == [("inOwnRoom", {"who": "nobody"}, True)]
     _, found = clues("Era sola.")
-    assert found == [("aloneInRoom", {}, False)]
+    assert found == [("inOwnRoom", {"who": "nobody"}, False)]
     _, found = clues("Era solo con Bors.")
-    assert found == [("aloneWithPerson", {"target": {"name": "Bors"}}, False)]
+    assert found == [("inOwnRoom", {"who": "only", "property": "oneOf", "personIds": [{"name": "Bors"}]}, False)]
 
 
 def test_in_sella_a_un_cavallo():

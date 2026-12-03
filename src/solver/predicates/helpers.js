@@ -227,6 +227,9 @@ export function characterHasProperty(puzzle, pm, characterId, params, isComplete
       if (targets.length === 0) return false;
       return targets.some((t) => isNextTo(puzzle, pos, t));
     }
+    case "oneOf":
+      // who they are, not where: settled for anybody placed
+      return idsOf(params.personIds).includes(characterId);
     case "custom": {
       if (!params.customClue?.type) return true; // no condition configured yet
       const sub = {
@@ -265,6 +268,7 @@ export function combineConditions(params, judge) {
 // for the person to be placed: lets the clues that count or compare people judge before the board is full.
 export function personHasProperty(puzzle, pm, character, params, isComplete) {
   if (params.property === "male" || params.property === "female") return character.gender === params.property;
+  if (params.property === "oneOf") return idsOf(params.personIds).includes(character.id); // who they are: settled at once too
   // a gender among the conditions is settled at once too: «una donna e accanto a un tavolo» is false for a man wherever he is
   if (params.property === "several")
     return combineConditions(params, (condition) => personHasProperty(puzzle, pm, character, condition, isComplete));
@@ -296,6 +300,10 @@ export function createWitnessCheck(puzzle, ownerId, params) {
   const property = params.property;
   // the cast is read on every call, not captured: a character's gender can change after the predicate is built
   if (property === "male" || property === "female") return () => puzzle.characters.some((c) => c.id !== ownerId && c.gender === property);
+  if (property === "oneOf") {
+    const ids = idsOf(params.personIds);
+    return () => puzzle.characters.some((c) => c.id !== ownerId && ids.includes(c.id));
+  }
   if (property === "sittingOn" || property === "seated") {
     const types = idsOf(params.objectTypeId);
     const cellsByZone = new Map(); // zoneId -> the cells of that room where somebody could sit as asked

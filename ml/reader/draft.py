@@ -593,6 +593,15 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
                 out["zoneId"] = zone_by_name.get(str(value).lower())
                 if out["zoneId"] is None:
                     problems.append(f"{who(card_index)}: la stanza «{value}» non è nella lista delle stanze")
+            elif key == "conditions" and isinstance(value, list):  # «più condizioni»: ogni condizione è un indizio `hasProperty`
+                out[key] = []
+                for condition in value:
+                    if not isinstance(condition, dict):
+                        continue
+                    built = {"type": condition.get("type") or "hasProperty", "params": resolve_params(condition.get("params") or {}, card_index)}
+                    if condition.get("negate"):
+                        built["negate"] = True
+                    out[key].append(built)
             elif key in ("a", "b", "customClue") and isinstance(value, dict) and "type" in value:
                 out[key] = {"type": value["type"], "params": resolve_params(value.get("params", {}), card_index)}
                 if value.get("negate"):

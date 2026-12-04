@@ -359,7 +359,7 @@ def test_il_catalogo_ha_i_tipi_generali_e_tutte_le_proprieta_compresa_un_altra_c
     names = {p["name"]: p for p in prop["params"]}
     # tutte le proprietà dell'app, anche «un'altra condizione» con la sua condizione annidata e «una fra queste persone»
     values = {v["value"] for v in names["property"]["values"]}
-    assert values == {"adjacentTo", "male", "female", "sittingOn", "seated", "standing", "oneOf", "custom"}
+    assert values == {"adjacentTo", "male", "female", "sittingOn", "seated", "standing", "oneOf", "custom", "several"}
     assert names["property"]["optional"] is True  # «chiunque»
     assert names["customClue"]["kind"] == "clueRef" and names["customClue"]["showIf"] == {"property": "custom"}
     assert names["targetId"]["showIf"] == {"property": "adjacentTo"} and names["objectTypeId"]["showIf"] == {"property": "sittingOn"}
@@ -614,3 +614,39 @@ def test_i_tipi_di_chi_c_e_nella_stanza_e_di_quante_persone_diventano_quelli_fus
     assert nobody["params"] == {"count": 0, "axis": "room", "zoneId": {"room": "Sala"}, "property": "female"}  # il genere è già la proprietà
     assert exactly["params"] == {"count": 2, "axis": "anywhere", "property": "seated"}
     assert D.upgrade_clue_types(d) == 0  # una seconda volta non cambia niente
+
+
+@needs_node
+def test_piu_condizioni_col_menu_nel_catalogo_e_nel_caso():
+    types = {t["id"]: t for t in D.clue_catalog()}
+    names = {p["name"]: p for p in types["inOwnRoom"]["params"]}
+    conditions, joiner = names["conditions"], names["conditionJoiner"]
+    assert conditions["kind"] == "conditionList" and conditions["showIf"] == {"property": "several"}
+    assert joiner["showIf"] == {"property": "several"} and joiner["default"] == "and"
+    inner = {p["name"]: p for p in conditions["condition"]}
+    # una condizione è una proprietà semplice (non di nuovo «più condizioni»), con i suoi parametri che compaiono quando servono
+    assert "several" not in {v["value"] for v in inner["property"]["values"]} and "female" in {v["value"] for v in inner["property"]["values"]}
+    assert inner["targetId"]["showIf"] == {"property": "adjacentTo"}
+    d = tiny_draft()
+    d["cards"][0]["extra"] = [
+        {
+            "type": "inOwnRoom",
+            "negate": False,
+            "params": {
+                "who": "someone",
+                "property": "several",
+                "conditionJoiner": "and",
+                "conditions": [
+                    {"type": "hasProperty", "negate": False, "params": {"property": "female"}},
+                    {"type": "hasProperty", "negate": True, "params": {"property": "adjacentTo", "targetId": {"object": "table"}}},
+                ],
+            },
+        }
+    ]
+    puzzle, _, problems, _ = D.assemble(d)
+    assert problems == []
+    clue = next(c for c in puzzle["clues"] if c["type"] == "inOwnRoom")
+    assert clue["params"]["conditions"] == [
+        {"type": "hasProperty", "params": {"property": "female"}},
+        {"type": "hasProperty", "params": {"property": "adjacentTo", "targetId": "objtype:table"}, "negate": True},
+    ]

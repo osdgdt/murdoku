@@ -450,19 +450,28 @@ function rolesBox() {
     el("p", { class: "msg" }, "Per i casi con ruoli (anche i pezzi degli scacchi): nessuno li dichiara, si deducono dagli indizi. Con almeno un ruolo, nel menu degli indizi compaiono «ha un ruolo» e (se un ruolo è un pezzo) «è un cavallo», «vede N persone…». Se sai chi ha quale ruolo, sceglilo sulla scheda."),
     ...rows, el("div", { class: "row" }, addPreset, addOne, ...(roles.defs.length ? [el("label", {}, every, " ognuno ha uno di questi ruoli")] : [])));
 }
-function manualText(e) {
-  if (!e || !e.type) return "?";
-  const t = typeOf(e.type); if (!t) return e.type;
-  if (t.combinator) { const joiner = e.params.joiner === "and" ? " e inoltre " : " oppure "; return (e.negate ? "NON — " : "") + "(" + manualText(e.params.a) + ")" + joiner + "(" + manualText(e.params.b) + ")"; }
-  const bits = t.params.map(p => {
-    const v = (e.params || {})[p.name]; if (v == null) return "";
+// Le parti di un indizio scritte per esteso (una per parametro scelto).
+function paramBits(params, values) {
+  return params.map(p => {
+    const v = (values || {})[p.name]; if (v == null) return "";
     if (p.kind === "clueRef") return "(" + manualText(v) + ")";
+    if (p.kind === "conditionList") {
+      const joiner = values.conditionJoiner === "or" ? " o " : " e ";
+      return "(" + v.map(c => (c.negate ? "non " : "") + paramBits(p.condition, c.params).join(" ")).join(joiner) + ")";
+    }
+    if (p.name === "conditionJoiner") return "";
     if (Array.isArray(v)) return v.map(x => typeof x === "string" ? ((enumValues(p).find(o => String(o.value) === x) || {}).label || x) : x.room || x.name || x.object).join(", ");
     if (typeof v === "object") return v.name || v.room || (v.object === "#animal" ? "un animale" : (meta.objectTypes[v.object] || (meta.edgeTypes || {})[v.object] || v.object));
     if (p.kind === "enum") { const o = enumValues(p).find(x => String(x.value) === String(v)); return o ? o.label : v; }
     if (p.kind === "flag") return v ? p.label : "";
     return v;
   }).filter(Boolean);
+}
+function manualText(e) {
+  if (!e || !e.type) return "?";
+  const t = typeOf(e.type); if (!t) return e.type;
+  if (t.combinator) { const joiner = e.params.joiner === "and" ? " e inoltre " : " oppure "; return (e.negate ? "NON — " : "") + "(" + manualText(e.params.a) + ")" + joiner + "(" + manualText(e.params.b) + ")"; }
+  const bits = paramBits(t.params, e.params);
   return (e.negate ? "NON — " : "") + t.label + (bits.length ? ": " + bits.join(", ") : "");
 }
 // Il menu di un indizio. `where`: dove si apre ({ id, self, scope, list }): una scheda (indizi del personaggio, `self` = la scheda) o la scena
@@ -470,7 +479,11 @@ function manualText(e) {
 function renderClueMenu(c) { buildMenu($("#menu" + c.letter), { id: c.letter, self: c, scope: "character", list: () => (c.extra = c.extra || []) }); }
 function renderGeneralMenu() { const d = state.draft; buildMenu($("#menuGeneral"), { id: "general", self: null, scope: "generic", list: () => (d.general = d.general || []) }); }
 // Un parametro che dipende da un altro («accanto a…» ha il bersaglio, «seduto su…» il tipo di oggetto) compare solo quando serve.
-function paramVisible(p, fields) { return !p.showIf || Object.entries(p.showIf).every(([k, v]) => [].concat(v).includes(fields[k] ?? null)); } // (null nel catalogo: «non ancora scelto»)
+// Un parametro non ancora toccato vale il suo valore predefinito (`all`: i parametri del tipo), come nel suo controllo.
+function paramVisible(p, fields, all) {
+  const valueOf = k => fields[k] ?? ((all || []).find(q => q.name === k) || {}).default ?? null; // (null nel catalogo: «non ancora scelto»)
+  return !p.showIf || Object.entries(p.showIf).every(([k, v]) => [].concat(v).includes(valueOf(k)));
+}
 // I controlli dei parametri di un tipo di indizio. `fields` tiene i valori scelti; un parametro «clueRef» («un'altra condizione») è un indizio intero
 // dentro l'indizio, composto con lo stesso menu.
 // I parametri di un tipo: un composto (O / E) ha due parti, ognuna un indizio intero.
@@ -479,8 +492,9 @@ function paramsOf(t) { return t.combinator ? [...t.params, { name: "a", kind: "c
 function nestedScope(t) { return t.combinator ? (t.scope || "character") : "character"; }
 function paramControls(t, fields, self, redraw) {
   const controls = [];
-  for (const p of paramsOf(t).filter(q => paramVisible(q, fields))) {
+  for (const p of paramsOf(t).filter(q => paramVisible(q, fields, paramsOf(t)))) {
     if (p.kind === "clueRef") { controls.push(nestedClueControl(p, fields, redraw, nestedScope(t))); continue; }
+    if (p.kind === "conditionList") { controls.push(conditionListControl(p, fields, self, redraw)); continue; }
     let input;
     const onPick = e => { fields[p.name] = e.target.value; if (t.params.some(q => q.showIf && p.name in q.showIf)) redraw(); };
     const blank = el("option", { value: "" }, p.optional ? "(qualsiasi)" : "—");
@@ -544,15 +558,38 @@ function nestedClueControl(p, fields, redraw, scope) {
   return el("div", { class: "card" }, el("div", { class: "row" }, el("span", { class: "msg" }, p.label + " "), ...pickers, el("label", {}, neg, " no (il contrario)")),
     ...(nt ? [el("div", { class: "row" }, ...paramControls(nt, n.fields, null, redraw))] : []));
 }
+// «più condizioni»: due o più condizioni (ognuna una proprietà, con il suo «non»), unite da «e» o «o» (il parametro dopo questo).
+function conditionListControl(p, fields, self, redraw) {
+  const list = fields[p.name] = fields[p.name] || [{ negate: false, fields: {} }, { negate: false, fields: {} }];
+  const rows = list.map((c, i) => {
+    const neg = el("input", { type: "checkbox", onchange: e => { c.negate = e.target.checked; } }); neg.checked = c.negate;
+    const del = el("button", { title: "togli questa condizione", onclick: () => { list.splice(i, 1); redraw(); } }, "✕");
+    return el("div", { class: "row" }, el("span", { class: "msg" }, (i + 1) + ". "), el("label", {}, neg, " non"),
+      ...paramControls({ params: p.condition }, c.fields, self, redraw), ...(list.length > 2 ? [del] : []));
+  });
+  const add = el("button", { onclick: () => { list.push({ negate: false, fields: {} }); redraw(); } }, "+ condizione");
+  return el("div", { class: "card" }, el("div", { class: "msg" }, p.label), ...rows, el("div", { class: "row" }, add));
+}
 // I parametri scelti, pronti per la bozza (`{ params }`), oppure `{ error }` col nome di quello che manca.
 function buildParams(t, fields) {
   const params = {};
-  for (const p of paramsOf(t).filter(q => paramVisible(q, fields))) {
+  for (const p of paramsOf(t).filter(q => paramVisible(q, fields, paramsOf(t)))) {
     if (p.kind === "clueRef") {
       const n = fields[p.name]; const nt = n && typeOf(n.type);
       if (!nt) return { error: "Manca: " + p.label };
       const inner = buildParams(nt, n.fields); if (inner.error) return inner;
       params[p.name] = { type: n.type, negate: !!n.negate, params: inner.params }; continue;
+    }
+    if (p.kind === "conditionList") {
+      const list = fields[p.name] || [];
+      if (list.length < 2) return { error: p.label + ": servono almeno due condizioni" };
+      const conditions = [];
+      for (const [i, c] of list.entries()) {
+        const inner = buildParams({ params: p.condition }, c.fields);
+        if (inner.error) return { error: "Condizione " + (i + 1) + " — " + inner.error };
+        conditions.push({ type: "hasProperty", negate: !!c.negate, params: inner.params });
+      }
+      params[p.name] = conditions; continue;
     }
     const raw = fields[p.name] ?? p.default;
     if (p.kind === "flag") { params[p.name] = !!raw; continue; }

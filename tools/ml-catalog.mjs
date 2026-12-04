@@ -19,14 +19,22 @@ const familyOf = (id) => {
 const SIMPLE_KINDS = new Set(["character", "characterOrObject", "zone", "enum", "number", "flag"]);
 // gli indizi dentro un altro che il menu sa comporre: la condizione di «un'altra condizione» e le due parti di un composto (O / E)
 const isNestedCondition = (p) => p.kind === "clueRef" && p.name === "customClue";
-// i parametri di «più condizioni» (una lista di condizioni): il menu semplice non la offre
-const SEVERAL_PARAMS = new Set(["conditions", "conditionJoiner"]);
+// «più condizioni»: una lista di condizioni, ognuna fatta come la proprietà di una persona (il tipo interno `hasProperty`); il catalogo
+// porta i parametri di una condizione dentro il parametro stesso (`condition`), così il menu compone ogni condizione con gli stessi controlli
+const isConditionList = (p) => p.kind === "conditionList";
 // i luoghi da identificare dipendono dal caso (la bozza non li ha)
 const HIDDEN_PARAMS = new Set(["placeName"]);
 // un parametro i cui valori sono i ruoli della bozza: la lista non sta nel catalogo, la pagina di correzione la prende dalla bozza
 const isRoleParam = (p) => p.kind === "enum" && p.dynamic === "roles";
 // dei parametri di una proprietà conta solo quello che la proprietà scelta usa (come nell'editor: clueDraft.js, PROPERTY_PARAM)
-const PROPERTY_PARAM = { targetId: "adjacentTo", objectTypeId: "sittingOn", personIds: "oneOf", customClue: "custom" };
+const PROPERTY_PARAM = {
+  targetId: "adjacentTo",
+  objectTypeId: "sittingOn",
+  personIds: "oneOf",
+  customClue: "custom",
+  conditions: "several",
+  conditionJoiner: "several",
+};
 
 // le stanze da scegliere in più (un insieme di stanze, «è l'unica persona in A, B o C») si fanno con una lista a scelta multipla
 // («si trova nella stanza» vale per una stanza o per più: ha preso il posto di «in un insieme di stanze», che era una lista)
@@ -36,11 +44,7 @@ const isPersonSet = (p) => p.kind === "characterOrObjectMulti" && p.onlyCharacte
 
 function describeParam(def, p) {
   const isProperty = (def.params || []).some((q) => q.name === "property");
-  // «più condizioni» (una lista di condizioni) non si fa col menu semplice: resta fuori, come i suoi due parametri
-  let values =
-    p.kind === "enum"
-      ? (p.values || []).filter((v) => !(p.floorValues || []).includes(v) && !(p.name === "property" && v === "several"))
-      : null;
+  let values = p.kind === "enum" ? (p.values || []).filter((v) => !(p.floorValues || []).includes(v)) : null;
   const optional = !!p.optional || (values !== null && values.includes(""));
   if (values) values = values.filter((v) => v !== "");
   return {
@@ -56,6 +60,8 @@ function describeParam(def, p) {
     ...(isRoleParam(p) ? { dynamic: "roles" } : {}),
     ...(values ? { values: values.map((v) => ({ value: v, label: (p.labels && p.labels[v]) || String(v) })) } : {}),
     ...(p.kind === "number" ? { min: p.min ?? null, max: p.max ?? null } : {}),
+    // i parametri di una condizione di «più condizioni»
+    ...(isConditionList(p) ? { condition: CLUE_TYPES.hasProperty.params.map((q) => describeParam(CLUE_TYPES.hasProperty, q)) } : {}),
   };
 }
 
@@ -78,14 +84,14 @@ for (const [scope, ids] of [
       });
       continue;
     }
-    const params = (def.params || []).filter((p) => !SEVERAL_PARAMS.has(p.name));
+    const params = def.params || [];
     if (
       def.combinator ||
       def.internal ||
       def.floors ||
       params.some(
         (p) =>
-          (!SIMPLE_KINDS.has(p.kind) && !isNestedCondition(p) && !isRoomSet(p, def) && !isPersonSet(p)) ||
+          (!SIMPLE_KINDS.has(p.kind) && !isNestedCondition(p) && !isRoomSet(p, def) && !isPersonSet(p) && !isConditionList(p)) ||
           (p.kind === "enum" && !(p.values || []).length && !isRoleParam(p)) ||
           HIDDEN_PARAMS.has(p.name)
       )

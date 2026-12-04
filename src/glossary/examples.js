@@ -201,7 +201,7 @@ export const ENTRIES = [
     params: { targetId: "@o:0" },
     explain: () =>
       t(
-        "Il personaggio sta in una casella confinante (sopra, sotto, a destra o a sinistra) con il bersaglio. Le diagonali non contano. Una porta o una finestra è un pezzo di muro tra due caselle: vale chi sta in una di quelle due caselle, anche se sono in stanze diverse."
+        "Il personaggio sta in una casella confinante (sopra, sotto, a destra o a sinistra) con il bersaglio. Le diagonali non contano. Una porta o una finestra è un pezzo di muro tra due caselle: vale chi sta in una di quelle due caselle, anche se sono in stanze diverse. Con «da che lato» si può volere solo sopra o sotto («direttamente a nord o a sud») o solo a destra o a sinistra («direttamente a est o a ovest»)."
       ),
     tip: () => t("Conta solo la stanza del bersaglio: la casella a destra della pianta, oltre il muro, è nel Salotto e non vale."),
     world: { map: TWO_ROOMS, rooms: ROOM_NAMES, objects: [{ type: "plant", at: [2, 2] }] },
@@ -261,6 +261,20 @@ export const ENTRIES = [
         "Il personaggio sta in una casella con un muro su almeno un lato: la parete fra due stanze, quella fra una stanza e l'esterno (o una casella vuota) o il bordo della mappa. Le caselle in mezzo a una stanza o a un'area aperta non lo sono."
       ),
     world: { map: ONE_ROOM, rooms: ROOM_NAMES, cast: { b: { at: [0, 3] }, c: { at: [4, 1] } } },
+  },
+  {
+    id: "edgeLine",
+    type: "edgeLine",
+    family: "rooms",
+    owner: "a",
+    params: { side: "south", of: "ownRoom" },
+    explain: () =>
+      t(
+        "Il personaggio sta nella riga più a sud della sua stanza (o in quella più a nord, o nella colonna più a est o più a ovest). Si può dire anche di una stanza scelta, e allora è in quella stanza, o di tutta la mappa."
+      ),
+    tip: () => t("Qui la Cucina occupa le righe 1 e 2: la sua riga in fondo è la 2."),
+    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [1, 0] }, b: { at: [2, 4] }, c: { at: [3, 1] } } },
+    falseCast: { a: [0, 2] },
   },
   {
     id: "objectInRoom",
@@ -323,6 +337,26 @@ export const ENTRIES = [
       ],
       cast: { b: { at: [2, 2] }, c: { at: [0, 3] } },
     },
+  },
+  {
+    id: "countAndSelf",
+    type: "countAndSelf",
+    family: "near",
+    owner: "a",
+    params: { count: 2, property: "sittingOn", objectTypeId: "chair", self: "out" },
+    explain: () =>
+      t(
+        "Su tutta la mappa le persone con quella caratteristica sono esattamente quel numero, e il personaggio è (o non è) una di loro. Qui due persone sono sedute su una sedia, e il personaggio no."
+      ),
+    world: {
+      map: OPEN,
+      objects: [
+        { type: "chair", at: [1, 1] },
+        { type: "chair", at: [3, 3] },
+      ],
+      cast: { a: { at: [0, 4] }, b: { at: [1, 1] }, c: { at: [3, 3] } },
+    },
+    falseCast: { a: [1, 1], b: [2, 0] },
   },
   {
     id: "seated",
@@ -908,6 +942,19 @@ export const ENTRIES = [
       ),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [1, 4] } } },
     falseCast: { b: [1, 0], c: [3, 3] },
+  },
+  {
+    id: "differentPeopleCounts",
+    type: "differentPeopleCounts",
+    family: "scene",
+    owner: null,
+    params: { zoneId: ["@z:A", "@z:B", "@z:C"] },
+    explain: () =>
+      t(
+        "Nelle stanze scelte non ce ne sono due con lo stesso numero di persone: per esempio una ne ha 2, una 1 e una nessuna. Una sola di loro può essere vuota."
+      ),
+    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 0] }, b: { at: [1, 2] }, c: { at: [3, 1] } } },
+    falseCast: { c: [2, 3] },
   },
   {
     id: "emptyRoomsSameSize",

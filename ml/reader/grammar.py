@@ -205,6 +205,23 @@ def _target(text: str, names: list[str]) -> dict | None:
     return None
 
 
+# «…, direttamente a nord o a sud di esso», «e proprio a est o a ovest di lei», «e direttamente a ovest di esso»: il lato di
+# «accanto a», in coda al bersaglio (due lati opposti o uno solo)
+_SIDE = re.compile(
+    r"(?i),?\s+(?:e\s+)?(?:(?:direttamente|proprio|esattamente)\s+)?a\s+(nord|sud|est|ovest)(?:\s+o\s+a\s+(nord|sud|est|ovest))?"
+    r"(?:\s+(?:di|da)\s+(?:esso|essa|lui|lei|quest[oa]|questi|queste))?\s*$"
+)
+# «…, come lo era una donna in un'altra stanza», «come anche qualcun altro nella sua stanza»: chi (1) e dove (2), in coda
+_ALSO = re.compile(
+    r"(?i),?\s+come\s+(?:lo\s+(?:era|è|e'|sarà)\s+|anche\s+)?(?:anche\s+)?"
+    r"(qualcun\s+altro|un'altra\s+persona|un'altra\s+donna|un\s+altro\s+uomo|una\s+donna|un\s+uomo)"
+    r"(?:\s+(nella\s+sua\s+stanza|nella\s+stessa\s+stanza|in\s+un'altra\s+stanza))?\s*$"
+)
+# «…, e qualcun altro era accanto alla stessa pianta», «…, insieme a qualcun altro»: un'altra persona accanto allo stesso bersaglio
+_WITH_OTHER = re.compile(
+    r"(?i),?\s+(?:(?:e\s+)?(?:anche\s+)?(?:qualcun\s+altro|un'altra\s+persona|un\s+altro)\s+(?:era|è|e'|stava|si\s+trovava)\s+"
+    r"accanto\s+(?:alla|allo|al|all'|agli|alle|ai)\s*stess[oaie](?:\s+\S+)?|insieme\s+(?:a|ad)\s+(?:qualcun\s+altro|un'altra\s+persona))\s*$"
+)
 _LAST_FREE_CELL = re.compile(
     r"(?i)(?:nell'|nella\s+|nel\s+|in\s+|sull'|sulla\s+)?(?:l')?(?:ultima|unica)\s+casella\s+"
     r"(?:rimasta|rimasta\s+libera|libera|libera\s+rimasta|che\s+restava|che\s+rimaneva|restante|disponibile|vuota)\b"
@@ -315,13 +332,27 @@ def _parse_clause(text: str, names: list[str], rooms: list[str], out: Parsed) ->
             out.unknown.append(text)
         return
 
+    # «…, come lo era una donna in un'altra stanza»: qualcun altro sullo stesso tipo di oggetto (chi e dove), in coda a «seduto su…»
+    also = {}
+    a = _ALSO.search(body)
+    if a and re.match(rf"(?i)(?:{POSTURE}|{ON}|in sella)", body):
+        who = (a.group(1) or "").lower()
+        also["also"] = {"nella sua stanza": "sameRoom", "nella stessa stanza": "sameRoom", "in un'altra stanza": "otherRoom"}.get(
+            re.sub(r"\s+", " ", (a.group(2) or "").lower()), "anywhere"
+        )
+        if who in ("una donna", "un'altra donna"):
+            also["alsoWho"] = "female"
+        elif who in ("un uomo", "un altro uomo"):
+            also["alsoWho"] = "male"
+        body = body[: a.start()]
+
     m = re.match(rf"(?i)(?:{POSTURE}\s+)?{ON}(.+)", body)
     if m:
         obj, bad = _object_in(m.group(1))
         if bad:
             out.unsupported.append(bad)
         elif obj:
-            out.clues.append(_clause("onObjectType", {"objectTypeId": obj}, negate))
+            out.clues.append(_clause("onObjectType", {"objectTypeId": obj, **also}, negate))
         else:
             out.unknown.append(text)
         return
@@ -331,24 +362,43 @@ def _parse_clause(text: str, names: list[str], rooms: list[str], out: Parsed) ->
         if bad:
             out.unsupported.append(bad)
         elif obj:
-            out.clues.append(_clause("onObjectType", {"objectTypeId": obj}, negate))
+            out.clues.append(_clause("onObjectType", {"objectTypeId": obj, **also}, negate))
         else:
             out.unknown.append(text)
         return
     if re.fullmatch(r"(?i)sedut[oa]", body):
-        out.clues.append(_clause("onObjectType", {"objectTypeId": "anySeat"}, negate))  # «seduto/a»: una seduta qualsiasi
+        out.clues.append(_clause("onObjectType", {"objectTypeId": "anySeat", **also}, negate))  # «seduto/a»: una seduta qualsiasi
         return
 
     m = re.match(r"(?i)(?:accanto|vicino)\s+a(?:ll'|l|lla|llo|i|gli|lle)?\s*(.+)", body)
     if m:
-        if re.search(r"(?i)\bmuro\b", m.group(1)):  # «accanto a un muro»: un lato della casella è parete
+        # «accanto a un letto e direttamente a nord o a sud di esso»: anche il lato (stessa colonna / stessa riga)
+        rest, params = m.group(1), {}
+        w = _WITH_OTHER.search(rest)
+        if w:
+            params["withOther"] = True
+            rest = rest[: w.start()]
+        s = _SIDE.search(rest)
+        if s:
+            first, second = s.group(1).lower(), (s.group(2) or "").lower()
+            if not second:
+                params["side"] = DIRECTIONS[first]
+            elif {first, second} == {"nord", "sud"}:
+                params["side"] = "vertical"
+            elif {first, second} == {"est", "ovest"}:
+                params["side"] = "horizontal"
+            else:  # «a nord o a est»: due lati che l'app non sa unire, l'indizio non si indovina
+                out.unknown.append(text)
+                return
+            rest = rest[: s.start()]
+        if re.search(r"(?i)\bmuro\b", rest):  # «accanto a un muro»: un lato della casella è parete
             out.clues.append(_clause("nextToWall", {}, negate))
             return
-        target = _target(m.group(1), names)
+        target = _target(rest, names)
         if target:
-            out.clues.append(_clause("adjacent", {"target": target}, negate))
-        elif _object_in(m.group(1))[1]:  # un oggetto che l'app non rappresenta (leone, pappagallo…)
-            out.unsupported.append(_object_in(m.group(1))[1])
+            out.clues.append(_clause("adjacent", {"target": target, **params}, negate))
+        elif _object_in(rest)[1]:  # un oggetto che l'app non rappresenta (leone, pappagallo…)
+            out.unsupported.append(_object_in(rest)[1])
         else:
             out.unknown.append(text)
         return
@@ -364,6 +414,33 @@ def _parse_clause(text: str, names: list[str], rooms: list[str], out: Parsed) ->
             out.clues.append(_clause("directionDistance", params, negate))
         else:
             out.unknown.append(text)
+        return
+
+    # «nella riga in fondo della sua stanza», «nell'ultima colonna della mappa», «nella prima riga della Cucina»: la riga/colonna più
+    # esterna (prima = nord/ovest, ultima/in fondo = sud/est) della sua stanza, di una stanza o della mappa
+    m = re.match(
+        r"(?i)(?:nella\s+|nell'\s*|nel\s+)(?:(prima|ultima)\s+(riga|colonna)|(riga|colonna)\s+(in\s+fondo|in\s+cima|più\s+a\s+(?:nord|sud|est|ovest|destra|sinistra)))"
+        r"\s+(?:della|del|dello|dell')\s*(.+)",
+        body,
+    )
+    if m:
+        axis = (m.group(2) or m.group(3)).lower()
+        where = re.sub(r"\s+", " ", (m.group(1) or m.group(4)).lower())
+        first = where in ("prima", "in cima") or where.endswith(("nord", "ovest", "sinistra"))
+        side = ("north" if first else "south") if axis == "riga" else ("west" if first else "east")
+        of_text = m.group(5).strip().rstrip(".")
+        params = {"side": side}
+        if re.fullmatch(r"(?i)(?:sua\s+)?stanza", of_text):
+            params["of"] = "ownRoom"
+        elif re.fullmatch(r"(?i)(?:intera\s+)?mappa", of_text):
+            params["of"] = "map"
+        else:
+            room = next((r for r in rooms if r.lower() == re.sub(r"(?i)^(?:stanza\s+)", "", of_text).lower()), None)
+            if room is None:
+                out.unknown.append(text)
+                return
+            params.update({"of": "room", "room": room})
+        out.clues.append(_clause("edgeLine", params, negate))
         return
 
     m = re.match(r"(?i)(?:nella|nel|in)\s+(?:la\s+)?(\w+)\s+(riga|colonna)", body) or re.match(r"(?i)(?:nella|nel|in)\s+(riga|colonna)\s+(\d+)", body)

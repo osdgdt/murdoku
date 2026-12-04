@@ -12,6 +12,7 @@ import {
   describeNestedClue,
   optionalPropertyParams,
   propertyAfterSomeone,
+  withCompare,
 } from "./shared.js";
 import { isObjectTypeMount, carPartOf } from "../icons.js";
 import { DIRECTIONS, DIRECTION_LABELS } from "../../util/geometry.js";
@@ -66,11 +67,83 @@ function offsetWho(params, puzzle) {
   return t("qualcuno {property}", { property: propertyAfterSomeone(params, puzzle) });
 }
 
+// un lato solo di «È accanto a», con la sua posizione sulla mappa (in alto c'è il nord)
+const SIDE_LABELS = {
+  north: t("a nord (sopra)"),
+  south: t("a sud (sotto)"),
+  east: t("a est (a destra)"),
+  west: t("a ovest (a sinistra)"),
+};
+
+// «Si trova su un tappeto», «È seduto/a», «È in un'auto»; on a horse a person rides: «È in sella a un cavallo» (the book's wording)
+function onObjectSentence(params) {
+  const types = [].concat(params.objectTypeId);
+  // any seat: «È seduto/a.»
+  if (types.length === 1 && types[0] === "anySeat") return t("È seduto/a.");
+  // in a car: «È in un'auto», «È nella parte posteriore di un'auto»
+  if (types.length > 0 && types.every((id) => carPartOf(id))) {
+    const parts = new Set(types.map(carPartOf));
+    if (parts.size === 2) return t("È in un'auto.");
+    return parts.has("front") ? t("È nella parte anteriore di un'auto.") : t("È nella parte posteriore di un'auto.");
+  }
+  return isObjectTypeMount(params.objectTypeId)
+    ? t("È in sella a {v}.", { v: objectTypePhrase(params.objectTypeId) })
+    : t("Si trova su {v}.", { v: objectTypePhrase(params.objectTypeId) });
+}
+
 export const PLACEMENT_CLUES = {
+  // «È accanto a un letto», e se serve da che lato: «…, direttamente a nord o a sud» (stessa colonna), «…a est o a ovest» (stessa riga)
+  // o un lato solo («…, direttamente a ovest»: la persona è a ovest del bersaglio, cioè alla sua sinistra sulla mappa).
   adjacent: {
     label: t("È accanto a"),
-    params: [{ name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],
-    describe: (params, puzzle) => t("È accanto a {v}.", { v: targetLabel(puzzle, params.targetId) }),
+    params: [
+      { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") },
+      {
+        name: "side",
+        kind: "enum",
+        values: ["", "vertical", "horizontal", ...DIRECTIONS],
+        labels: { "": t("da qualunque lato"), vertical: t("a nord o a sud"), horizontal: t("a est o a ovest"), ...SIDE_LABELS },
+        default: "",
+        noSuggest: true, // the suggested clues say only «accanto a» (as before the side existed)
+        label: t("Da che lato"),
+      },
+      // «…, insieme a qualcun altro»: un'altra persona (da qualunque lato) è accanto allo STESSO bersaglio — la stessa pianta, non
+      // una pianta qualsiasi
+      {
+        name: "withOther",
+        kind: "flag",
+        default: false,
+        noSuggest: true,
+        label: t("Insieme a qualcun altro (accanto allo stesso bersaglio)"),
+      },
+      {
+        name: "otherWho",
+        kind: "enum",
+        values: ["", "male", "female"],
+        labels: { "": t("una persona qualsiasi"), male: t("un uomo"), female: t("una donna") },
+        default: "",
+        noSuggest: true,
+        label: t("Chi altro"),
+        showIf: { withOther: [true] },
+      },
+    ],
+    describe: (params, puzzle) => {
+      const v = targetLabel(puzzle, params.targetId);
+      const parts = [];
+      if (params.side === "vertical") parts.push(t("direttamente a nord o a sud"));
+      else if (params.side === "horizontal") parts.push(t("direttamente a est o a ovest"));
+      else if (DIRECTIONS.includes(params.side)) parts.push(t("direttamente {side}", { side: SUPERLATIVE_DIRECTION_LABELS[params.side] }));
+      if (params.withOther)
+        parts.push(
+          params.otherWho === "female"
+            ? t("insieme a una donna")
+            : params.otherWho === "male"
+              ? t("insieme a un uomo")
+              : t("insieme a qualcun altro")
+        );
+      if (!parts.length) return t("È accanto a {v}.", { v });
+      return t("È accanto a {v}, {details}.", { v, details: parts.join(", ") });
+    },
   },
   // «È in diagonale rispetto a Anna» (la casella vicina in diagonale) o «È sulla stessa diagonale di Anna» (a qualunque distanza).
   diagonal: {
@@ -105,21 +178,39 @@ export const PLACEMENT_CLUES = {
         labels: { anySeat: t("una seduta qualsiasi (sedia, sgabello…)"), ...OBJECT_TYPE_LABELS },
         label: t("Tipo di oggetto"),
       },
+      // «…, come anche una donna in un'altra stanza»: qualcun altro (un uomo, una donna) è su un oggetto dello stesso tipo, ovunque,
+      // nella sua stanza o in un'altra
+      {
+        name: "also",
+        kind: "enum",
+        values: ["", "anywhere", "sameRoom", "otherRoom"],
+        labels: {
+          "": t("nessun altro"),
+          anywhere: t("anche qualcun altro, ovunque"),
+          sameRoom: t("anche qualcun altro nella sua stanza"),
+          otherRoom: t("anche qualcun altro in un'altra stanza"),
+        },
+        default: "",
+        noSuggest: true,
+        label: t("Come anche"),
+      },
+      {
+        name: "alsoWho",
+        kind: "enum",
+        values: ["", "male", "female"],
+        labels: { "": t("una persona qualsiasi"), male: t("un uomo"), female: t("una donna") },
+        default: "",
+        noSuggest: true,
+        label: t("Chi altro"),
+        showIf: { also: ["anywhere", "sameRoom", "otherRoom"] },
+      },
     ],
-    // on a horse a person rides: "È in sella a un cavallo" (the book's wording), not "Si trova su un cavallo"
     describe: (params) => {
-      const types = [].concat(params.objectTypeId);
-      // any seat: «È seduto/a.»
-      if (types.length === 1 && types[0] === "anySeat") return t("È seduto/a.");
-      // in a car: «È in un'auto», «È nella parte posteriore di un'auto»
-      if (types.length > 0 && types.every((id) => carPartOf(id))) {
-        const parts = new Set(types.map(carPartOf));
-        if (parts.size === 2) return t("È in un'auto.");
-        return parts.has("front") ? t("È nella parte anteriore di un'auto.") : t("È nella parte posteriore di un'auto.");
-      }
-      return isObjectTypeMount(params.objectTypeId)
-        ? t("È in sella a {v}.", { v: objectTypePhrase(params.objectTypeId) })
-        : t("Si trova su {v}.", { v: objectTypePhrase(params.objectTypeId) });
+      const base = onObjectSentence(params);
+      if (!["anywhere", "sameRoom", "otherRoom"].includes(params.also)) return base;
+      const who = params.alsoWho === "male" ? t("un uomo") : params.alsoWho === "female" ? t("una donna") : t("qualcun altro");
+      const where = params.also === "sameRoom" ? t(" nella sua stanza") : params.also === "otherRoom" ? t(" in un'altra stanza") : "";
+      return t("{base}, come anche {who}{where}.", { base: base.replace(/\.$/, ""), who, where });
     },
   },
   inFrontOfWindow: {
@@ -143,7 +234,7 @@ export const PLACEMENT_CLUES = {
     label: t("È a nord/sud/est/ovest di (a distanza precisa o generica)"),
     params: [
       { name: "direction", kind: "enum", values: DIRECTIONS, labels: SHORT_DIRECTION_LABELS, label: t("Direzione") },
-      { name: "distance", kind: "number", min: 1, optional: true, label: t("Distanza esatta (vuoto = una qualsiasi)") },
+      ...withCompare({ name: "distance", kind: "number", min: 1, optional: true, label: t("Distanza esatta (vuoto = una qualsiasi)") }),
       { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") },
     ],
     describe: (params, puzzle) => {
@@ -205,6 +296,51 @@ export const PLACEMENT_CLUES = {
     describe: (params) =>
       params.scope === "room" ? t("Si trova in un angolo della sua stanza.") : t("Si trova in un angolo della mappa."),
   },
+  // «Era nella riga in fondo della sua stanza»: la riga più a sud (o a nord, o la colonna più a est / a ovest, o una delle due) della
+  // sua stanza, di una stanza scelta (e allora è in quella stanza) o della mappa (del suo piano, in un grattacielo).
+  edgeLine: {
+    label: t("È nella riga/colonna più a nord/sud/est/ovest (della sua stanza, di una stanza o della mappa)"),
+    params: [
+      {
+        name: "side",
+        kind: "enum",
+        values: ["south", "north", "east", "west", "vertical", "horizontal"],
+        labels: {
+          south: t("la riga più a sud (in fondo)"),
+          north: t("la riga più a nord (in cima)"),
+          east: t("la colonna più a est (a destra)"),
+          west: t("la colonna più a ovest (a sinistra)"),
+          vertical: t("la prima o l'ultima riga"),
+          horizontal: t("la prima o l'ultima colonna"),
+        },
+        default: "south",
+        label: t("Quale"),
+      },
+      {
+        name: "of",
+        kind: "enum",
+        values: ["ownRoom", "room", "map"],
+        labels: { ownRoom: t("della sua stanza"), room: t("di una stanza scelta"), map: t("della mappa") },
+        default: "ownRoom",
+        label: t("Di che cosa"),
+      },
+      { name: "zoneId", kind: "zone", label: t("Stanza"), showIf: { of: ["room"] } },
+    ],
+    describe: (params, puzzle) => {
+      const what =
+        {
+          south: t("nella riga più a sud"),
+          north: t("nella riga più a nord"),
+          east: t("nella colonna più a est"),
+          west: t("nella colonna più a ovest"),
+          vertical: t("nella prima o nell'ultima riga"),
+          horizontal: t("nella prima o nell'ultima colonna"),
+        }[params.side] ?? t("nella riga più a sud");
+      if (params.of === "map") return t("È {what} della mappa.", { what });
+      if (params.of === "room") return t("È {what} della stanza {room}.", { what, room: targetLabel(puzzle, params.zoneId) });
+      return t("È {what} della sua stanza.", { what });
+    },
+  },
   nextToWall: {
     label: t("È accanto a un muro"),
     params: [],
@@ -257,7 +393,14 @@ export const PLACEMENT_CLUES = {
         labels: { west: t("Ovest"), east: t("Est"), "": t("da una parte o dall'altra") },
         label: t("Colonne: da che parte"),
       },
-      { name: "cols", kind: "number", min: 1, suggestMax: 3, optional: true, label: t("Colonne di distanza (vuoto = una qualsiasi)") },
+      ...withCompare({
+        name: "cols",
+        kind: "number",
+        min: 1,
+        suggestMax: 3,
+        optional: true,
+        label: t("Colonne di distanza (vuoto = una qualsiasi)"),
+      }),
       {
         name: "rowDirection",
         kind: "enum",
@@ -265,7 +408,14 @@ export const PLACEMENT_CLUES = {
         labels: { north: t("Nord"), south: t("Sud"), "": t("da una parte o dall'altra") },
         label: t("Righe: da che parte"),
       },
-      { name: "rows", kind: "number", min: 1, suggestMax: 3, optional: true, label: t("Righe di distanza (vuoto = una qualsiasi)") },
+      ...withCompare({
+        name: "rows",
+        kind: "number",
+        min: 1,
+        suggestMax: 3,
+        optional: true,
+        label: t("Righe di distanza (vuoto = una qualsiasi)"),
+      }),
       ...optionalPropertyParams,
     ],
     describe: (params, puzzle) => {

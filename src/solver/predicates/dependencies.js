@@ -29,6 +29,7 @@ const LOCAL_TYPES = new Set([
   "inCorner",
   "onSeal",
   "nextToWall",
+  "edgeLine",
   "inSea",
   "onShip",
   "inPlaceNamed",
@@ -72,6 +73,8 @@ function collect(spec, ownerId, characterIds, into) {
   spec = narrowClue(currentClue(spec));
   if (!spec || !LOCAL_TYPES.has(spec.type)) return false;
   if (spec.type === "inRooms" && spec.params?.count) return false;
+  if (spec.type === "onObjectType" && spec.params?.also) return false; // «come anche qualcun altro»: anybody can be the other one
+  if (spec.type === "adjacent" && spec.params?.withOther) return false; // «insieme a qualcun altro»: anybody can be the other one
   if (ownerId) into.add(ownerId);
   addNamedCharacters(spec.params, characterIds, into);
   return true;

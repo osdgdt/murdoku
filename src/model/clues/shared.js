@@ -214,6 +214,34 @@ export function propertyClause(params, puzzle, verb) {
   return ` ${v} ${describeProperty(params, puzzle)}`;
 }
 
+// «Esattamente / almeno / al massimo / un numero qualsiasi»: what a number of a clue says (a count of people, a distance…). The
+// choice is a parameter of its own next to the number (`countCompare` for `count`…); the number is hidden with «un numero
+// qualsiasi». The solver says «almeno N» as «esattamente N, o N+1, o…» (predicates/index.js), the sentence changes the word
+// «esattamente» (clueTypes.js describeClue).
+export const NUMBER_COMPARES = ["exactly", "atLeast", "atMost", "any"];
+export const compareName = (numberName) => `${numberName}Compare`;
+export function withCompare(numberParam, { anyLabel } = {}) {
+  const name = compareName(numberParam.name);
+  return [
+    {
+      name,
+      kind: "enum",
+      values: NUMBER_COMPARES,
+      labels: {
+        exactly: t("esattamente"),
+        atLeast: t("almeno"),
+        atMost: t("al massimo"),
+        any: anyLabel ?? t("un numero qualsiasi"),
+      },
+      default: "exactly",
+      noSuggest: true,
+      label: t("Il numero è"),
+      ...(numberParam.showIf ? { showIf: numberParam.showIf } : {}),
+    },
+    { ...numberParam, showIf: { ...(numberParam.showIf || {}), [name]: ["exactly", "atLeast", "atMost", undefined] } },
+  ];
+}
+
 export const propertyParams = [
   { name: "property", kind: "enum", values: PERSON_PROPERTIES, labels: PERSON_PROPERTY_LABELS, label: t("Proprietà") },
   { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio (se 'accanto a')") },

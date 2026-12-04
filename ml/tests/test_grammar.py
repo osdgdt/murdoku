@@ -78,6 +78,39 @@ def test_accanto_a_un_oggetto_e_a_un_personaggio():
     assert found == [("adjacent", {"target": {"object": "table"}}, False)]
 
 
+@pytest.mark.parametrize(
+    "frase, bersaglio, lato",
+    [
+        ("Era accanto a un letto e direttamente a nord o a sud di esso.", {"object": "bed"}, "vertical"),
+        ("Era accanto a un letto, a sud o a nord.", {"object": "bed"}, "vertical"),
+        ("Era accanto a Bors e proprio a est o a ovest di lui.", {"name": "Bors"}, "horizontal"),
+        ("Era accanto a un letto e direttamente a ovest di esso.", {"object": "bed"}, "west"),
+        ("Era accanto a Bors, a nord di lui.", {"name": "Bors"}, "north"),
+    ],
+)
+def test_accanto_con_il_lato(frase, bersaglio, lato):
+    parsed, found = clues(frase)
+    assert found == [("adjacent", {"target": bersaglio, "side": lato}, False)] and not parsed.unknown
+
+
+def test_accanto_con_due_lati_non_opposti_non_si_indovina():
+    parsed, found = clues("Era accanto a un letto e direttamente a nord o a est di esso.")
+    assert found == [] and parsed.unknown
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "Era accanto a una pianta, e qualcun altro era accanto alla stessa pianta.",
+        "Era accanto a una pianta e un'altra persona era accanto alla stessa.",
+        "Era accanto a una pianta, insieme a qualcun altro.",
+    ],
+)
+def test_accanto_insieme_a_qualcun_altro(frase):
+    parsed, found = clues(frase)
+    assert found == [("adjacent", {"target": {"object": "plant"}, "withOther": True}, False)] and not parsed.unknown
+
+
 def test_negazione():
     _, found = clues("Non era accanto a Bors.")
     assert found == [("adjacent", {"target": {"name": "Bors"}}, True)]
@@ -260,3 +293,35 @@ def test_unica_persona_non_capita_o_non_supportata():
 def test_seduto_senza_dire_dove_e_una_seduta_qualsiasi():
     _, found = clues("Era seduto.")
     assert found == [("onObjectType", {"objectTypeId": "anySeat"}, False)]
+
+
+@pytest.mark.parametrize(
+    "frase, attesi",
+    [
+        ("Era seduto su una sedia, come lo era una donna in un'altra stanza.", {"objectTypeId": "chair", "also": "otherRoom", "alsoWho": "female"}),
+        ("Era seduta, come anche qualcun altro nella sua stanza.", {"objectTypeId": "anySeat", "also": "sameRoom"}),
+        ("Era su un tappeto, come lo era un uomo.", {"objectTypeId": "carpet", "also": "anywhere", "alsoWho": "male"}),
+    ],
+)
+def test_su_un_oggetto_come_anche_qualcun_altro(frase, attesi):
+    parsed, found = clues(frase)
+    assert found == [("onObjectType", attesi, False)] and not parsed.unknown
+
+
+@pytest.mark.parametrize(
+    "frase, attesi",
+    [
+        ("Era nella riga in fondo della sua stanza.", {"side": "south", "of": "ownRoom"}),
+        ("Era nella prima riga della sua stanza.", {"side": "north", "of": "ownRoom"}),
+        ("Era nell'ultima colonna della mappa.", {"side": "east", "of": "map"}),
+        ("Era nella colonna più a sinistra della Cucina.", {"side": "west", "of": "room", "room": "Cucina"}),
+    ],
+)
+def test_riga_o_colonna_piu_esterna(frase, attesi):
+    parsed, found = clues(frase)
+    assert found == [("edgeLine", attesi, False)] and not parsed.unknown
+
+
+def test_prima_colonna_resta_il_numero():
+    _, found = clues("Era nella prima colonna.")
+    assert found == [("inRowOrCol", {"axis": "col", "index": 1}, False)]

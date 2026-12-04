@@ -2,7 +2,15 @@
 // Each builder: ({ clue, puzzle, ownerId, params }) -> predicate (pm, isComplete) -> true|false|undefined.
 import { sealOf, isWallEdge } from "../../model/grid.js";
 import { sameFloor, floorBox, localRow } from "../../model/sectors.js";
-import { isDiagonal, isOnSameDiagonal, isDirection, isDirectionDistance, isSameRowOrCol, manhattan } from "../../util/geometry.js";
+import {
+  DIRECTIONS,
+  isDiagonal,
+  isOnSameDiagonal,
+  isDirection,
+  isDirectionDistance,
+  isSameRowOrCol,
+  manhattan,
+} from "../../util/geometry.js";
 import {
   isNextTo,
   posOfCharacter,
@@ -12,7 +20,27 @@ import {
   characterHasProperty,
   isMoreExtreme,
   objectPositions,
+  targetGroups,
+  positionsInZone,
 } from "./helpers.js";
+
+// On which side of a target the person stands, when next to it: "north" (the person is north of the target), "south", "east",
+// "west", or a pair — "vertical" (north or south: same column) / "horizontal" (east or west: same row) — on the same floor (the
+// stairs and the lift, which join floors, are on no side). A door or a window is on a wall of the person's own cell: whoever has
+// the window on the WEST wall of the cell is EAST of it.
+const SIDES_OF = { vertical: ["north", "south"], horizontal: ["east", "west"] };
+const OPPOSITE_OF_WALL = { N: "south", S: "north", E: "west", W: "east" };
+function sideOf(a, target) {
+  if (target.edge === true) return OPPOSITE_OF_WALL[target.wall];
+  if (a.col === target.col) return a.row < target.row ? "north" : "south";
+  return a.col < target.col ? "west" : "east";
+}
+function onSide(puzzle, a, target, side) {
+  const allowed = SIDES_OF[side] || (DIRECTIONS.includes(side) ? [side] : null);
+  if (!allowed) return true;
+  if (target.edge !== true && !sameFloor(puzzle.grid, a, target)) return false;
+  return allowed.includes(sideOf(a, target));
+}
 
 export const builders = {
   adjacent: ({ clue, puzzle, ownerId, params }) => {
@@ -22,7 +50,20 @@ export const builders = {
       const targets = resolveTargetPositions(pm, puzzle, params.targetId);
       if (targets === null) return undefined;
       if (targets.length === 0) return false;
-      return targets.some((t) => isNextTo(puzzle, a, t));
+      if (!params.withOther) return targets.some((t) => isNextTo(puzzle, a, t) && onSide(puzzle, a, t, params.side));
+      // «…, insieme a qualcun altro»: someone else is next to the SAME target (the same plant, not any plant)
+      const groups = targetGroups(pm, puzzle, params.targetId);
+      if (groups === null) return undefined;
+      const mine = groups.filter((g) => g.some((t) => isNextTo(puzzle, a, t) && onSide(puzzle, a, t, params.side)));
+      if (mine.length === 0) return false;
+      let unplaced = false;
+      for (const c of puzzle.characters) {
+        if (c.id === ownerId || (params.otherWho && c.gender !== params.otherWho)) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) unplaced = true;
+        else if (mine.some((g) => g.some((t) => isNextTo(puzzle, pos, t)))) return true;
+      }
+      return unplaced ? undefined : false;
     };
   },
 
@@ -50,7 +91,28 @@ export const builders = {
   },
 
   onObjectType: ({ clue, puzzle, ownerId, params }) => {
-    return (pm) => characterHasProperty(puzzle, pm, ownerId, { property: "sittingOn", objectTypeId: params.objectTypeId });
+    const on = { property: "sittingOn", objectTypeId: params.objectTypeId };
+    const also = ["anywhere", "sameRoom", "otherRoom"].includes(params.also) ? params.also : null;
+    if (!also) return (pm) => characterHasProperty(puzzle, pm, ownerId, on);
+    // «…, come anche una donna in un'altra stanza»: someone else (of that gender) on an object of the same type, there
+    const others = puzzle.characters.filter((c) => c.id !== ownerId && (!params.alsoWho || c.gender === params.alsoWho));
+    return (pm) => {
+      const mine = characterHasProperty(puzzle, pm, ownerId, on);
+      if (mine !== true) return mine;
+      const room = zoneAt(puzzle, posOfCharacter(pm, ownerId));
+      let unplaced = false;
+      for (const c of others) {
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) {
+          unplaced = true;
+          continue;
+        }
+        if (characterHasProperty(puzzle, pm, c.id, on) !== true) continue;
+        const same = zoneAt(puzzle, pos) === room;
+        if (also === "anywhere" || (also === "sameRoom") === same) return true;
+      }
+      return unplaced ? undefined : false;
+    };
   },
 
   inFrontOfWindow: ({ clue, puzzle, ownerId, params }) => {
@@ -102,6 +164,33 @@ export const builders = {
       return targets.some(
         (t) => sameFloor(puzzle.grid, a, t) && (params.axis === "row" ? Math.abs(a.row - t.row) === 1 : Math.abs(a.col - t.col) === 1)
       );
+    };
+  },
+
+  // In the outermost row/column of its room, of a chosen room (being in it) or of the map (its own floor in a skyscraper).
+  edgeLine: ({ clue, puzzle, ownerId, params }) => {
+    const sides = { vertical: ["north", "south"], horizontal: ["west", "east"] }[params.side] ?? [params.side || "south"];
+    const bounds = (cells) => ({
+      north: Math.min(...cells.map((c) => c.row)),
+      south: Math.max(...cells.map((c) => c.row)),
+      west: Math.min(...cells.map((c) => c.col)),
+      east: Math.max(...cells.map((c) => c.col)),
+    });
+    const roomBounds = new Map(puzzle.grid.zones.map((z) => [z.id, bounds(positionsInZone(puzzle, z.id))]));
+    return (pm) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      let box;
+      if (params.of === "map") {
+        const { top, bottom, right } = floorBox(puzzle.grid, a.row);
+        box = { north: top, south: bottom, west: 0, east: right };
+      } else {
+        const zone = zoneAt(puzzle, a);
+        if (zone === null || (params.of === "room" && zone !== params.zoneId)) return false;
+        box = roomBounds.get(zone);
+        if (!box) return false;
+      }
+      return sides.some((s) => (s === "north" || s === "south" ? a.row : a.col) === box[s]);
     };
   },
 

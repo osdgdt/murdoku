@@ -1,6 +1,6 @@
 // Puzzle-wide scene facts not owned by any character (clue.characterId === null).
 // Each builder: ({ clue, puzzle, ownerId, params }) -> predicate (pm, isComplete) -> true|false|undefined.
-import { isObjectTypeTarget, objectTypeIdsOf, isEdgeObjectType } from "../../model/icons.js";
+import { isEdgeObjectType } from "../../model/icons.js";
 import { idsOf } from "../../model/targetSets.js";
 import { localRow } from "../../model/sectors.js";
 import {
@@ -13,6 +13,7 @@ import {
   zoneCellCount,
   characterHasProperty,
   personHasProperty,
+  targetGroups,
 } from "./helpers.js";
 
 // A clue about a PAIR of people (`targetAId`, `targetBId`), each one a person or a set: it holds when some pair (one of each side,
@@ -93,21 +94,7 @@ export const builders = {
     const wanted = params.count;
     const same = params.together === "same" && wanted > 1;
     // with "the same one": the cells of each object of the type are a target of their own (otherwise all of them make one)
-    // (a set of targets: the groups of each of them)
-    const groupsOf = (pm) => {
-      const groups = [];
-      for (const id of idsOf(params.targetId)) {
-        if (isObjectTypeTarget(id)) {
-          const typeIds = objectTypeIdsOf(id);
-          groups.push(...puzzle.grid.objects.filter((o) => typeIds.includes(o.typeId)).map((o) => objectPositions(puzzle, o)));
-          continue;
-        }
-        const positions = resolveTargetPositions(pm, puzzle, id);
-        if (positions === null) return null;
-        groups.push(positions);
-      }
-      return groups;
-    };
+    const groupsOf = (pm) => targetGroups(pm, puzzle, params.targetId);
     return (pm, isComplete) => {
       if (!same) {
         const targets = resolveTargetPositions(pm, puzzle, params.targetId);
@@ -178,6 +165,42 @@ export const builders = {
       // target now is definite — it can't come back down.
       if (occupiedZones.size > params.count) return false;
       return isComplete ? occupiedZones.size === params.count : undefined;
+    };
+  },
+
+  // Two of the rooms with the same number of people is final only when nobody is left to place: until then one of them can still
+  // get one more. With `left` people still to place, the rooms can still all differ only if the ties can be broken: sorting the
+  // counts, every room needs at least as many as the one before plus one, and the missing people must be at most `left`.
+  differentPeopleCounts: ({ clue, puzzle, ownerId, params }) => {
+    const rooms = idsOf(params.zoneId);
+    return (pm, isComplete) => {
+      const counts = new Map(rooms.map((id) => [id, 0]));
+      let left = 0;
+      for (const c of puzzle.characters) {
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) {
+          left++;
+          continue;
+        }
+        const z = zoneAt(puzzle, pos);
+        if (counts.has(z)) counts.set(z, counts.get(z) + 1);
+      }
+      const sorted = [...counts.values()].sort((x, y) => x - y);
+      if (params.mode === "same") {
+        // the people still to place can only raise the smaller counts up to the largest one
+        const needed = sorted.reduce((sum, n) => sum + (sorted[sorted.length - 1] - n), 0);
+        if (needed > left) return false;
+        return isComplete || left === 0 ? needed === 0 : undefined;
+      }
+      let needed = 0;
+      let floor = -1;
+      for (const n of sorted) {
+        floor = Math.max(n, floor + 1);
+        needed += floor - n;
+      }
+      if (needed > left) return false;
+      if (needed === 0) return isComplete || left === 0 ? true : undefined;
+      return isComplete ? false : undefined;
     };
   },
 
@@ -281,6 +304,19 @@ export const builders = {
   },
 
   // «Esattamente N persone hanno questa proprietà» (sedute su una sedia, uomini, accanto a una finestra…), in tutta la mappa.
+  // «In tutto N persone sono…, ma lui/lei non è tra queste»: the count over everybody, and the owner's own verdict
+  countAndSelf: ({ clue, puzzle, ownerId, params }) => {
+    const count = builders.exactlyNWithProperty({ clue, puzzle, ownerId: null, params });
+    const owner = puzzle.characters.find((c) => c.id === ownerId);
+    return (pm, isComplete) => {
+      const mine = owner ? personHasProperty(puzzle, pm, owner, params, isComplete) : false;
+      const selfOk = mine === undefined ? undefined : mine === (params.self === "in");
+      const counted = count(pm, isComplete);
+      if (selfOk === false || counted === false) return false;
+      return selfOk === true && counted === true ? true : undefined;
+    };
+  },
+
   exactlyNWithProperty: ({ clue, puzzle, ownerId, params }) => {
     const wanted = Number.isFinite(params.count) ? params.count : 1;
     return (pm, isComplete) => {

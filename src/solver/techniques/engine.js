@@ -1,6 +1,7 @@
 import { idsOf } from "../../model/targetSets.js";
 import { nestedClues } from "../../model/clueRefs.js";
 import { narrowClue, currentClue } from "../../model/clueUpgrade.js";
+import { looseNumbers } from "../../model/clueTypes.js";
 // The "human solver": solves a case the way a person would, one named reasoning at a time (the catalogue is in
 // catalog.js), always with the easiest reasoning that still gets somewhere, and says which ones it needed.
 //
@@ -67,10 +68,12 @@ function buildContext(source, { maxWork, deadline, shouldStop }) {
   const infos = predicates.map(({ clue: original, predicate }) => {
     const clue = narrowClue(currentClue(original));
     const dep = clue.id === null ? { all: true } : dependenciesOf(clue, puzzle);
+    // «almeno / al massimo N»: the reasonings on counts know only «esattamente N»; such a clue is judged by its predicate alone
+    const exact = clue.id === null || looseNumbers(currentClue(original)).length === 0;
     let group;
     if (clue.id === null) group = "victim";
-    else if (ROOM_COUNT_TYPES.has(clue.type)) group = "roomCount";
-    else if (GLOBAL_COUNT_TYPES.has(clue.type)) group = "globalCount";
+    else if (exact && ROOM_COUNT_TYPES.has(clue.type)) group = "roomCount";
+    else if (exact && GLOBAL_COUNT_TYPES.has(clue.type)) group = "globalCount";
     else if (dep.all) group = "finished";
     else group = "dep";
     return { clue, predicate, dep, group, isOr: clue.type === "orClue" && clue.params?.joiner !== "and" };
@@ -582,6 +585,7 @@ const EXISTENTIAL_TYPES = new Set(["noOneWithProperty"]);
 const isNobodyCount = (clue) => (clue.type === "peopleIn" || clue.type === "peopleNear") && clue.params?.count === 0;
 function existentialsOf(ctx) {
   return (ctx.existentials ??= ctx.puzzle.clues
+    .filter((clue) => looseNumbers(currentClue(clue)).length === 0) // «almeno / al massimo N»: not a «nobody»
     .map((clue) => narrowClue(currentClue(clue)))
     .filter((clue) => clue.negate && !clue.characterId && (EXISTENTIAL_TYPES.has(clue.type) || isNobodyCount(clue)))
     .map((clue) => ({ clue, base: buildPredicate({ ...clue, negate: false }, ctx.puzzle) })));
@@ -597,6 +601,7 @@ function countsOf(ctx) {
     return targets && targets.length > 0 ? cells.filter((cell) => targets.some((t) => isNextTo(puzzle, cell, t))) : null;
   };
   for (const original of puzzle.clues) {
+    if (looseNumbers(currentClue(original)).length > 0) continue; // only «esattamente N»
     const clue = narrowClue(currentClue(original));
     if (clue.negate || clue.characterId) continue;
     const params = clue.params ?? {};

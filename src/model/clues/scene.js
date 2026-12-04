@@ -9,6 +9,7 @@ import {
   optionalPropertyParams,
   objectTypePhrase,
   lowerFirst,
+  withCompare,
 } from "./shared.js";
 import { isIdSet, idsOf } from "../targetSets.js";
 
@@ -101,6 +102,22 @@ function peopleNearSentence(params, puzzle, negated) {
 }
 
 // «Esattamente 2 persone sono sedute su una sedia» (also «un uomo», «2 donne», «accanto a…» or any other condition).
+// «In tutto 2 persone sono sedute su un tappeto, ma lui/lei non è tra queste» (one: «…, ma non è lui/lei»)
+function countAndSelfSentence(params, puzzle, negated) {
+  const count = Number.isFinite(params.count) ? params.count : 1;
+  const base = lowerFirst(exactlyNWithPropertySentence(params, puzzle).replace(/\.$/, "")).replace(/^esattamente\s+/i, "");
+  const one = count === 1;
+  const self =
+    params.self === "in"
+      ? one
+        ? t("ed è lui/lei")
+        : t("e lui/lei è tra queste")
+      : one
+        ? t("ma non è lui/lei")
+        : t("ma lui/lei non è tra queste");
+  return negated ? t("Non è vero che in tutto {base}, {self}.", { base, self }) : t("In tutto {base}, {self}.", { base, self });
+}
+
 function exactlyNWithPropertySentence(params, puzzle) {
   const count = Number.isFinite(params.count) ? params.count : 1;
   const one = count === 1;
@@ -215,7 +232,7 @@ export const SCENE_CLUES = {
     scope: "generic",
     label: t("Quante persone ci sono (ovunque, in una stanza, riga o colonna)..."),
     params: [
-      { name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") },
+      ...withCompare({ name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") }),
       {
         name: "axis",
         kind: "enum",
@@ -257,7 +274,7 @@ export const SCENE_CLUES = {
     scope: "generic",
     label: t("Esattamente N persone sono accanto a"),
     params: [
-      { name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") },
+      ...withCompare({ name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") }),
       { name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") },
       {
         name: "together",
@@ -320,7 +337,7 @@ export const SCENE_CLUES = {
     scope: "generic",
     label: t("N stanze sono piene/vuote"),
     params: [
-      { name: "count", kind: "number", min: 0, label: t("Numero di stanze") },
+      ...withCompare({ name: "count", kind: "number", min: 0, label: t("Numero di stanze") }),
       {
         name: "state",
         kind: "enum",
@@ -356,10 +373,53 @@ export const SCENE_CLUES = {
       return count === 1 ? t("Esattamente {count} stanza è piena.", { count }) : t("Esattamente {count} stanze sono piene.", { count });
     },
   },
+  // «In tutto 2 persone erano su un tappeto, ma lui non era tra queste»: un indizio della scheda di una persona che conta chi ha una
+  // proprietà su tutta la mappa e dice se lei è fra loro (non un uomo / una donna: lì lo dice già chi è).
+  countAndSelf: {
+    label: t("In tutto N persone sono… (e lui/lei è o non è tra queste)"),
+    params: [
+      ...withCompare({ name: "count", kind: "number", min: 1, default: 1, label: t("Quante persone") }),
+      { ...propertyParams[0], values: propertyParams[0].values.filter((v) => v !== "male" && v !== "female") },
+      ...propertyParams.slice(1),
+      {
+        name: "self",
+        kind: "enum",
+        values: ["out", "in"],
+        labels: { out: t("lui/lei non è tra queste"), in: t("lui/lei è tra queste") },
+        default: "out",
+        label: t("E lui/lei"),
+      },
+    ],
+    describe: (params, puzzle) => countAndSelfSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => countAndSelfSentence(params, puzzle, true),
+  },
+  // «In queste stanze c'era un numero diverso di persone»: fra le stanze scelte (almeno due) non ce ne sono due con lo stesso numero
+  // di persone (anche zero: una sola di loro può essere vuota). Oppure «lo stesso numero di persone»: tutte quante ne hanno uguale.
+  differentPeopleCounts: {
+    scope: "generic",
+    label: t("In queste stanze c'è un numero diverso di persone"),
+    params: [
+      { name: "zoneId", kind: "zone", set: true, minIds: 2, label: t("Stanze (almeno due)") },
+      {
+        name: "mode",
+        kind: "enum",
+        values: ["different", "same"],
+        labels: { different: t("un numero diverso in ognuna"), same: t("lo stesso numero in tutte") },
+        default: "different",
+        label: t("Quante persone"),
+      },
+    ],
+    describe: (params, puzzle) => {
+      const rooms = joinAnd(idsOf(params.zoneId).map((id) => targetLabel(puzzle, id)));
+      return params.mode === "same"
+        ? t("Nelle stanze {rooms} c'è lo stesso numero di persone.", { rooms })
+        : t("Nelle stanze {rooms} c'è un numero diverso di persone.", { rooms });
+    },
+  },
   emptyRoomsSameSize: {
     scope: "generic",
     label: t("N stanze sono vuote, con lo stesso numero di caselle"),
-    params: [{ name: "count", kind: "number", min: 0, label: t("Numero di stanze vuote") }],
+    params: [...withCompare({ name: "count", kind: "number", min: 0, label: t("Numero di stanze vuote") })],
     describe: (params) => {
       const count = params.count;
       if (count === 1) return t("Esattamente {count} stanza è vuota.", { count });

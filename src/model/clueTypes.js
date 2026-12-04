@@ -9,6 +9,7 @@ import { TERRAIN_CLUES } from "./clues/terrain.js";
 import { PLACE_NAME_CLUES } from "./clues/placeNames.js";
 import { FLOOR_CLUES } from "./clues/floors.js";
 import { PIECE_CLUES } from "./clues/pieces.js";
+import { compareName } from "./clues/shared.js";
 import { t, getLanguage, withTense, getTense } from "../i18n/i18n.js";
 
 // Each clue type declares its label, the shape of its params (for the builder UI),
@@ -99,11 +100,65 @@ function negateEnglish(text) {
 // A clue may carry its own words (`clue.text`, chosen by the author): they replace the automatic sentence everywhere the clue is
 // shown (editor, game, print). They are shown as written: no tense change, no translation, no negation prefix (the author wrote the
 // whole sentence). `{ auto: true }` asks for the automatic sentence anyway (what the editor shows as the suggestion).
+// The numbers of a clue that do not say «esattamente»: [{ param, cmp }] for each number with «almeno», «al massimo» or «un numero
+// qualsiasi» chosen next to it (clues/shared.js withCompare), when the number counts (its `showIf`) and is given (or is «any»).
+export function looseNumbers(clue) {
+  const def = CLUE_TYPES[clue?.type];
+  if (!def) return [];
+  const params = clue.params || {};
+  const valueOf = (name) => params[name] ?? def.params.find((p) => p.name === name)?.default;
+  const out = [];
+  for (const param of def.params) {
+    if (param.kind !== "number") continue;
+    const name = compareName(param.name);
+    const cmp = params[name];
+    if (cmp !== "atLeast" && cmp !== "atMost" && cmp !== "any") continue;
+    const shown = Object.entries(param.showIf || {}).every(([key, allowed]) => key === name || [].concat(allowed).includes(valueOf(key)));
+    if (!shown || (cmp !== "any" && !Number.isFinite(params[param.name]))) continue;
+    out.push({ param, cmp });
+  }
+  return out;
+}
+
+// «Esattamente 2 persone…» → «Almeno 2 persone…» / «Al massimo…» / «Un numero qualsiasi di persone…»; without the word, the number
+// itself gets it («…sono almeno 2», «ad almeno 2 caselle a nord di», «a non più di 2 caselle…»).
+function rewordNumber(text, cmp, n) {
+  const exactly = new RegExp(`\\b${t("esattamente")}\\b`, "i");
+  const capital = (word, like) => (like && like[0] === like[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word);
+  if (cmp === "any") {
+    const both = new RegExp(`\\b${t("esattamente")}\\s+${n}\\b`, "i");
+    const m = text.match(both);
+    if (m) return text.replace(both, capital(t("un numero qualsiasi di"), m[0]));
+    return text.replace(new RegExp(`\\b${n}\\b`), t("un numero qualsiasi"));
+  }
+  const word = cmp === "atLeast" ? t("almeno") : t("al massimo");
+  const m = text.match(exactly);
+  if (m) return text.replace(exactly, capital(word, m[0]));
+  const at = new RegExp(`\\ba ${n}\\b`); // Italian «a 2 caselle»
+  if (at.test(text)) return text.replace(at, cmp === "atLeast" ? `ad almeno ${n}` : `a non più di ${n}`);
+  return text.replace(new RegExp(`\\b${n}\\b`), `${word} ${n}`);
+}
+
 export function describeClue(original, puzzle, { auto = false } = {}) {
   const clue = currentClue(original); // an old clue met outside a document says what it says today
   const custom = auto ? "" : customClueText(clue);
   if (custom) return custom;
   if (!CLUE_TYPES[clue.type]) return t("Indizio sconosciuto.");
+  const loose = looseNumbers(clue);
+  if (loose.length > 0) {
+    // said as «esattamente» first (with 2 for «un numero qualsiasi»: the plural), then the word changes
+    const params = { ...clue.params, _loose: true };
+    const said = [];
+    for (const { param, cmp } of loose) {
+      params[compareName(param.name)] = "exactly";
+      if (cmp === "any" && param.optional) delete params[param.name];
+      else if (cmp === "any") params[param.name] = 2;
+      said.push({ cmp, n: param.optional && cmp === "any" ? null : params[param.name] });
+    }
+    let text = describeClue({ ...clue, params }, puzzle, { auto: true });
+    for (const { cmp, n } of said) if (n !== null) text = rewordNumber(text, cmp, n);
+    return text;
+  }
   // a merged type speaks with the words of its internal form (the same sentence as before the merge), when it has one
   const narrow = narrowClue(clue);
   const said = narrow !== clue && CLUE_TYPES[narrow.type] && !CLUE_TYPES[clue.type].ownSentence?.(clue.params || {}) ? narrow : clue;

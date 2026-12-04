@@ -23,7 +23,14 @@ export function objectPositions(puzzle, obj) {
   if (!isEdgeObjectType(obj.typeId)) return [{ row: obj.row, col: obj.col }];
   return edgeCells(puzzle.grid, obj)
     .filter((c) => isUsable(puzzle.grid, c.row, c.col))
-    .map((c) => ({ row: c.row, col: c.col, edge: true }));
+    .map((c) => ({ row: c.row, col: c.col, edge: true, wall: wallSideFrom(obj, c) }));
+}
+
+// Which wall of cell `c` the door/window `obj` is on: its own side for its own cell, the opposite one for the cell beyond.
+function wallSideFrom(obj, c) {
+  const side = obj.side || "N";
+  if (c.row === obj.row && c.col === obj.col) return side;
+  return { N: "S", S: "N", E: "W", W: "E" }[side];
 }
 
 // "Next to" a character or object: orthogonally adjacent AND in the same room
@@ -77,6 +84,23 @@ export function anyOf(verdicts) {
     if (v === undefined) undecided = true;
   }
   return undecided ? undefined : false;
+}
+
+// The targets one by one, each as the list of its positions: every object of a type is a target of its own («the same plant»),
+// a person or a room is one; a set of targets gives the groups of each of them. null while a person among them is not placed.
+export function targetGroups(placementMap, puzzle, targetId) {
+  const groups = [];
+  for (const id of idsOf(targetId)) {
+    if (isObjectTypeTarget(id)) {
+      const typeIds = objectTypeIdsOf(id);
+      groups.push(...puzzle.grid.objects.filter((o) => typeIds.includes(o.typeId)).map((o) => objectPositions(puzzle, o)));
+      continue;
+    }
+    const positions = resolveTargetPositions(placementMap, puzzle, id);
+    if (positions === null) return null;
+    groups.push(positions);
+  }
+  return groups;
 }
 
 export function resolveTargetPositions(placementMap, puzzle, targetId) {

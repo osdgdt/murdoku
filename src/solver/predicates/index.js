@@ -12,6 +12,8 @@ import { builders as sight } from "./sight.js";
 import { hasRoles } from "../../model/roles.js";
 import { hasSeals } from "../../model/grid.js";
 import { currentClue, narrowClue } from "../../model/clueUpgrade.js";
+import { looseNumbers } from "../../model/clueTypes.js";
+import { compareName } from "../../model/clues/shared.js";
 
 export { resolveTargetPositions, victimId } from "./helpers.js";
 
@@ -21,7 +23,41 @@ export { resolveTargetPositions, victimId } from "./helpers.js";
 // is built by the one that does its job (see narrowClue), and an old clue met outside a document is brought up to date first.
 const BUILDERS = { ...placement, ...rooms, ...scene, ...logic, ...roles, ...terrain, ...placeNames, ...floors, ...sight };
 
+// «Almeno N» is «esattamente N, o N+1, o…» up to what the map can hold, «al massimo N» is «esattamente il minimo, …, o N», «un numero
+// qualsiasi» is any of them (or no number at all, when the number may be left out): each one the exact clue the builders know, so
+// the verdict (and what it can already rule out on a partial board) is as sound as theirs.
+function looseNumberPredicate(original, puzzle) {
+  const clue = currentClue(original);
+  const [loose] = looseNumbers(clue);
+  if (!loose) return null;
+  const { param, cmp } = loose;
+  const n = clue.params[param.name];
+  const { rows, cols } = puzzle.grid.size;
+  const top = Math.max(puzzle.characters.length, puzzle.grid.zones.length, rows, cols, puzzle.grid.objects.length) + 1;
+  const low = param.min ?? 0;
+  const range = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+  const values =
+    cmp === "atLeast" ? range(Math.max(n, low), top) : cmp === "atMost" ? range(low, n) : param.optional ? [null] : range(low, top);
+  const variants = values.map((k) => {
+    const params = { ...clue.params, [compareName(param.name)]: "exactly" };
+    if (k === null) delete params[param.name];
+    else params[param.name] = k;
+    return buildPredicate({ ...clue, negate: false, params }, puzzle);
+  });
+  return (pm, isComplete) => {
+    let undecided = false;
+    for (const variant of variants) {
+      const verdict = variant(pm, isComplete);
+      if (verdict === true) return true;
+      if (verdict === undefined) undecided = true;
+    }
+    return undecided ? undefined : false;
+  };
+}
+
 function buildPositivePredicate(original, puzzle) {
+  const loose = looseNumberPredicate(original, puzzle);
+  if (loose) return loose;
   const clue = narrowClue(currentClue(original));
   const build = BUILDERS[clue.type];
   if (!build) return () => undefined;

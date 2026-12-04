@@ -8,7 +8,7 @@ export const CLUE_FAMILIES = [
     id: "where",
     title: () => t("Dov'è"),
     blurb: () => t("In quale stanza, in un angolo, accanto a un muro, davanti a una finestra, su un oggetto, in quale riga o colonna."),
-    types: ["inRoom", "zoneAdjacentTo", "inCorner", "nextToWall", "inFrontOfWindow", "onObjectType", "inRowOrCol"],
+    types: ["inRoom", "zoneAdjacentTo", "inCorner", "nextToWall", "edgeLine", "inFrontOfWindow", "onObjectType", "inRowOrCol"],
   },
   {
     id: "relative",
@@ -31,7 +31,7 @@ export const CLUE_FAMILIES = [
     id: "company",
     title: () => t("Chi c'è con lei o vicino a lei"),
     blurb: () => t("Chi è nella sua stanza (nessuno, qualcuno, quanti, tutti), qualcuno a nord/sud/est/ovest, l'unica persona che…"),
-    types: ["inOwnRoom", "someoneAtOffset", "onlyOneWithProperty", "onlyPersonNear"],
+    types: ["inOwnRoom", "someoneAtOffset", "onlyOneWithProperty", "onlyPersonNear", "countAndSelf"],
   },
   {
     id: "count",
@@ -43,6 +43,7 @@ export const CLUE_FAMILIES = [
       "everyObjectTypeNear",
       "sameRoomTogether",
       "roomsWithStateCount",
+      "differentPeopleCounts",
       "emptyRoomsSameSize",
       "sameRoomSizeAs",
     ],

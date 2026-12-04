@@ -169,7 +169,7 @@ export function missingParams(clueLike) {
       if (!p.optional && (!Array.isArray(v) || v.length === 0)) missing.push(cleanParamLabel(p.label));
     } else if (p.kind === "character" || p.kind === "zone" || p.kind === "characterOrObject") {
       // one id, or a list of them when the clue speaks of a set
-      if (!p.optional && idsOf(v).length === 0) missing.push(cleanParamLabel(p.label));
+      if (!p.optional && idsOf(v).length < (p.minIds || 1)) missing.push(cleanParamLabel(p.label));
     } else if (p.kind === "number") {
       if (!p.optional && !(Number.isFinite(v) && v >= (p.min ?? 1))) missing.push(cleanParamLabel(p.label));
     } else if (p.kind === "enum") {

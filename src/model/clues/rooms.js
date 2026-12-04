@@ -8,6 +8,7 @@ import {
   describeProperty,
   objectTypePhrase,
   describeNestedClue,
+  withCompare,
 } from "./shared.js";
 
 // «Nella sua stanza ci sono esattamente due uomini che sono accanto a uno scaffale»: how many people (the owner included) of the
@@ -172,21 +173,21 @@ export const ROOMS_CLUES = {
     label: t("Si trova nella stanza (una o più; facoltativo: quante persone ci sono)"),
     params: [
       { name: "zoneId", kind: "zone", set: true, label: t("Stanza") },
-      {
+      ...withCompare({
         name: "count",
         kind: "number",
         min: 1,
         optional: true,
         noSuggest: true, // the suggested clues say only where he is (as before the merge: the count was never suggested)
         label: t("Quante persone in quelle stanze, lui compreso (vuoto = non detto)"),
-      },
+      }),
     ],
     describe: (params, puzzle) => {
       const rooms = idsOf(params.zoneId);
       if (rooms.length <= 1 && !params.count) return t("Si trova nella stanza {v}.", { v: targetLabel(puzzle, params.zoneId) });
       const names = roomList(rooms, puzzle);
       if (!params.count) return t("È in una delle stanze {names}.", { names });
-      if (params.count === 1) return t("Nelle stanze {names} c'è solo lui.", { names });
+      if (params.count === 1 && !params._loose) return t("Nelle stanze {names} c'è solo lui.", { names }); // («almeno 1»: with the number)
       return t("Le persone nelle stanze {names} sono {count}, lui compreso.", { names, count: params.count });
     },
     negatedDescribe: (params, puzzle) => {
@@ -257,7 +258,7 @@ export const ROOMS_CLUES = {
         label: t("Stanza specifica (vuoto = quella in cui si trova)"),
         showIf: { who: ["nobody"] },
       },
-      { name: "count", kind: "number", min: 1, default: 1, label: t("Quante persone"), showIf: { who: ["count"] } },
+      ...withCompare({ name: "count", kind: "number", min: 1, default: 1, label: t("Quante persone"), showIf: { who: ["count"] } }),
       { ...optionalPropertyParams[0], default: "", showIf: { who: ["someone", "count", "only", "all"] } },
       ...optionalPropertyParams.slice(1),
       { name: "includeSelf", kind: "flag", default: true, label: t("Compreso lui/lei"), showIf: { who: ["all"] } },

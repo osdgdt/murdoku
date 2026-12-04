@@ -228,7 +228,9 @@ def test_bersaglio_del_menu_sconosciuto_e_un_problema():
 def test_il_catalogo_dei_tipi_viene_dall_app():
     types = {t["id"]: t for t in D.clue_catalog()}
     assert {"adjacent", "inRoom", "directionDistance", "inCorner", "nextToWall"} <= set(types)
-    assert [p["kind"] for p in types["adjacent"]["params"]] == ["characterOrObject"]
+    assert [p["kind"] for p in types["adjacent"]["params"]] == ["characterOrObject", "enum", "flag", "enum"]  # bersaglio, lato, insieme a qualcun altro, chi
+    side = next(p for p in types["adjacent"]["params"] if p["name"] == "side")  # «da che lato»: due lati opposti o uno solo
+    assert side["optional"] and {v["value"] for v in side["values"]} == {"vertical", "horizontal", "north", "south", "east", "west"}
     direction = next(p for p in types["directionDistance"]["params"] if p["name"] == "direction")
     assert {v["value"] for v in direction["values"]} == {"north", "south", "east", "west"}
     # i ruoli sono della bozza: i tipi che li nominano ci sono e portano la marca (`roles` / `pieces`) per offrirli solo quando servono

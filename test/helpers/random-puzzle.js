@@ -50,6 +50,9 @@ export const NEWER_TYPE_IDS = new Set([
   // «Nella sua stanza…» and «Quante persone…» (schema 17): the pool keeps drawing their internal forms, as before the merge
   "inOwnRoom",
   "peopleCount",
+  "differentPeopleCounts",
+  "countAndSelf",
+  "edgeLine",
 ]);
 // Same for object types added later (the horse and the mud puddle are standable, so they join every "on an object of type" enum).
 export const NEWER_OBJECT_TYPE_IDS = new Set([
@@ -67,6 +70,9 @@ export const NEWER_OBJECT_TYPE_IDS = new Set([
   "elevator",
   "stairs",
 ]);
+// Parameters added later to a type: the pool leaves them out (their default), so the seeded cases stay the same.
+export const NEWER_PARAMS = { adjacent: new Set(["side", "withOther", "otherWho"]), onObjectType: new Set(["also", "alsoWho"]) };
+
 // (a clue of a merged type is judged by its internal form: «Nella sua stanza c'è qualcun altro…» was there before the merge)
 export const isNewerClue = (original) => {
   const clue = narrowClue(original);
@@ -110,6 +116,7 @@ export function randomClueSpec(random, ctx, type = TYPE_IDS[Math.floor(random() 
   const def = CLUE_TYPES[type];
   const params = {};
   for (const p of def.params || []) {
+    if (NEWER_PARAMS[type]?.has(p.name) || p.name.endsWith("Compare")) continue; // («esattamente / almeno…»: added later too)
     const v = randomParam(p, random, ctx);
     if (v !== undefined) params[p.name] = v;
   }

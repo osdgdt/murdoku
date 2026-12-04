@@ -47,8 +47,8 @@ export default {
     "If the target is a room, “next to” means next to one of its walls, but from outside: you stand on a cell that touches the room without being part of it. Someone inside the room doesn't count.",
 
   // near
-  "Il personaggio sta in una casella confinante (sopra, sotto, a destra o a sinistra) con il bersaglio. Le diagonali non contano. Una porta o una finestra è un pezzo di muro tra due caselle: vale chi sta in una di quelle due caselle, anche se sono in stanze diverse.":
-    "The character stands on a cell touching the target (above, below, left or right). Diagonals don't count. A door or a window is a piece of wall between two cells: it counts for whoever stands in either of those two cells, even if they are in different rooms.",
+  "Il personaggio sta in una casella confinante (sopra, sotto, a destra o a sinistra) con il bersaglio. Le diagonali non contano. Una porta o una finestra è un pezzo di muro tra due caselle: vale chi sta in una di quelle due caselle, anche se sono in stanze diverse. Con «da che lato» si può volere solo sopra o sotto («direttamente a nord o a sud») o solo a destra o a sinistra («direttamente a est o a ovest»).":
+    "The character stands on a cell touching the target (above, below, left or right). Diagonals don't count. A door or a window is a piece of wall between two cells: it counts for whoever stands in either of those two cells, even if they are in different rooms. With “on which side” it can be only above or below (“directly north or south”) or only left or right (“directly east or west”).",
   "Conta solo la stanza del bersaglio: la casella a destra della pianta, oltre il muro, è nel Salotto e non vale.":
     "Only the target's own room counts: the cell to the right of the plant, beyond the wall, is in the Lounge and doesn't count.",
   "Un indizio su un gruppo di persone: basta che UNA di quelle scelte soddisfi l'indizio che indichi (qualunque indizio su una persona: una stanza, accanto a un oggetto, su un tappeto…), senza dire quale. Negato, vale per nessuna di loro.":
@@ -166,6 +166,13 @@ export default {
     "Two specific people are in the same room (the rest of the scene doesn't matter).",
   "Un certo numero di stanze sono vuote (oppure occupate): si contano le stanze, non le persone. Si può contare solo fra alcune stanze scelte (per esempio «esattamente due delle stanze A, B e C sono vuote»).":
     "A certain number of rooms are empty (or occupied): rooms are counted, not people. You can count only among some chosen rooms (for example “exactly two of rooms A, B and C are empty”).",
+  "Nelle stanze scelte non ce ne sono due con lo stesso numero di persone: per esempio una ne ha 2, una 1 e una nessuna. Una sola di loro può essere vuota.":
+    "No two of the chosen rooms hold the same number of people: for example one has 2, one 1 and one none. Only one of them can be empty.",
+  "Su tutta la mappa le persone con quella caratteristica sono esattamente quel numero, e il personaggio è (o non è) una di loro. Qui due persone sono sedute su una sedia, e il personaggio no.":
+    "Across the whole map the people with that feature are exactly that many, and the character is (or is not) one of them. Here two people sit on a chair, and the character does not.",
+  "Il personaggio sta nella riga più a sud della sua stanza (o in quella più a nord, o nella colonna più a est o più a ovest). Si può dire anche di una stanza scelta, e allora è in quella stanza, o di tutta la mappa.":
+    "The character stands in the southernmost row of his/her room (or the northernmost, or the easternmost or westernmost column). It can also be said of a chosen room, and then the character is in that room, or of the whole map.",
+  "Qui la Cucina occupa le righe 1 e 2: la sua riga in fondo è la 2.": "Here the Kitchen takes rows 1 and 2: its bottom row is row 2.",
   "Le stanze vuote sono esattamente quel numero, e hanno tutte lo stesso numero di caselle.":
     "The empty rooms are exactly that many, and all have the same number of cells.",
   "Qui Cucina e Bagno hanno 6 caselle ciascuna; Salotto ne ha 4 e Studio 9.":

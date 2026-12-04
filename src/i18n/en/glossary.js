@@ -166,6 +166,8 @@ export default {
     "Two specific people are in the same room (the rest of the scene doesn't matter).",
   "Un certo numero di stanze sono vuote (oppure occupate): si contano le stanze, non le persone. Si può contare solo fra alcune stanze scelte (per esempio «esattamente due delle stanze A, B e C sono vuote»).":
     "A certain number of rooms are empty (or occupied): rooms are counted, not people. You can count only among some chosen rooms (for example “exactly two of rooms A, B and C are empty”).",
+  "Ogni stanza (o ognuna delle stanze scelte) ha esattamente quel numero di persone, contando solo chi ha la caratteristica, se ce n'è una. Qui in ognuna delle due stanze c'è una sola persona seduta su una sedia; gli altri possono stare dove vogliono.":
+    "Every room (or each of the chosen rooms) holds exactly that number of people, counting only those with the trait, if one is given. Here each of the two rooms has a single person sitting on a chair; the others can be anywhere.",
   "Nelle stanze scelte non ce ne sono due con lo stesso numero di persone: per esempio una ne ha 2, una 1 e una nessuna. Una sola di loro può essere vuota.":
     "No two of the chosen rooms hold the same number of people: for example one has 2, one 1 and one none. Only one of them can be empty.",
   "Su tutta la mappa le persone con quella caratteristica sono esattamente quel numero, e il personaggio è (o non è) una di loro. Qui due persone sono sedute su una sedia, e il personaggio no.":

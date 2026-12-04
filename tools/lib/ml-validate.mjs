@@ -3,7 +3,8 @@
 // what the human solver makes of it (level, hardest reasoning, steps). The same functions back `tools/ml-validate.mjs`,
 // which Python calls as a subprocess (ml/murdoku_ml/validate.py), and the tests.
 //
-//   input   { puzzle, printed?: { placements: [{ name, row, col }] }, maxNodes? }     (row and col from 0)
+//   input   { puzzle, printed?: { placements: [{ name, row, col }] }, maxNodes?, timeMs? }     (row and col from 0)
+//     timeMs   a wall-clock cap on the search too (the review tool: a draft still open must not keep it waiting)
 //   output  { ok, stage, problems, solutionCount, unique, solution, solutions, matchesPrinted, mismatches, culprit, human, declared }
 //     solutions  when there are several: the first ones (up to MAX_LISTED), each { culprit, placements: [{ name, row, col }] }
 //     stage    where it stopped: "shape" (not a valid case), "search" (no / several / unknown solutions), "done"
@@ -60,7 +61,7 @@ export function validateForMl(input) {
   if (out.problems.length > 0) return out;
 
   out.stage = "search";
-  const analysis = analyzePuzzle(puzzle, { maxNodes: input.maxNodes ?? 3_000_000 });
+  const analysis = analyzePuzzle(puzzle, { maxNodes: input.maxNodes ?? 3_000_000, timeMs: input.timeMs ?? null });
   out.solutionCount = analysis.solutionCount ?? 0;
   if (analysis.status === "contradiction" || analysis.status === "none")
     out.problems.push("nessuna soluzione: gli indizi si contraddicono");

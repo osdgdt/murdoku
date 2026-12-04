@@ -44,6 +44,7 @@ export const CLUE_FAMILIES = [
       "sameRoomTogether",
       "roomsWithStateCount",
       "differentPeopleCounts",
+      "peoplePerRoom",
       "emptyRoomsSameSize",
       "sameRoomSizeAs",
     ],

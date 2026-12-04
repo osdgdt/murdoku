@@ -162,21 +162,11 @@ function exactlyNWithPropertySentence(params, puzzle) {
 
 // «Esattamente 2 persone sedute si trovano nella riga 3», «Nessun uomo si trova nella colonna 2»: what `peopleCount` says itself,
 // for the choices that no internal form has (a property in a row or a column, or in rooms with N ≥ 1).
-function peopleCountSentence(params, puzzle, negated) {
-  const count = Number.isFinite(params.count) ? params.count : 1;
-  const one = count === 1;
-  const axis = params.axis || "room"; // the default choice
-  const rooms = idsOf(params.zoneId);
-  const where =
-    axis === "room"
-      ? rooms.length > 1
-        ? t("nelle stanze {rooms}", { rooms: joinAnd(rooms.map((id) => targetLabel(puzzle, id))) })
-        : t("nella stanza {v}", { v: targetLabel(puzzle, params.zoneId) })
-      : axis === "row" || axis === "col"
-        ? t("nella {axis} {index}", { axis: axisNoun(axis), index: params.index })
-        : t("sulla mappa");
+// The people counted by «Quante persone…» and «In ogni stanza…»: «Esattamente due donne», «Nessuno seduto su una sedia», «Esattamente
+// una persona che è accanto a…» (`someone`: «Nessuno…» denied, said «Qualcuno…»).
+function peopleSubject(params, puzzle, count, someone) {
   const prop = params.property;
-  const someone = negated && count === 0; // «Nessuno…» denied: «Qualcuno…»
+  const one = count === 1;
   let subject;
   if (prop === "male")
     subject =
@@ -210,7 +200,7 @@ function peopleCountSentence(params, puzzle, negated) {
       const condition = describeNestedClue(params.customClue, puzzle);
       subject = condition ? t("{head} per cui vale «{condition}»", { head, condition }) : t("{head} che ?", { head });
     } else if (prop === "seated" || prop === "sittingOn") {
-      const seated = count > 1 ? t("sedute") : t("seduta");
+      const seated = count > 1 ? t("sedute") : count === 0 ? t("seduto") : t("seduta"); // «nessuno / qualcuno seduto»
       const state = prop === "seated" ? seated : t("{seated} su {object}", { seated, object: objectTypePhrase(params.objectTypeId) });
       subject = t("{head} {state}", { head, state });
     } else {
@@ -218,9 +208,54 @@ function peopleCountSentence(params, puzzle, negated) {
       subject = count > 1 ? t("{head} che sono {state}", { head, state }) : t("{head} che è {state}", { head, state });
     }
   }
+  return subject;
+}
+
+function peopleCountSentence(params, puzzle, negated) {
+  const count = Number.isFinite(params.count) ? params.count : 1;
+  const axis = params.axis || "room"; // the default choice
+  const rooms = idsOf(params.zoneId);
+  const where =
+    axis === "room"
+      ? rooms.length > 1
+        ? t("nelle stanze {rooms}", { rooms: joinAnd(rooms.map((id) => targetLabel(puzzle, id))) })
+        : t("nella stanza {v}", { v: targetLabel(puzzle, params.zoneId) })
+      : axis === "row" || axis === "col"
+        ? t("nella {axis} {index}", { axis: axisNoun(axis), index: params.index })
+        : t("sulla mappa");
+  const someone = negated && count === 0; // «Nessuno…» denied: «Qualcuno…»
+  const subject = peopleSubject(params, puzzle, count, someone);
   const sentence =
     count > 1 ? t("{subject} si trovano {where}.", { subject, where }) : t("{subject} si trova {where}.", { subject, where });
   return negated && !someone ? notTrue(sentence) : sentence;
+}
+
+// «In ogni stanza c'è esattamente una persona seduta su un tappeto», «In ognuna delle stanze A e B ci sono esattamente 2 donne»,
+// «In nessuna stanza c'è qualcuno accanto a una finestra» (N = 0).
+function peoplePerRoomSentence(params, puzzle, negated) {
+  const count = Number.isFinite(params.count) ? params.count : 1;
+  const chosen = Array.isArray(params.zoneIds) ? params.zoneIds : [];
+  const rooms = joinAnd(chosen.map((id) => targetLabel(puzzle, id)));
+  let sentence;
+  if (chosen.length === 1) {
+    const where = t("Nella stanza {v}", { v: rooms });
+    const subject = lowerFirst(peopleSubject(params, puzzle, count, false));
+    sentence =
+      count === 0
+        ? t("{where} non c'è {subject}.", { where, subject })
+        : count > 1
+          ? t("{where} ci sono {subject}.", { where, subject })
+          : t("{where} c'è {subject}.", { where, subject });
+  } else if (count === 0) {
+    const subject = lowerFirst(peopleSubject(params, puzzle, 0, true));
+    const where = chosen.length ? t("In nessuna delle stanze {rooms}", { rooms }) : t("In nessuna stanza");
+    sentence = t("{where} c'è {subject}.", { where, subject });
+  } else {
+    const subject = lowerFirst(peopleSubject(params, puzzle, count, false));
+    const where = chosen.length ? t("In ognuna delle stanze {rooms}", { rooms }) : t("In ogni stanza");
+    sentence = count > 1 ? t("{where} ci sono {subject}.", { where, subject }) : t("{where} c'è {subject}.", { where, subject });
+  }
+  return negated ? notTrue(sentence) : sentence;
 }
 
 export const SCENE_CLUES = {
@@ -415,6 +450,26 @@ export const SCENE_CLUES = {
         ? t("Nelle stanze {rooms} c'è lo stesso numero di persone.", { rooms })
         : t("Nelle stanze {rooms} c'è un numero diverso di persone.", { rooms });
     },
+  },
+  // «C'era esattamente una persona su un tappeto in ogni stanza»: the same count in every room (or in each of the chosen ones),
+  // optionally only of the people that have a property.
+  peoplePerRoom: {
+    scope: "generic",
+    label: t("In ogni stanza ci sono N persone (che sono...)"),
+    params: [
+      ...withCompare({ name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone per stanza (0 = nessuno)") }),
+      { ...optionalPropertyParams[0], default: "" }, // «chiunque»: everybody counts
+      ...optionalPropertyParams.slice(1),
+      {
+        name: "zoneIds",
+        kind: "characterOrObjectMulti",
+        onlyZones: true,
+        optional: true,
+        label: t("Solo in queste stanze (vuoto = ogni stanza)"),
+      },
+    ],
+    describe: (params, puzzle) => peoplePerRoomSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => peoplePerRoomSentence(params, puzzle, true),
   },
   emptyRoomsSameSize: {
     scope: "generic",

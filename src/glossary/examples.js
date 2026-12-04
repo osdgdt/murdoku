@@ -957,6 +957,28 @@ export const ENTRIES = [
     falseCast: { c: [2, 3] },
   },
   {
+    id: "peoplePerRoom",
+    type: "peoplePerRoom",
+    family: "scene",
+    owner: null,
+    params: { count: 1, property: "sittingOn", objectTypeId: "chair" },
+    explain: () =>
+      t(
+        "Ogni stanza (o ognuna delle stanze scelte) ha esattamente quel numero di persone, contando solo chi ha la caratteristica, se ce n'è una. Qui in ognuna delle due stanze c'è una sola persona seduta su una sedia; gli altri possono stare dove vogliono."
+      ),
+    world: {
+      map: TWO_ROOMS,
+      rooms: ROOM_NAMES,
+      objects: [
+        { type: "chair", at: [1, 1] },
+        { type: "chair", at: [3, 1] },
+        { type: "chair", at: [2, 4] },
+      ],
+      cast: { a: { at: [1, 1] }, b: { at: [2, 4] }, c: { at: [4, 0] } },
+    },
+    falseCast: { a: [0, 2] },
+  },
+  {
     id: "emptyRoomsSameSize",
     type: "emptyRoomsSameSize",
     family: "scene",

@@ -9,6 +9,8 @@ import {
   objectTypePhrase,
   describeNestedClue,
   withCompare,
+  isSeatPhrase,
+  onPhrase,
 } from "./shared.js";
 
 // «Nella sua stanza ci sono esattamente due uomini che sono accanto a uno scaffale»: how many people (the owner included) of the
@@ -39,7 +41,7 @@ function peopleInOwnRoomSentence(params, puzzle) {
   if (prop === "seated" || prop === "sittingOn") {
     // the participle agrees with the people it speaks of
     const seated = one ? (gender === "female" ? t("seduta") : t("seduto")) : gender === "female" ? t("sedute") : t("seduti");
-    state = prop === "seated" ? seated : t("{seated} su {object}", { seated, object: objectTypePhrase(params.objectTypeId) });
+    state = prop === "seated" ? seated : onPhrase(params.objectTypeId, seated);
   } else {
     state = describeProperty(params, puzzle);
   }
@@ -57,7 +59,7 @@ function allInOwnRoomSentence(params, puzzle) {
   } else if (prop === "male") state = t("uomini");
   else if (prop === "female") state = t("donne");
   else if (prop === "seated") state = t("seduti");
-  else if (prop === "sittingOn") state = t("seduti su {object}", { object: objectTypePhrase(params.objectTypeId) });
+  else if (prop === "sittingOn") state = onPhrase(params.objectTypeId, t("seduti"));
   else state = describeProperty(params, puzzle);
   return withSelf
     ? t("Tutti nella sua stanza sono {state}, lui/lei compreso.", { state })
@@ -294,7 +296,9 @@ export const ROOMS_CLUES = {
         case "standing":
           return t("È l'unica persona in piedi.");
         case "sittingOn":
-          return t("È l'unica persona seduta su {object}.", { object: objectTypePhrase(params.objectTypeId) });
+          return isSeatPhrase(params.objectTypeId)
+            ? t("È l'unica persona seduta su {object}.", { object: objectTypePhrase(params.objectTypeId) })
+            : t("È l'unica persona su {object}.", { object: objectTypePhrase(params.objectTypeId) });
         case "adjacentTo":
           return t("È l'unica persona accanto a {target}.", { target: targetLabel(puzzle, params.targetId) });
         case "custom": {

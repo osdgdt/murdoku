@@ -13,6 +13,7 @@ import {
   optionalPropertyParams,
   propertyAfterSomeone,
   withCompare,
+  isSeatPhrase,
 } from "./shared.js";
 import { isObjectTypeMount, carPartOf } from "../icons.js";
 import { DIRECTIONS, DIRECTION_LABELS } from "../../util/geometry.js";
@@ -28,7 +29,9 @@ function extremePerson(params, puzzle) {
     case "adjacentTo":
       return t("la persona accanto a {target}", { target: targetLabel(puzzle, params.targetId) });
     case "sittingOn":
-      return t("la persona seduta su {object}", { object: objectTypePhrase(params.objectTypeId) });
+      return isSeatPhrase(params.objectTypeId)
+        ? t("la persona seduta su {object}", { object: objectTypePhrase(params.objectTypeId) })
+        : t("la persona su {object}", { object: objectTypePhrase(params.objectTypeId) });
     case "seated":
       return t("la persona seduta");
     case "standing":

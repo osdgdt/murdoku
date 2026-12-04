@@ -116,7 +116,7 @@ export const PERSON_PROPERTY_LABELS = {
   adjacentTo: t("accanto a..."),
   male: t("un uomo"),
   female: t("una donna"),
-  sittingOn: t("seduto su..."),
+  sittingOn: t("seduto su... / su un oggetto..."),
   // Distinct from "seduto su..." (un tipo di oggetto specifico): questa vale
   // per qualunque oggetto su cui ci si può sedere (sedia, sgabello, ecc.),
   // senza doverne scegliere uno.
@@ -134,6 +134,14 @@ export const OBJECT_TYPE_IDS = Object.keys(OBJECT_TYPES);
 // (chair, stool): the choices of "si trova su…" and "seduto su…".
 export const STANDABLE_TYPE_IDS = OBJECT_TYPE_IDS.filter(isObjectTypeOccupiable);
 export const SEAT_TYPE_IDS = OBJECT_TYPE_IDS.filter(isObjectTypeSeat);
+// «seduto su una sedia» but «su un tappeto»: the property «seduto su… / su un oggetto…» takes every object one can stand on; the
+// participle is said only when all the types chosen are seats
+export const isSeatPhrase = (objectTypeId) => [].concat(objectTypeId ?? []).every((id) => id === "anySeat" || isObjectTypeSeat(id));
+export function onPhrase(objectTypeId, seated) {
+  const object = objectTypePhrase(objectTypeId);
+  return isSeatPhrase(objectTypeId) ? t("{seated} su {object}", { seated, object }) : t("su {object}", { object });
+}
+const NON_SEAT_STANDABLE_IDS = STANDABLE_TYPE_IDS.filter((id) => !isObjectTypeSeat(id));
 export const OBJECT_TYPE_LABELS = Object.fromEntries(OBJECT_TYPE_IDS.map((id) => [id, OBJECT_TYPES[id].label]));
 export const SHORT_DIRECTION_LABELS = { north: t("Nord"), south: t("Sud"), east: t("Est"), west: t("Ovest") };
 export const SUPERLATIVE_DIRECTION_LABELS = { north: t("a nord"), south: t("a sud"), east: t("a est"), west: t("a ovest") };
@@ -151,10 +159,7 @@ export function describeProperty(params, puzzle) {
     // instead of the ungrammatical "...seduto...". Every other caller of
     // describeProperty simply never sets onlyGender, so this stays "seduto".
     case "sittingOn":
-      return t("{seated} su {object}", {
-        seated: params.onlyGender === "female" ? t("seduta") : t("seduto"),
-        object: objectTypePhrase(params.objectTypeId),
-      });
+      return onPhrase(params.objectTypeId, params.onlyGender === "female" ? t("seduta") : t("seduto"));
     case "seated":
       return params.onlyGender === "female" ? t("seduta") : t("seduto");
     case "standing":
@@ -249,9 +254,10 @@ export const propertyParams = [
     name: "objectTypeId",
     kind: "enum",
     multi: true,
-    values: SEAT_TYPE_IDS,
+    values: [...SEAT_TYPE_IDS, ...NON_SEAT_STANDABLE_IDS],
+    laterValues: NON_SEAT_STANDABLE_IDS, // (a tappeto, a horse… came later: the random cases of the tests leave them out)
     labels: OBJECT_TYPE_LABELS,
-    label: t("Tipo di oggetto (se 'seduto su')"),
+    label: t("Tipo di oggetto (se 'seduto su / su un oggetto')"),
   },
   {
     name: "personIds",

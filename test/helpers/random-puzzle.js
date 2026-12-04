@@ -96,7 +96,7 @@ export function randomParam(p, random, ctx) {
   const pick = (list) => list[Math.floor(random() * list.length)];
   switch (p.kind) {
     case "enum":
-      return pick(p.values.filter((v) => v !== "custom" && !NEWER_OBJECT_TYPE_IDS.has(v)));
+      return pick(p.values.filter((v) => v !== "custom" && !NEWER_OBJECT_TYPE_IDS.has(v) && !p.laterValues?.includes(v)));
     case "number":
       return (p.min ?? 1) + Math.floor(random() * 3);
     case "character":

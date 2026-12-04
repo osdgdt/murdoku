@@ -38,14 +38,11 @@ export const tests = [
     name: "in tutto N persone… e lui/lei: le frasi",
     fn: () => {
       const { puzzle, people } = scene();
-      assertEqual(
-        describeClue(clueOf(people[0], 2, "out"), puzzle),
-        "In tutto 2 persone sono sedute su un tappeto, ma lui/lei non è tra queste."
-      );
-      assertEqual(describeClue(clueOf(people[0], 1, "in"), puzzle), "In tutto una persona è seduta su un tappeto, ed è lui/lei.");
+      assertEqual(describeClue(clueOf(people[0], 2, "out"), puzzle), "In tutto 2 persone sono su un tappeto, ma lui/lei non è tra queste.");
+      assertEqual(describeClue(clueOf(people[0], 1, "in"), puzzle), "In tutto una persona è su un tappeto, ed è lui/lei.");
       assertEqual(
         describeClue({ ...clueOf(people[0], 2, "out"), negate: true }, puzzle),
-        "Non è vero che in tutto 2 persone sono sedute su un tappeto, ma lui/lei non è tra queste."
+        "Non è vero che in tutto 2 persone sono su un tappeto, ma lui/lei non è tra queste."
       );
     },
   },

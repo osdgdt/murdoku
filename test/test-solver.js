@@ -4022,10 +4022,13 @@ export const tests = [
     },
   },
   {
-    name: "i controlli «seduto su…» offrono solo le sedute; «si trova su…» anche il tappeto, mai porte o scaffali",
+    name: "i controlli «seduto su… / su un oggetto…» offrono prima le sedute, poi gli altri oggetti su cui si sta; mai porte o scaffali",
     fn: () => {
-      const seatChoices = CLUE_TYPES.someoneInRoomWithProperty.params.find((p) => p.name === "objectTypeId").values;
-      assertEqual([...seatChoices].sort().join(","), "bench,chair,stool,throne", "sedie, sgabelli, panche e troni");
+      const param = CLUE_TYPES.someoneInRoomWithProperty.params.find((p) => p.name === "objectTypeId");
+      const seats = param.values.filter((id) => !param.laterValues.includes(id));
+      assertEqual([...seats].sort().join(","), "bench,chair,stool,throne", "prima sedie, sgabelli, panche e troni");
+      assert(param.values.includes("carpet"), "poi anche il tappeto");
+      for (const id of ["door", "shelf", "barrel"]) assert(!param.values.includes(id), `non si sta sopra: ${id}`);
       const standChoices = CLUE_TYPES.onObjectType.params.find((p) => p.name === "objectTypeId").values;
       for (const id of ["carpet", "chair", "stool", "bed", "bench", "throne", "bearskin", "pallet"])
         assert(standChoices.includes(id), `si sta sopra: ${id}`);

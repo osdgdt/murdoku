@@ -10,6 +10,8 @@ import {
   objectTypePhrase,
   lowerFirst,
   withCompare,
+  isSeatPhrase,
+  onPhrase,
 } from "./shared.js";
 import { isIdSet, idsOf } from "../targetSets.js";
 
@@ -132,6 +134,10 @@ function exactlyNWithPropertySentence(params, puzzle) {
       return one ? t("Esattamente una persona è in piedi.") : t("Esattamente {count} persone sono in piedi.", { count });
     case "sittingOn": {
       const object = objectTypePhrase(params.objectTypeId);
+      if (!isSeatPhrase(params.objectTypeId))
+        return one
+          ? t("Esattamente una persona è su {object}.", { object })
+          : t("Esattamente {count} persone sono su {object}.", { count, object });
       return one
         ? t("Esattamente una persona è seduta su {object}.", { object })
         : t("Esattamente {count} persone sono sedute su {object}.", { count, object });
@@ -201,7 +207,7 @@ function peopleSubject(params, puzzle, count, someone) {
       subject = condition ? t("{head} per cui vale «{condition}»", { head, condition }) : t("{head} che ?", { head });
     } else if (prop === "seated" || prop === "sittingOn") {
       const seated = count > 1 ? t("sedute") : count === 0 ? t("seduto") : t("seduta"); // «nessuno / qualcuno seduto»
-      const state = prop === "seated" ? seated : t("{seated} su {object}", { seated, object: objectTypePhrase(params.objectTypeId) });
+      const state = prop === "seated" ? seated : onPhrase(params.objectTypeId, seated);
       subject = t("{head} {state}", { head, state });
     } else {
       const state = describeProperty(params, puzzle);

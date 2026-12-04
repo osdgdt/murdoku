@@ -19,13 +19,14 @@ class ValidatorError(RuntimeError):
     """Node non c'è, o il ponte non ha risposto (diverso da «il caso non è valido»: quello sta nel rapporto)."""
 
 
-def validate_case(puzzle: dict, printed: list[dict] | None = None, *, max_nodes: int | None = None, timeout: float = 300) -> dict:
+def validate_case(puzzle: dict, printed: list[dict] | None = None, *, max_nodes: int | None = None, time_ms: int | None = None, timeout: float = 300) -> dict:
     """Rapporto del solver su un caso.
 
     `puzzle`: il caso nel formato `.murdoku.json` dell'app. `printed`: la soluzione stampata come
     [{"name": "Anna", "row": 0, "col": 1}, ...] (righe e colonne da 0), oppure None.
     Il rapporto ha: ok, stage ("shape" | "search" | "done"), problems, solutionCount, unique, solution, matchesPrinted,
     mismatches, culprit, human (livello e passi del solver umano), declared.
+    `time_ms`: un tetto di tempo alla ricerca (oltre a quello dei nodi); superato, il rapporto dice che la ricerca non è finita.
     """
     node = shutil.which("node")
     if node is None:
@@ -35,6 +36,8 @@ def validate_case(puzzle: dict, printed: list[dict] | None = None, *, max_nodes:
         payload["printed"] = {"placements": printed}
     if max_nodes is not None:
         payload["maxNodes"] = max_nodes
+    if time_ms is not None:
+        payload["timeMs"] = time_ms
     try:
         done = subprocess.run(
             [node, str(BRIDGE)], input=json.dumps(payload), capture_output=True, text=True, timeout=timeout, cwd=REPO_ROOT, check=False

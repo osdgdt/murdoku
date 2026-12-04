@@ -51,6 +51,7 @@ export const NEWER_TYPE_IDS = new Set([
   "inOwnRoom",
   "peopleCount",
   "differentPeopleCounts",
+  "peoplePerRoom",
   "countAndSelf",
   "edgeLine",
 ]);

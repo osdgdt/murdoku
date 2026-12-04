@@ -10,6 +10,16 @@ import { buildPredicate } from "./index.js";
 // undefined means "not enough information yet to decide" (used by the solver
 // for partial-assignment pruning); solver treats undefined as "not violated yet".
 
+// A count that is certainly at least `lo` and at most `hi` (Infinity: not known yet), against the clue's number: «esattamente»
+// (the default), «almeno», «al massimo» or «un numero qualsiasi» (clues/shared.js withCompare). Decided as soon as it can be.
+export function countVerdict(lo, hi, wanted, cmp) {
+  if (cmp === "any") return true;
+  if (cmp === "atLeast") return lo >= wanted ? true : hi < wanted ? false : undefined;
+  if (cmp === "atMost") return hi <= wanted ? true : lo > wanted ? false : undefined;
+  if (lo > wanted || hi < wanted) return false;
+  return lo === hi ? lo === wanted : undefined;
+}
+
 export function posOfCharacter(placementMap, characterId) {
   return placementMap.get(characterId) || null;
 }
@@ -225,6 +235,21 @@ export function victimId(puzzle) {
 // instead of combining two facts about the same person. Returns undefined
 // only when the character itself isn't placed yet, or the nested/adjacentTo
 // condition can't be resolved yet either.
+// The nested clue of a «custom» property, built once per person while the same placement map is searched (a search fills one map,
+// a hypothesis gets its own), not on every check: building is far slower than judging. Tied to the map, so a later solve, after
+// the case or the clue changed, builds it anew.
+const CUSTOM_PREDICATES = new WeakMap(); // pm -> customClue -> characterId -> predicate
+function customPredicate(pm, puzzle, customClue, sub) {
+  if (!pm || typeof pm !== "object") return buildPredicate(sub, puzzle);
+  let byClue = CUSTOM_PREDICATES.get(pm);
+  if (!byClue) CUSTOM_PREDICATES.set(pm, (byClue = new WeakMap()));
+  let byPerson = byClue.get(customClue);
+  if (!byPerson) byClue.set(customClue, (byPerson = new Map()));
+  let predicate = byPerson.get(sub.characterId);
+  if (!predicate) byPerson.set(sub.characterId, (predicate = buildPredicate(sub, puzzle)));
+  return predicate;
+}
+
 export function characterHasProperty(puzzle, pm, characterId, params, isComplete) {
   const pos = posOfCharacter(pm, characterId);
   if (!pos) return undefined;
@@ -262,7 +287,7 @@ export function characterHasProperty(puzzle, pm, characterId, params, isComplete
         params: params.customClue.params || {},
         negate: params.customClue.negate,
       };
-      return buildPredicate(sub, puzzle)(pm, isComplete);
+      return customPredicate(pm, puzzle, params.customClue, sub)(pm, isComplete);
     }
     case "several":
       return combineConditions(params, (condition) => characterHasProperty(puzzle, pm, characterId, condition, isComplete));

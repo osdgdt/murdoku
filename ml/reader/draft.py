@@ -679,6 +679,12 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
     return puzzle, printed, problems, analysis
 
 
+# Il tetto di tempo della ricerca quando si controlla una bozza (dal tool di revisione, a ogni salvataggio): una bozza ancora
+# aperta, con pochi indizi, farebbe esplorare al solver milioni di casi (minuti) prima di dire «non so». I casi completi finora
+# si risolvono in pochi secondi.
+CHECK_TIME_MS = 20_000
+
+
 def check(draft: dict) -> dict:
     """Montaggio + giudizio del solver. `verdict`: ok | da_correggere | non_valido."""
     puzzle, printed, problems, analysis = assemble(draft)
@@ -688,7 +694,7 @@ def check(draft: dict) -> dict:
         return result
     result["unsupported"] = sorted(set(result["unsupported"]) | {c for a in analysis for c in a["unsupported"]})
     try:
-        report = validate_case(puzzle, printed or None)
+        report = validate_case(puzzle, printed or None, time_ms=CHECK_TIME_MS)
     except Exception as error:  # Node assente, ponte rotto: si dice, non si inventa
         result["problems"].append(f"solver non raggiungibile: {error}")
         result["verdict"] = "non_valido"
@@ -722,7 +728,7 @@ def refine_with_solver(draft: dict) -> dict:
     if puzzle is None:
         return {"changed": [], "notes": ["il caso non è ancora completo: " + "; ".join(problems)]}
     try:
-        report = validate_case(puzzle, None)
+        report = validate_case(puzzle, None, time_ms=CHECK_TIME_MS)
     except Exception as error:
         return {"changed": [], "notes": [f"solver non raggiungibile: {error}"]}
     if not report.get("unique"):

@@ -14,6 +14,7 @@ import {
   characterHasProperty,
   personHasProperty,
   targetGroups,
+  countVerdict,
 } from "./helpers.js";
 
 // A clue about a PAIR of people (`targetAId`, `targetBId`), each one a person or a set: it holds when some pair (one of each side,
@@ -66,8 +67,7 @@ export const builders = {
         if (has === true) yes++;
         else undetermined++;
       }
-      if (yes > wanted || yes + undetermined < wanted) return false; // too many already, or not enough left to reach N
-      return undetermined === 0 ? yes === wanted : undefined;
+      return countVerdict(yes, yes + undetermined, wanted, params.countCompare); // too many already, or not enough left: false
     };
   },
 
@@ -85,8 +85,7 @@ export const builders = {
         const pos = posOfCharacter(pm, c.id);
         if (pos && inside(pos)) count++;
       }
-      if (count > wanted) return false;
-      return isComplete ? count === wanted : undefined;
+      return countVerdict(count, isComplete ? count : Infinity, wanted, params.countCompare);
     };
   },
 
@@ -99,14 +98,13 @@ export const builders = {
       if (!same) {
         const targets = resolveTargetPositions(pm, puzzle, params.targetId);
         if (targets === null) return undefined;
-        if (targets.length === 0) return wanted === 0; // nothing to be near: only «nobody» holds (vacuously); «exactly N» is existential
+        if (targets.length === 0) return countVerdict(0, 0, wanted, params.countCompare); // nothing to be near: only «nobody» holds (vacuously); «exactly N» is existential
         let count = 0;
         for (const c of puzzle.characters) {
           const pos = posOfCharacter(pm, c.id);
           if (pos && targets.some((t) => isNextTo(puzzle, pos, t))) count++;
         }
-        if (count > wanted) return false;
-        return isComplete ? count === wanted : undefined;
+        return countVerdict(count, isComplete ? count : Infinity, wanted, params.countCompare);
       }
       const groups = groupsOf(pm);
       if (groups === null) return undefined;
@@ -158,13 +156,52 @@ export const builders = {
       }
       if (params.state === "empty") {
         const guaranteedEmpty = totalZones - occupiedZones.size;
-        if (guaranteedEmpty < params.count) return false;
-        return isComplete ? guaranteedEmpty === params.count : undefined;
+        // the rooms empty now can only fill up: at most `guaranteedEmpty` in the end
+        return countVerdict(isComplete ? guaranteedEmpty : -Infinity, guaranteedEmpty, params.count, params.countCompare);
       }
       // "occupied": occupiedZones.size only ever grows, so overshooting the
       // target now is definite — it can't come back down.
-      if (occupiedZones.size > params.count) return false;
-      return isComplete ? occupiedZones.size === params.count : undefined;
+      return countVerdict(occupiedZones.size, isComplete ? occupiedZones.size : Infinity, params.count, params.countCompare);
+    };
+  },
+
+  // «In ogni stanza esattamente N persone (che sono…)»: each room (or each chosen one) counted on its own. A person not placed yet
+  // could still go to any of them; and a person can fill the gap of one room only, so the rooms still short of N together need
+  // at most as many as are left to place.
+  peoplePerRoom: ({ puzzle, params }) => {
+    const wanted = Number.isFinite(params.count) ? params.count : 1;
+    const cmp = params.countCompare;
+    const chosen = Array.isArray(params.zoneIds) && params.zoneIds.length ? params.zoneIds : puzzle.grid.zones.map((z) => z.id);
+    const rooms = [...new Set(chosen)];
+    return (pm, isComplete) => {
+      const yes = new Map(rooms.map((id) => [id, 0]));
+      const maybe = new Map(rooms.map((id) => [id, 0]));
+      let floating = 0;
+      for (const c of puzzle.characters) {
+        const has = params.property ? personHasProperty(puzzle, pm, c, params, isComplete) : true;
+        if (has === false) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) {
+          floating++;
+          continue;
+        }
+        const z = zoneAt(puzzle, pos);
+        if (!yes.has(z)) continue;
+        if (has === true) yes.set(z, yes.get(z) + 1);
+        else maybe.set(z, maybe.get(z) + 1);
+      }
+      let undecided = false;
+      let short = 0;
+      for (const id of rooms) {
+        const lo = yes.get(id);
+        const hi = lo + maybe.get(id) + floating;
+        const verdict = countVerdict(lo, hi, wanted, cmp);
+        if (verdict === false) return false;
+        if (verdict === undefined) undecided = true;
+        if (cmp !== "atMost" && cmp !== "any") short += Math.max(0, wanted - lo - maybe.get(id));
+      }
+      if (short > floating) return false;
+      return undecided ? undefined : true;
     };
   },
 
@@ -327,8 +364,7 @@ export const builders = {
         if (has === true) yes++;
         else if (has === undefined) undetermined++;
       }
-      if (yes > wanted || yes + undetermined < wanted) return false; // too many already, or not enough left to reach N
-      return undetermined === 0 ? yes === wanted : undefined;
+      return countVerdict(yes, yes + undetermined, wanted, params.countCompare); // too many already, or not enough left: false
     };
   },
 

@@ -11,6 +11,7 @@ import {
   characterHasProperty,
   personHasProperty,
   createWitnessCheck,
+  countVerdict,
 } from "./helpers.js";
 import { sameFloor, floorOf } from "../../model/sectors.js";
 import { idsOf } from "../../model/targetSets.js";
@@ -57,8 +58,7 @@ export const builders = {
         const pos = posOfCharacter(pm, c.id);
         if (pos && rooms.has(zoneAt(puzzle, pos))) inside++;
       }
-      if (inside > count) return false;
-      return isComplete ? inside === count : undefined;
+      return countVerdict(inside, isComplete ? inside : Infinity, count, params.countCompare);
     };
   },
   inRoom: ({ clue, puzzle, ownerId, params }) => {
@@ -308,8 +308,7 @@ export const builders = {
         if (has === true) yes++;
         else if (has === undefined) undetermined++;
       }
-      if (yes > wanted || yes + undetermined < wanted) return false; // too many already, or not enough left to reach N
-      return undetermined === 0 ? yes === wanted : undefined;
+      return countVerdict(yes, yes + undetermined, wanted, params.countCompare); // too many already, or not enough left: false
     };
   },
 

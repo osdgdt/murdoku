@@ -26,14 +26,39 @@ const BUILDERS = { ...placement, ...rooms, ...scene, ...logic, ...roles, ...terr
 // «Almeno N» is «esattamente N, o N+1, o…» up to what the map can hold, «al massimo N» is «esattamente il minimo, …, o N», «un numero
 // qualsiasi» is any of them (or no number at all, when the number may be left out): each one the exact clue the builders know, so
 // the verdict (and what it can already rule out on a partial board) is as sound as theirs.
+// The counts that know «almeno / al massimo / un numero qualsiasi» themselves (their builder reads `countCompare`, helpers.js
+// countVerdict): one predicate that counts once, instead of one per possible number. «Quante persone…» goes to the general
+// builder (its narrow forms, like «nessuno che è…» for 0, say only «esattamente»).
+function nativeCountClue(clue, loose) {
+  if (loose.length !== 1 || loose[0].param.name !== "count") return null;
+  const params = clue.params || {};
+  const cmp = loose[0].cmp;
+  if (clue.type === "peopleCount") return { ...clue, params: { ...params, countCompare: cmp } };
+  const native =
+    (clue.type === "inOwnRoom" && params.who === "count") ||
+    (clue.type === "inRoom" && Number.isFinite(params.count)) ||
+    (clue.type === "peopleNear" && !(params.together === "same" && params.count > 1)) ||
+    clue.type === "roomsWithStateCount" ||
+    clue.type === "peoplePerRoom" ||
+    clue.type === "countAndSelf";
+  if (!native) return null;
+  const narrow = narrowClue(clue);
+  return { ...narrow, params: { ...narrow.params, countCompare: cmp } };
+}
+
 function looseNumberPredicate(original, puzzle) {
   const clue = currentClue(original);
-  const [loose] = looseNumbers(clue);
-  if (!loose) return null;
-  const { param, cmp } = loose;
+  const loose = looseNumbers(clue);
+  if (loose.length === 0) return null;
+  const native = nativeCountClue(clue, loose);
+  if (native) {
+    const build = BUILDERS[native.type];
+    return build ? build({ clue: native, puzzle, ownerId: native.characterId, params: native.params }) : () => undefined;
+  }
+  const [{ param, cmp }] = loose;
   const n = clue.params[param.name];
   const { rows, cols } = puzzle.grid.size;
-  const top = Math.max(puzzle.characters.length, puzzle.grid.zones.length, rows, cols, puzzle.grid.objects.length) + 1;
+  const top = Math.max(puzzle.characters.length, puzzle.grid.zones.length, rows, cols) + 1;
   const low = param.min ?? 0;
   const range = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
   const values =

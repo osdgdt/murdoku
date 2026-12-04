@@ -46,3 +46,18 @@ def test_senza_node_si_dice(monkeypatch):
     monkeypatch.setattr("shutil.which", lambda name: None)
     with pytest.raises(ValidatorError):
         validate_case(puzzle())
+
+
+def test_tetto_di_tempo_arriva_al_solver(monkeypatch):
+    import subprocess
+
+    seen = {}
+    real = subprocess.run
+
+    def spy(*args, **kwargs):
+        seen.update(json.loads(kwargs["input"]))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", spy)
+    report = validate_case(puzzle(), time_ms=20_000)
+    assert seen["timeMs"] == 20_000 and report["ok"]

@@ -435,4 +435,54 @@ export const tests = [
       for (const id of INTERNAL_FORMS) assert(!types.has(id), `${id} suggerito col nome vecchio`);
     },
   },
+  {
+    name: "aloneInRooms (offerto per pochi giorni, poi sostituito senza migrazione): diventa «in queste stanze, una persona sola», anche in un documento già al formato attuale",
+    fn: () => {
+      const { puzzle, people, north, south } = scene();
+      const [a, b] = people;
+      const old = { id: "x", characterId: a.id, type: "aloneInRooms", params: { zoneIds: [north.id] } };
+      const spec = upgradeClueSpec(copy(old));
+      assertEqual(spec.type, "inRoom");
+      assertEqual(JSON.stringify(spec.params), JSON.stringify({ zoneId: north.id, count: 1 }));
+      assertEqual(
+        JSON.stringify(upgradeClueSpec(copy({ type: "aloneInRooms", params: { zoneIds: [north.id, south.id] } })).params),
+        JSON.stringify({ zoneId: [north.id, south.id], count: 1 })
+      );
+      // read straight from a document that no migration will touch any more: the sentence and the truth of today
+      assert(!/sconosciuto/i.test(describeClue(old, puzzle)), describeClue(old, puzzle));
+      const truth = (pm) => buildPredicate(old, puzzle)(pm, true);
+      assertEqual(
+        truth(
+          new Map([
+            [a.id, { row: 0, col: 0 }],
+            [b.id, { row: 2, col: 1 }],
+          ])
+        ),
+        true,
+        "A sola a Nord"
+      );
+      assertEqual(
+        truth(
+          new Map([
+            [a.id, { row: 0, col: 0 }],
+            [b.id, { row: 1, col: 1 }],
+          ])
+        ),
+        false,
+        "B anche a Nord"
+      );
+      assertEqual(
+        truth(
+          new Map([
+            [a.id, { row: 2, col: 0 }],
+            [b.id, { row: 0, col: 1 }],
+          ])
+        ),
+        false,
+        "A a Sud"
+      );
+      const doc = { schemaVersion: CURRENT_SCHEMA_VERSION, clues: [copy(old)] };
+      assertEqual(currentClue(doc.clues[0]).type, "inRoom");
+    },
+  },
 ];

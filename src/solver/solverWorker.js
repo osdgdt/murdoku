@@ -8,8 +8,8 @@
 // imported modules touch document/window).
 //
 // Protocol:
-//   request  -> { id: number, type: "computeHintChain"|"deriveSolution"|"checkUniqueness"|"analyze"|"compose", payload,
-//                 progress?: boolean }
+//   request  -> { id: number, type: "computeHintChain"|"deriveSolution"|"checkUniqueness"|"analyze"|"compose"|"entails"|
+//                 "findPremises"|"verifyDeductions"|"deductionsFromSolver", payload, progress?: boolean }
 //   response -> { id: number, ok: true, result } | { id: number, ok: false, error: string }
 //   while it works, and only for a request that set `progress`:  { id: number, progress: number }  (0..1, an estimate,
 //   never going back); these are not answers: the request stays open until the one with `ok`
@@ -38,6 +38,25 @@ const ready = (async () => {
     checkUniqueness: (payload, report) => checkUniqueness(payload.puzzle, { ...(payload.options || {}), onProgress: report }),
     analyze: (payload, report) => analyzePuzzle(payload.puzzle, { ...(payload.options || {}), onProgress: report }),
     compose: (payload, report) => proposeClueSet(payload.puzzle, { ...(payload.options || {}), onProgress: report }),
+    // the path editor (editor/deductionsEditor.js): its modules are loaded the first time it asks
+    entails: async (payload) => {
+      const { entails } = await import("./deductions/entails.js");
+      const witness = {};
+      const answer = entails(payload.puzzle, { ...payload.query, witness });
+      return { answer, counterexample: witness.placements ?? null };
+    },
+    findPremises: async (payload) => {
+      const { findPremises } = await import("./deductions/fromSolver.js");
+      return findPremises(payload.puzzle, payload.query);
+    },
+    verifyDeductions: async (payload, report) => {
+      const { verifyDeductions } = await import("./deductions/verify.js");
+      return verifyDeductions(payload.puzzle, payload.deductions, { onProgress: report ? (done, total) => report(done / total) : null });
+    },
+    deductionsFromSolver: async (payload, report) => {
+      const { deductionsFromSolver } = await import("./deductions/fromSolver.js");
+      return deductionsFromSolver(payload.puzzle, { onProgress: report ? (done, total) => report(done / total) : null });
+    },
   };
 })();
 
@@ -56,7 +75,7 @@ self.onmessage = async (event) => {
   }
   try {
     const report = progress ? (fraction) => self.postMessage({ id, progress: fraction }) : null;
-    self.postMessage({ id, ok: true, result: handler(payload, report) });
+    self.postMessage({ id, ok: true, result: await handler(payload, report) });
   } catch (err) {
     self.postMessage({ id, ok: false, error: (err && err.message) || String(err) });
   }

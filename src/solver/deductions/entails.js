@@ -9,6 +9,8 @@
 // on the case with only the cited clues; "no" when one is found; "unknown" when the work budget ends first.
 //
 // Premises that contradict each other entail anything ("yes"): that is the case inside a hypothesis that is about to fail.
+// `witness` (an object, optional): when the answer is "no", its `placements` is set to the counterexample found —
+// [{ characterId, row, col }], everybody placed, the premises kept and the conclusion broken (what the path editor shows).
 import { solvePuzzle, unaryDomains } from "../solver.js";
 import { humanSolve } from "../techniques/engine.js";
 import { buildPredicates } from "../predicates/index.js";
@@ -156,19 +158,25 @@ function remember(ctx, placements) {
   if (ctx.pool.length > POOL_SIZE) ctx.pool.shift();
 }
 
-// A counterexample already known that fits: inside the domains (the facts, the conclusion broken) and keeping the cited clues.
+// A counterexample already known that fits (its Map, or null): inside the domains (the facts, the conclusion broken) and keeping
+// the cited clues.
 function knownCounterexample(ctx, domains, predicates) {
   const allowed = [...domains].map(([id, list]) => [id, new Set(list.map(key))]);
   search: for (let i = ctx.pool.length - 1; i >= 0; i--) {
     const placement = ctx.pool[i];
     for (const [id, set] of allowed) if (!set.has(key(placement.get(id)))) continue search;
     for (const { predicate } of predicates) if (predicate(placement, true) === false) continue search;
-    return true;
+    return placement;
   }
-  return false;
+  return null;
 }
 
-export function entails(puzzle, { facts = [], clueIds = [], conclusion, maxWork = ENTAILS_MAX_WORK, stats = null, context = null }) {
+const listOf = (map) => [...map].map(([characterId, cell]) => ({ characterId, row: cell.row, col: cell.col }));
+
+export function entails(
+  puzzle,
+  { facts = [], clueIds = [], conclusion, maxWork = ENTAILS_MAX_WORK, stats = null, context = null, witness = null }
+) {
   // «these people are there»: each of them is, one by one
   if (conclusion.type === "solution") {
     let answer = "yes";
@@ -180,6 +188,7 @@ export function entails(puzzle, { facts = [], clueIds = [], conclusion, maxWork 
         maxWork,
         stats,
         context,
+        witness,
       });
       if (one === "no") return "no";
       if (one === "unknown") answer = "unknown";
@@ -226,7 +235,11 @@ export function entails(puzzle, { facts = [], clueIds = [], conclusion, maxWork 
       throw new Error(`unknown fact type ${conclusion.type}`);
   }
   if (!matchingFilter(puzzle, domains)) return "yes";
-  if (ctx.plain && knownCounterexample(ctx, domains, predicates)) return "no";
+  const known = ctx.plain ? knownCounterexample(ctx, domains, predicates) : null;
+  if (known) {
+    if (witness) witness.placements = listOf(known);
+    return "no";
+  }
   // The human solver's own reasonings, without hypotheses, on the premises: they are what most steps were made of, so they
   // usually settle the question at once — a contradiction means no placement exists, everybody placed is a counterexample.
   // The exact search is left for what they cannot settle (it would try every way of placing everybody, even for a step about two).
@@ -234,10 +247,9 @@ export function entails(puzzle, { facts = [], clueIds = [], conclusion, maxWork 
   if (stats) stats.evaluations = (stats.evaluations ?? 0) + (quick.work ?? 0);
   if (quick.status === "contradiction") return "yes";
   if (quick.status === "solved") {
-    remember(
-      ctx,
-      [...quick.placements].map(([characterId, cell]) => ({ characterId, ...cell }))
-    );
+    const found = listOf(quick.placements);
+    remember(ctx, found);
+    if (witness) witness.placements = found;
     return "no";
   }
   const searchStats = {};
@@ -246,6 +258,7 @@ export function entails(puzzle, { facts = [], clueIds = [], conclusion, maxWork 
   if (stats) stats.evaluations = (stats.evaluations ?? 0) + (searchStats.evaluations ?? 0);
   if (solutions.length > 0) {
     remember(ctx, solutions[0]);
+    if (witness) witness.placements = solutions[0].map(({ characterId, row, col }) => ({ characterId, row, col }));
     return "no";
   }
   if (searchStats.workCapHit || searchStats.nodeCapHit || searchStats.timedOut) return "unknown";

@@ -5,13 +5,14 @@ import { monotonic } from "./progress.js";
 // returns a Promise that resolves with the callee's normal return value or rejects with a real
 // Error, so a slow or pathological search runs off the main thread and can never freeze the page.
 //
-// Four workers, so one slow job never blocks an unrelated one:
+// Several workers, so one slow job never blocks an unrelated one:
 //   "main"  — what the editor and the answer key need: uniqueness checks, deriving the solution
 //   "preview" — the editor's live difficulty preview (cancelled and restarted on every edit, so it must
 //             never share a worker with a check the author asked for)
 //   "compose" — the editor's "Propose a set of clues" (can run for many seconds; cancellable)
 //   "hints" — a player's hint clicks (the answer key can take long to compute on a big grid, and a
 //             hint must not wait behind it)
+//   "entails", "path" — the editor's solution path (see entailsAsync below)
 // A worker runs one job at a time, so a job that must stop (the author pressed Cancel, or it did
 // not finish in time) is stopped by terminating its worker; the next call starts a fresh one.
 //
@@ -123,6 +124,16 @@ export function cancelSolver(name = "main") {
 export function computeHintChainAsync(puzzle, currentPlacements, candidates = new Map(), callOptions = {}) {
   return callWorker("hints", "computeHintChain", { puzzle, currentPlacements, candidates }, callOptions);
 }
+
+// ---- the path editor (editor/deductionsEditor.js) -------------------------------------------------------------------
+// Two more workers: "entails" for the check of the step being written (stopped and started again at every change, like the
+// preview), "path" for the long jobs the author asks for (checking the whole path, making it with the solver).
+// entails: { answer: "yes" | "no" | "unknown", counterexample: [{ characterId, row, col }] | null }
+export const entailsAsync = (puzzle, query, callOptions = {}) => callWorker("entails", "entails", { puzzle, query }, callOptions);
+export const findPremisesAsync = (puzzle, query, callOptions = {}) => callWorker("entails", "findPremises", { puzzle, query }, callOptions);
+export const verifyDeductionsAsync = (puzzle, deductions, callOptions = {}) =>
+  callWorker("path", "verifyDeductions", { puzzle, deductions }, callOptions);
+export const deductionsFromSolverAsync = (puzzle, callOptions = {}) => callWorker("path", "deductionsFromSolver", { puzzle }, callOptions);
 
 // ---- searching in parallel ------------------------------------------------------------------------------------
 // A search that has to be exhausted (to prove a case unique) is the one an author waits for, and it splits well: the

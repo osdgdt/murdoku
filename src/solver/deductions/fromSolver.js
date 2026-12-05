@@ -81,6 +81,67 @@ function treeOf(steps) {
 const peopleOf = (fact) =>
   fact.type === "solution" ? fact.placements.map((p) => p.characterId) : fact.characterId ? [fact.characterId] : [];
 
+// The smallest set of premises (see the header), or null when the conclusion does not follow even from everything. `check(facts,
+// clueIds, conclusion, trial)` answers whether it follows; `scope`: [{ id, fact }] the facts the step may cite; `hintClues`: the
+// clues to try first (all of them are tried when those are not enough).
+function minimizePremises(check, allClues, conclusion, hintClues, scope) {
+  let clues = [...new Set(hintClues)];
+  let facts = scope;
+  if (!check(facts, clues, conclusion)) {
+    clues = allClues;
+    if (!check(facts, clues, conclusion, false)) return null;
+  }
+  if (check([], clues, conclusion)) facts = [];
+  else {
+    // the facts about one person at a time (the people the conclusion is about last: they are the likeliest to be needed)
+    const about = new Set(peopleOf(conclusion));
+    const people = [...new Set(facts.flatMap((f) => peopleOf(f.fact)))].sort((a, b) => about.has(a) - about.has(b));
+    for (const person of people) {
+      const without = facts.filter((f) => !peopleOf(f.fact).includes(person));
+      if (without.length < facts.length && check(without, clues, conclusion)) facts = without;
+    }
+    // a person who is placed: their place alone may be enough
+    for (const person of people) {
+      const placed = facts.find((f) => f.fact.type === "at" && f.fact.characterId === person);
+      if (!placed) continue;
+      const without = facts.filter((f) => f === placed || !(f.fact.type === "not" && f.fact.characterId === person));
+      if (without.length < facts.length && check(without, clues, conclusion)) facts = without;
+    }
+    // single facts, the oldest first (the newer say more)
+    for (const f of [...facts]) {
+      const without = facts.filter((g) => g !== f);
+      if (check(without, clues, conclusion)) facts = without;
+    }
+  }
+  for (const id of [...clues]) {
+    const without = clues.filter((c) => c !== id);
+    if (check(facts, without, conclusion)) clues = without;
+  }
+  return { clues, steps: facts.map((f) => f.id) };
+}
+
+// The premises of one conclusion written by hand (the path editor's «find the premises»): the smallest set, as above, among the
+// facts of `scope` ([{ id, fact }]) and the clues of the case, trying `clueIds` first. null: it does not follow even from all
+// of them (or the budget ended first).
+export function findPremises(puzzle, { conclusion, scope = [], clueIds = [], maxWork = ENTAILS_MAX_WORK, trialWork = TRIAL_MAX_WORK }) {
+  const context = entailmentContext(puzzle);
+  const check = (facts, clues, c, trial = true) =>
+    entails(puzzle, {
+      facts: facts.map((f) => f.fact),
+      clueIds: clues,
+      conclusion: c,
+      maxWork: trial ? Math.min(trialWork, maxWork) : maxWork,
+      context,
+    }) === "yes";
+  return minimizePremises(
+    check,
+    puzzle.clues.map((c) => c.id),
+    conclusion,
+    clueIds,
+    scope
+  );
+}
+
 export function deductionsFromSolver(
   puzzle,
   { maxWork = ENTAILS_MAX_WORK, trialWork = TRIAL_MAX_WORK, solveOptions = {}, onProgress = null, onCheck = null } = {}
@@ -110,44 +171,6 @@ export function deductionsFromSolver(
       onCheck({ step: current, answer, facts: facts.length, clueIds, evaluations: stats.evaluations ?? 0, ms: Date.now() - started });
     return answer === "yes";
   };
-
-  // The smallest set of premises (see the header). `scope`: [{ id, fact }] the facts the step may cite.
-  function minimize(step, scope) {
-    const { conclusion } = step;
-    let clues = [...new Set(step.hintClues)];
-    let facts = scope;
-    if (!check(facts, clues, conclusion)) {
-      clues = allClues;
-      if (!check(facts, clues, conclusion, false)) return null;
-    }
-    if (check([], clues, conclusion)) facts = [];
-    else {
-      // the facts about one person at a time (the people the conclusion is about last: they are the likeliest to be needed)
-      const about = new Set(peopleOf(conclusion));
-      const people = [...new Set(facts.flatMap((f) => peopleOf(f.fact)))].sort((a, b) => about.has(a) - about.has(b));
-      for (const person of people) {
-        const without = facts.filter((f) => !peopleOf(f.fact).includes(person));
-        if (without.length < facts.length && check(without, clues, conclusion)) facts = without;
-      }
-      // a person who is placed: their place alone may be enough
-      for (const person of people) {
-        const placed = facts.find((f) => f.fact.type === "at" && f.fact.characterId === person);
-        if (!placed) continue;
-        const without = facts.filter((f) => f === placed || !(f.fact.type === "not" && f.fact.characterId === person));
-        if (without.length < facts.length && check(without, clues, conclusion)) facts = without;
-      }
-      // single facts, the oldest first (the newer say more)
-      for (const f of [...facts]) {
-        const without = facts.filter((g) => g !== f);
-        if (check(without, clues, conclusion)) facts = without;
-      }
-    }
-    for (const id of [...clues]) {
-      const without = clues.filter((c) => c !== id);
-      if (check(facts, without, conclusion)) clues = without;
-    }
-    return { clues, steps: facts.map((f) => f.id) };
-  }
 
   // Numbers the steps and finds their premises. `scope` grows as the steps are written; a proof sees the scope of its
   // hypothesis plus the assumption. Returns the steps, and (for a proof) the premises it takes from outside.
@@ -180,7 +203,7 @@ export function deductionsFromSolver(
         };
       } else {
         current = node;
-        const premises = minimize(node, scope);
+        const premises = minimizePremises(check, allClues, node.conclusion, node.hintClues, scope);
         if (!premises) report.unproved.push(id);
         step = {
           id,

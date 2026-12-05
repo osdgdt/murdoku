@@ -1,4 +1,5 @@
-// The solution path told in words (src/solver/deductions/describe.js) and the printed solution (src/print/printView.js, print.html).
+// The solution path told in words (src/solver/deductions/describe.js), the printed solution (src/print/printView.js, print.html)
+// and the editor's «Percorso» tab (src/editor/deductionsEditor.js).
 export default {
   "{first} o {last}": "{first} or {last}",
   "da un indizio che non c'è più": "from a clue that is no longer there",
@@ -24,4 +25,87 @@ export default {
   "Nascondi la soluzione": "Hide the solution",
   "Mostra i passaggi delle ipotesi": "Show the steps of the hypotheses",
   "Nascondi i passaggi delle ipotesi": "Hide the steps of the hypotheses",
+
+  // the editor's «Percorso» tab
+  "🧩 Percorso": "🧩 Path",
+  "Il percorso di soluzione: i passi con cui si risolve il caso, controllati uno per uno":
+    "The solution path: the steps that solve the case, checked one by one",
+  "Segue dalle sue premesse": "It follows from its premises",
+  "Non segue dalle sue premesse": "It does not follow from its premises",
+  "Il controllo non è arrivato a una risposta": "The check did not reach an answer",
+  "Non ancora controllato": "Not checked yet",
+  "Ipotesi aperta: la dimostrazione non arriva ancora a una contraddizione":
+    "Open hypothesis: the proof does not reach a contradiction yet",
+  "Controllo tutti i passi del percorso…": "Checking every step of the path…",
+  "Il percorso non è ben formato: {list}": "The path is not well formed: {list}",
+  "✓ Ogni passo segue dalle sue premesse e il percorso mette tutti al posto della soluzione.":
+    "✓ Every step follows from its premises and the path puts everybody where the solution has them.",
+  "passi da sistemare: {n}": "steps to fix: {n}",
+  "il percorso non mette ancora tutti al loro posto": "the path does not place everybody yet",
+  "il percorso non arriva alla soluzione dichiarata": "the path does not reach the declared solution",
+  "Il percorso non è ancora completo: {list}.": "The path is not complete yet: {list}.",
+  "Il percorso attuale verrà sostituito da quello del solver. Continuare?": "The current path will be replaced by the solver's. Continue?",
+  "Il solver scrive il percorso…": "The solver is writing the path…",
+  "Il solver non riesce a risolvere questo caso: prima serve una soluzione unica.":
+    "The solver cannot solve this case: it needs a unique solution first.",
+  "Percorso scritto dal solver: {n} passi.": "Path written by the solver: {n} steps.",
+  "Ragionamento usato": "Reasoning used",
+  "Premesse: indizi": "Premises: clues",
+  "Il caso non ha ancora indizi.": "The case has no clues yet.",
+  "Premesse: passi precedenti": "Premises: earlier steps",
+  "Nessun passo prima di questo.": "No step before this one.",
+  "ipotesi {n}: {name} in {cell}": "hypothesis {n}: {name} in {cell}",
+  "Scegli la conclusione: il controllo parte da solo.": "Choose the conclusion: the check starts by itself.",
+  "Controllo in corso…": "Checking…",
+  "✓ La conclusione segue dalle premesse scelte (e dalle regole del gioco).":
+    "✓ The conclusion follows from the chosen premises (and the rules of the game).",
+  "✗ Non segue: sulla mappa c'è una disposizione che rispetta le premesse ma non la conclusione.":
+    "✗ It does not follow: the map shows an arrangement that keeps the premises but breaks the conclusion.",
+  "? Il controllo è troppo lungo: prova a scegliere più premesse.": "? The check takes too long: try choosing more premises.",
+  "Il controllo non è riuscito: {message}": "The check failed: {message}",
+  "Nuova ipotesi dentro l'ipotesi {n}": "New hypothesis inside hypothesis {n}",
+  "Nuova ipotesi": "New hypothesis",
+  "Modifica del passo {n}": "Editing step {n}",
+  "Nuovo passo dentro l'ipotesi {n}": "New step inside hypothesis {n}",
+  "Nuovo passo in fondo al percorso": "New step at the end of the path",
+  "Supponi che una persona sia in una casella: scegli la persona, poi clicca la casella sulla mappa.":
+    "Suppose a person is in a cell: choose the person, then click the cell on the map.",
+  "Se {name} fosse in {cell}…": "If {name} were in {cell}…",
+  "Nessuna casella scelta.": "No cell chosen.",
+  "Crea l'ipotesi": "Create the hypothesis",
+  "è in": "is in",
+  "non è in": "is not in",
+  "contraddizione (chiude l'ipotesi)": "contradiction (closes the hypothesis)",
+  Conclusione: "Conclusion",
+  nessuna: "none",
+  "Caselle: {list}": "Cells: {list}",
+  "(clicca la casella sulla mappa)": "(click the cell on the map)",
+  "(clicca le caselle sulla mappa, di nuovo per toglierle)": "(click the cells on the map, again to take them off)",
+  "Ragionamento: ": "Reasoning: ",
+  "Cerca le premesse che bastano, togliendo quelle che non servono": "Look for premises that are enough, leaving out the ones not needed",
+  "✗ Non segue nemmeno da tutti gli indizi e i passi precedenti: la conclusione è sbagliata, o manca un passo prima.":
+    "✗ It does not follow even from all the clues and the earlier steps: the conclusion is wrong, or a step is missing before it.",
+  "🔎 Trova le premesse": "🔎 Find the premises",
+  "Salva le modifiche": "Save the changes",
+  "Aggiungi il passo": "Add the step",
+  "Sulla mappa, le figure trasparenti sono il controesempio: dove tutti potrebbero stare.":
+    "On the map, the faded figures are the counterexample: where everybody could be.",
+  "Modifica il passo {n}": "Edit step {n}",
+  "Togli il passo {n}": "Remove step {n}",
+  "Togliere l'ipotesi {n} con tutti i suoi passaggi?": "Remove hypothesis {n} with all its steps?",
+  "+ Passo nell'ipotesi": "+ Step in the hypothesis",
+  "+ Ipotesi dentro": "+ Hypothesis inside",
+  "Percorso di soluzione": "Solution path",
+  "Il modo in cui si risolve il caso, un passo dopo l'altro: ogni passo dice dove una persona è (o non è) e da quali indizi e passi precedenti lo si ricava. Il controllo verifica che la conclusione segua davvero da quelle premesse, e dalle regole del gioco.":
+    "How the case is solved, one step after the other: each step says where a person is (or is not) and from which clues and earlier steps that follows. The check makes sure the conclusion really follows from those premises, and from the rules of the game.",
+  "Nessun percorso: scrivilo tu, oppure fallo scrivere al solver.": "No path: write it yourself, or have the solver write it.",
+  "Percorso scritto dal solver.": "Path written by the solver.",
+  "Percorso scritto da te.": "Path written by you.",
+  "Persone messe al loro posto: {placed} su {total}.": "People placed: {placed} of {total}.",
+  "+ Ipotesi": "+ Hypothesis",
+  "✓ Controlla tutto": "✓ Check everything",
+  "🧮 Fallo scrivere al solver": "🧮 Have the solver write it",
+  "Cancellare tutto il percorso di soluzione?": "Delete the whole solution path?",
+  "🗑 Cancella il percorso": "🗑 Delete the path",
+  "Il percorso non ha ancora passi.": "The path has no steps yet.",
 };

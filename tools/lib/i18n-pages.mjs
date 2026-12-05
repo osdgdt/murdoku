@@ -4,10 +4,11 @@
 // dictionary only in an area the page does NOT load (they would show in Italian, silently).
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import path from "node:path";
-import { PAGE_AREAS } from "../../src/i18n/areas.js";
+import { PAGE_AREAS, AREA_LOADERS } from "../../src/i18n/areas.js";
 
 const root = path.resolve(import.meta.dirname, "../..");
-const AREA_FILES = ["ui", "clues", "medieval", "glossary", "tutorial", "privacy", "campaign", "community", "reasoning"];
+// the areas as the pages load them; a file of the dictionary that is in no area could never be loaded by a page
+const AREA_FILES = Object.keys(AREA_LOADERS);
 
 const unescape = (s) => s.replace(/\\(["'`\\])/g, "$1").replace(/\\n/g, "\n");
 const T_CALL = /\bt\(\s*("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g;
@@ -41,7 +42,9 @@ function reachable(entries) {
 }
 
 function pageEntries(html) {
-  return [...html.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"/g)].map((m) => path.join(root, m[1])).filter((f) => f.endsWith(".js"));
+  return [...html.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"/g)]
+    .map((m) => path.join(root, m[1]))
+    .filter((f) => f.endsWith(".js"));
 }
 
 function pageText(html) {
@@ -56,6 +59,11 @@ function pageText(html) {
 export async function checkPageAreas() {
   const areas = await loadAreas();
   const problems = [];
+  for (const file of readdirSync(path.join(root, "src/i18n/en")).filter((f) => f.endsWith(".js"))) {
+    const area = file.replace(/\.js$/, "");
+    if (!AREA_FILES.includes(area))
+      problems.push({ page: "src/i18n/areas.js", key: `(${area})`, file: `src/i18n/en/${file}`, area: "nessuna" });
+  }
   for (const [page, loaded] of Object.entries(PAGE_AREAS)) {
     const htmlFile = path.join(root, page);
     if (!existsSync(htmlFile)) continue;

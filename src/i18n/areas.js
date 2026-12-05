@@ -16,6 +16,7 @@ export const AREA_LOADERS = {
   campaign: () => import("./en/campaign.js"),
   community: () => import("./en/community.js"),
   reasoning: () => import("./en/reasoning.js"),
+  deductions: () => import("./en/deductions.js"),
 };
 
 const COMMON = ["ui", "clues", "medieval"];
@@ -24,6 +25,8 @@ const EXTRA = {
   // (the glossary examples are little cases whose cast and rooms are translated in the tutorial's area)
   "glossary.html": ["glossary", "tutorial", "reasoning"],
   "editor.html": ["glossary", "community", "reasoning"],
+  // (the printed solution: its steps in words name the reasonings)
+  "print.html": ["reasoning", "deductions"],
   // (publishing and opening a case by its code)
   "player.html": ["community", "reasoning"],
   // (the list of the cases published by other players)
@@ -39,7 +42,7 @@ const EXTRA = {
 };
 // pages that are known to need nothing else; any other name (a renamed page, a host that serves the home at "/")
 // gets every area, which is always correct
-const PLAIN_PAGES = new Set(["", "index.html", "print.html", "achievements.html"]);
+const PLAIN_PAGES = new Set(["", "index.html", "achievements.html"]);
 
 // The areas of the page at `pathname` (e.g. "/murdoku/glossary.html").
 export function areasForPage(pathname) {

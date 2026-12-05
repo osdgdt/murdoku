@@ -7,6 +7,7 @@ import { deductionsProblems, walkDeductions } from "../src/model/deductions.js";
 import { entails } from "../src/solver/deductions/entails.js";
 import { deductionsFromSolver } from "../src/solver/deductions/fromSolver.js";
 import { verifyDeductions } from "../src/solver/deductions/verify.js";
+import { describeDeductions } from "../src/solver/deductions/describe.js";
 import { solvePuzzle } from "../src/solver/solver.js";
 import { uniqueCase } from "./helpers/unique-case.js";
 import { assert, assertEqual } from "./assert.js";
@@ -252,6 +253,50 @@ export const tests = [
       assert(
         !verifyDeductions(puzzle, paths([step(1, { type: "solution", placements: swapped }, { rule: "exhaustive", clues: all })])).valid
       );
+    },
+  },
+  {
+    name: "deduzioni a parole: numeri dei passi (anche dentro le ipotesi), nomi, caselle, indizi e passi citati, «può stare solo in»",
+    fn: () => {
+      const { puzzle, rooms, p, q } = scene();
+      const clue = addClue(puzzle, p.id, "inRoom", { zoneId: rooms[0].id });
+      const lines = describeDeductions(
+        puzzle,
+        paths([
+          step(1, not(p, [0, 2], [1, 2], [2, 0], [2, 1], [2, 2]), { clues: [clue.id] }),
+          step(2, at(q, 2, 2)),
+          step(3, not(p, [0, 0]), {
+            rule: "hypothesis",
+            steps: [2],
+            hypothesis: at(p, 0, 0),
+            proof: [step(4, { type: "false" }, { steps: [2, 3] })],
+          }),
+        ])
+      );
+      assertEqual(lines.map((l) => l.label).join(" "), "1 2 3");
+      assertEqual(lines[2].proof.map((l) => l.label).join(" "), "3.1");
+      assertEqual(lines[0].rule, "Ragionamento libero");
+      assert(lines[0].text.startsWith("P può stare solo in R1 C1, R1 C2, R2 C1 o R2 C2 (dall'indizio di P «"), lines[0].text);
+      assertEqual(lines[1].text, "Q è in R3 C3 (dalle regole del gioco).");
+      assert(lines[2].text.startsWith("Se P fosse in R1 C1, si arriverebbe a una contraddizione (passaggi: 1)"), lines[2].text);
+      assertEqual(lines[2].proof[0].text, "Contraddizione (dal passo 2; dall'ipotesi 3).");
+    },
+  },
+  {
+    name: "deduzioni a parole: ogni passo del percorso fatto dal solver umano ha la sua frase",
+    fn: () => {
+      for (const { puzzle } of someCases(3)) {
+        const made = deductionsFromSolver(puzzle);
+        const lines = describeDeductions(puzzle, made.deductions);
+        const all = [];
+        const walk = (list) => list.forEach((l) => (all.push(l), l.proof && walk(l.proof)));
+        walk(lines);
+        let count = 0;
+        walkDeductions(made.deductions.steps, () => count++);
+        assertEqual(all.length, count, "una frase per passo");
+        assertEqual(new Set(all.map((l) => l.label)).size, all.length, "numeri diversi");
+        for (const l of all) assert(l.text && !/undefined|\?\)|\{/.test(l.text) && l.rule, JSON.stringify(l));
+      }
     },
   },
 ];

@@ -19,6 +19,8 @@
 <body>
   <div class="no-print field-row" style="padding:1.25rem 1.5rem; justify-content:center">
     <button class="primary" onclick="window.print()">🖨 Stampa</button>
+    <a id="toggle-solution" href="#">Mostra la soluzione</a>
+    <a id="toggle-details" href="#" hidden>Mostra i passaggi delle ipotesi</a>
     <a href="javascript:history.back()">← Torna indietro</a>
   </div>
   <div id="print-root"></div>
@@ -39,7 +41,22 @@
       p.textContent = t("Puzzle non trovato.");
       root.appendChild(p);
     } else {
-      renderPrintView(root, puzzle);
+      // «soluzione=1»: with the solution and its steps; «dettagli=1»: with the steps inside the hypotheses too
+      const solution = params.get("soluzione") === "1";
+      const details = params.get("dettagli") === "1";
+      renderPrintView(root, puzzle, { solution, details });
+      const link = (id, on, name, text) => {
+        const a = document.getElementById(id);
+        const next = new URLSearchParams(params);
+        if (on) next.delete(name);
+        else next.set(name, "1");
+        a.href = `print.html?${next}`;
+        a.textContent = text;
+        a.hidden = false;
+      };
+      link("toggle-solution", solution, "soluzione", solution ? t("Nascondi la soluzione") : t("Mostra la soluzione"));
+      if (solution && puzzle.deductions)
+        link("toggle-details", details, "dettagli", details ? t("Nascondi i passaggi delle ipotesi") : t("Mostra i passaggi delle ipotesi"));
     }
   </script>
 </body>

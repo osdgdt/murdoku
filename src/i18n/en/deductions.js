@@ -1,0 +1,27 @@
+// The solution path told in words (src/solver/deductions/describe.js) and the printed solution (src/print/printView.js, print.html).
+export default {
+  "{first} o {last}": "{first} or {last}",
+  "da un indizio che non c'è più": "from a clue that is no longer there",
+  "dall'indizio di {name} «{text}»": "from {name}'s clue «{text}»",
+  "dall'indizio generale «{text}»": "from the general clue «{text}»",
+  "dal passo {n}": "from step {n}",
+  "dai passi {list}": "from steps {list}",
+  "dall'ipotesi {n}": "from hypothesis {n}",
+  "dalle regole del gioco": "from the rules of the game",
+  "Ragionamento libero": "Free reasoning",
+  "Se {name} fosse in {cell}, si arriverebbe a una contraddizione (passaggi: {n}): quindi non è lì.":
+    "If {name} were in {cell}, it would lead to a contradiction (steps: {n}): so that cell is ruled out.",
+  "{name} è in {cell} ({why}).": "{name} is in {cell} ({why}).",
+  "{name} può stare solo in {cells} ({why}).": "{name} can only be in {cells} ({why}).",
+  "{name} non è in {cells} ({why}).": "{name} is not in {cells} ({why}).",
+  "{name} in {cell}": "{name} in {cell}",
+  "Provando tutte le possibilità resta un solo modo: {list} ({why}).": "Trying every possibility leaves only one way: {list} ({why}).",
+  "Contraddizione ({why}).": "Contradiction ({why}).",
+  Soluzione: "Solution",
+  "Passaggi della soluzione": "Steps of the solution",
+  "Per questo caso il percorso di soluzione non è ancora stato preparato.": "The solution path of this case has not been prepared yet.",
+  "Mostra la soluzione": "Show the solution",
+  "Nascondi la soluzione": "Hide the solution",
+  "Mostra i passaggi delle ipotesi": "Show the steps of the hypotheses",
+  "Nascondi i passaggi delle ipotesi": "Hide the steps of the hypotheses",
+};

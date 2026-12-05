@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 17,
+  "id": "synth_6",
+  "title": "Casa 6",
+  "author": "Murdoku (sintetico)",
+  "difficulty": "medium",
+  "completed": false,
+  "bestTimeSeconds": null,
+  "briefing": "",
+  "resolutionNote": "",
+  "tense": "past",
+  "createdAt": 1767225600000,
+  "updatedAt": 1767225600000,
+  "grid": {
+    "size": {
+      "rows": 6,
+      "cols": 6
+    },
+    "cells": [
+      [
+        {
+          "zoneId": "z1",
+          "objectId": "o11",
+          "blocked": false,
+          "rugId": "o10"
+        },
+        {
+          "zoneId": "z1",
+          "objectId": "o4",
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": "o2",
+          "blocked": false,
+          "rugId": "o1"
+        },
+        {
+          "zoneId": "z2",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z2",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z2",
+          "objectId": "o15",
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "z1",
+          "objectId": "o9",
+          "blocked": false,
+          "rugId": "o8"
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": "o3",
+          "blocked": false
+        },
+        {
+          "zoneId": "z2",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z2",
+          "objectId": "o18",
+          "blocked": false
+        },
+        {
+          "zoneId": "z2",
+          "objectId": "o16",
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": "o12",
+          "blocked": false
+        },
+        {
+          "zoneId": "z2",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z2",
+          "objectId": "o17",
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": "o7",
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "z1",
+          "objectId": "o14",
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": "o6",
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": "o5",
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "z1",
+          "objectId": "o13",
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "z1",
+          "objectId": null,
+          "blocked": false
+        }
+      ]
+    ],
+    "zones": [
+      {
+        "id": "z1",
+        "name": "Soggiorno",
+        "color": "#f4c2c2",
+        "textureId": "stone"
+      },
+      {
+        "id": "z2",
+        "name": "Salotto",
+        "color": "#c2e0f4",
+        "textureId": "hatch"
+      }
+    ],
+    "objects": [
+      {
+        "id": "o1",
+        "typeId": "carpet",
+        "row": 0,
+        "col": 2
+      },
+      {
+        "id": "o2",
+        "typeId": "bed",
+        "row": 0,
+        "col": 2
+      },
+      {
+        "id": "o3",
+        "typeId": "carpet",
+        "row": 1,
+        "col": 2
+      },
+      {
+        "id": "o4",
+        "typeId": "carpet",
+        "row": 0,
+        "col": 1
+      },
+      {
+        "id": "o5",
+        "typeId": "table",
+        "row": 4,
+        "col": 3
+      },
+      {
+        "id": "o6",
+        "typeId": "chair",
+        "row": 4,
+        "col": 2
+      },
+      {
+        "id": "o7",
+        "typeId": "chair",
+        "row": 3,
+        "col": 3
+      },
+      {
+        "id": "o8",
+        "typeId": "carpet",
+        "row": 1,
+        "col": 0
+      },
+      {
+        "id": "o9",
+        "typeId": "bed",
+        "row": 1,
+        "col": 0
+      },
+      {
+        "id": "o10",
+        "typeId": "carpet",
+        "row": 0,
+        "col": 0
+      },
+      {
+        "id": "o11",
+        "typeId": "chair",
+        "row": 0,
+        "col": 0
+      },
+      {
+        "id": "o12",
+        "typeId": "table",
+        "row": 2,
+        "col": 3
+      },
+      {
+        "id": "o13",
+        "typeId": "bed",
+        "row": 5,
+        "col": 0
+      },
+      {
+        "id": "o14",
+        "typeId": "bed",
+        "row": 4,
+        "col": 0
+      },
+      {
+        "id": "o15",
+        "typeId": "chair",
+        "row": 0,
+        "col": 5
+      },
+      {
+        "id": "o16",
+        "typeId": "table",
+        "row": 1,
+        "col": 5
+      },
+      {
+        "id": "o17",
+        "typeId": "chair",
+        "row": 2,
+        "col": 5
+      },
+      {
+        "id": "o18",
+        "typeId": "chair",
+        "row": 1,
+        "col": 4
+      },
+      {
+        "id": "o19",
+        "typeId": "door",
+        "row": 1,
+        "col": 3,
+        "side": "S"
+      }
+    ]
+  },
+  "characters": [
+    {
+      "id": "c1",
+      "name": "Alberto",
+      "iconId": "scientist",
+      "isVictim": false,
+      "bio": "",
+      "color": "#608aea",
+      "gender": "male"
+    },
+    {
+      "id": "c2",
+      "name": "Francesca",
+      "iconId": "rockstar",
+      "isVictim": false,
+      "bio": "",
+      "color": "#ea558a",
+      "gender": "female"
+    },
+    {
+      "id": "c3",
+      "name": "Ilaria",
+      "iconId": "professor",
+      "isVictim": false,
+      "bio": "",
+      "color": "#158060",
+      "gender": "female"
+    },
+    {
+      "id": "c4",
+      "name": "Marco",
+      "iconId": "chef",
+      "isVictim": false,
+      "bio": "",
+      "color": "#9f5595",
+      "gender": "male"
+    },
+    {
+      "id": "c5",
+      "name": "Paolo",
+      "iconId": "tourist",
+      "isVictim": false,
+      "bio": "",
+      "color": "#bf8020",
+      "gender": "male"
+    },
+    {
+      "id": "c6",
+      "name": "Valerio",
+      "iconId": "victim",
+      "isVictim": true,
+      "bio": "",
+      "color": "#4a6aca",
+      "gender": "male"
+    }
+  ],
+  "clues": [
+    {
+      "id": "k1",
+      "characterId": "c4",
+      "type": "onObjectType",
+      "params": {
+        "objectTypeId": "bed"
+      }
+    },
+    {
+      "id": "k2",
+      "characterId": "c1",
+      "type": "adjacent",
+      "params": {
+        "targetId": "objtype:table"
+      }
+    },
+    {
+      "id": "k3",
+      "characterId": "c3",
+      "type": "onObjectType",
+      "params": {
+        "objectTypeId": "chair"
+      }
+    },
+    {
+      "id": "k4",
+      "characterId": "c3",
+      "type": "directionDistance",
+      "params": {
+        "direction": "south",
+        "distance": 3,
+        "targetId": "objtype:door"
+      }
+    },
+    {
+      "id": "k5",
+      "characterId": "c6",
+      "type": "onObjectType",
+      "params": {
+        "objectTypeId": "chair"
+      }
+    },
+    {
+      "id": "k6",
+      "characterId": "c2",
+      "type": "inCorner",
+      "params": {
+        "scope": "map"
+      }
+    }
+  ],
+  "solution": {
+    "placements": [
+      {
+        "characterId": "c1",
+        "row": 3,
+        "col": 3
+      },
+      {
+        "characterId": "c2",
+        "row": 0,
+        "col": 5
+      },
+      {
+        "characterId": "c3",
+        "row": 4,
+        "col": 2
+      },
+      {
+        "characterId": "c4",
+        "row": 5,
+        "col": 0
+      },
+      {
+        "characterId": "c5",
+        "row": 2,
+        "col": 1
+      },
+      {
+        "characterId": "c6",
+        "row": 1,
+        "col": 4
+      }
+    ]
+  },
+  "manualHints": []
+}

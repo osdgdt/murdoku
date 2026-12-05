@@ -119,6 +119,14 @@
 
 .print-card h3 svg { width: 18px; height: 18px; }
 
+/* The solution (print.html?…&soluzione=1): on a page of its own, the people in their cells, then the steps. */
+.print-solution { break-before: page; margin-top: 2rem; }
+.print-cell.print-solved { font-size: 0.7rem; font-weight: 700; }
+.print-steps { list-style: none; padding-left: 0; font-size: 0.8rem; line-height: 1.4; }
+.print-steps .print-steps { padding-left: 1.4em; margin: 0.2em 0 0.4em; font-size: 0.75rem; color: #333; }
+.print-steps li { margin: 0.2em 0; break-inside: avoid; }
+.print-step-label { display: inline-block; min-width: 2.6em; color: #666; }
+
 /* Skyscraper: cells beyond the width of a narrower floor are not drawn; the name of each floor in the corner of its labels. */
 .print-cell.floor-void {
   visibility: hidden;

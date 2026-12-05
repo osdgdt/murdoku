@@ -9,6 +9,7 @@ import { hasRoles, roleName, rolesSummary } from "../model/roles.js";
 import { zoneTitle } from "../model/terrain.js";
 import { hasSectors, sectorAxis, sectorIndexAlong, isFloorPadding, localRow } from "../model/sectors.js";
 import { wayIdOf, wayNumbers } from "../model/floors.js";
+import { describeDeductions } from "../solver/deductions/describe.js";
 
 // A train (wagons side by side) has its own row labels in every wagon, so a label column opens every wagon after the first; a
 // skyscraper (floors one above the other) has its own column labels over every floor, so a header opens every floor after the
@@ -147,13 +148,66 @@ function renderBlankGrid(puzzle) {
   return board;
 }
 
+// The solution: the grid with everybody in their place (the first letters of the name), then the steps of the solution path
+// (model/deductions.js) told in words. A hypothesis is one line; with `details` its own steps follow under it.
+function renderSolution(puzzle, { details = false } = {}) {
+  const grid = puzzle.grid;
+  const board = el("div", { class: "print-board" });
+  sizePrintBoard(board, grid);
+  addColumnLabels(board, grid);
+  const at = new Map(
+    (puzzle.solution?.placements ?? []).map((p) => [`${p.row}:${p.col}`, puzzle.characters.find((c) => c.id === p.characterId)])
+  );
+  for (let r = 0; r < grid.size.rows; r++) {
+    if (stackedAt(grid, r)) addColumnLabels(board, grid, r);
+    board.appendChild(el("div", { class: "print-label" }, `R${localRow(grid, r) + 1}`));
+    for (let c = 0; c < grid.size.cols; c++) {
+      if (besideAt(grid, c)) board.appendChild(el("div", { class: "print-label" }, `R${localRow(grid, r) + 1}`));
+      const blocked = grid.cells[r][c].blocked;
+      const who = at.get(`${r}:${c}`);
+      board.appendChild(
+        el(
+          "div",
+          {
+            class:
+              "print-cell" + (blocked ? " blocked" : "") + (isFloorPadding(grid, r, c) ? " floor-void" : "") + (who ? " print-solved" : ""),
+          },
+          who ? who.name.slice(0, 3) : ""
+        )
+      );
+    }
+  }
+  const lines = describeDeductions(puzzle);
+  const list = (items) =>
+    el(
+      "ol",
+      { class: "print-steps" },
+      items.map((line) =>
+        el("li", {}, [
+          el("span", { class: "print-step-label" }, `${line.label}.`),
+          el("strong", {}, `${line.rule}: `),
+          line.text,
+          details && line.proof ? list(line.proof) : null,
+        ])
+      )
+    );
+  return el("div", { class: "print-solution" }, [
+    el("h2", { class: "print-blank-heading" }, t("Soluzione")),
+    board,
+    el("h2", { class: "print-blank-heading" }, t("Passaggi della soluzione")),
+    lines.length > 0 ? list(lines) : el("p", {}, t("Per questo caso il percorso di soluzione non è ancora stato preparato.")),
+  ]);
+}
+
 // What the case says about the hidden roles, under the map: the roles with how many people have each, and the noble areas.
 function renderRolesNote(puzzle) {
   if (!hasRoles(puzzle)) return null;
   return el("p", { class: "print-roles" }, rolesSummary(puzzle).join(" "));
 }
 
-export function renderPrintView(container, puzzle) {
+// `solution`: add the solution and its steps after the grid to solve (on a page of their own); `details`: with the steps inside
+// the hypotheses too.
+export function renderPrintView(container, puzzle, { solution = false, details = false } = {}) {
   clear(container);
   const subtitleParts = [];
   if (puzzle.author) subtitleParts.push(t("di {author}", { author: puzzle.author }));
@@ -169,6 +223,7 @@ export function renderPrintView(container, puzzle) {
     renderClueCards(puzzle),
     el("h2", { class: "print-blank-heading" }, t("Griglia per risolvere")),
     renderBlankGrid(puzzle),
+    solution ? renderSolution(puzzle, { details }) : null,
   ]);
   container.appendChild(page);
 }

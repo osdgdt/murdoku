@@ -3,6 +3,8 @@
 // (a clue-set file, a hand-built clue: see `currentClue`). Pure and import-free, like migrations.js.
 //
 //   inRooms {zoneIds, count}            -> inRoom {zoneId (one id or a list), count}
+//   aloneInRooms {zoneIds}              -> inRoom {zoneId (one id or a list), count: 1}  (offered for a few days in November
+//                                          2026, then replaced by «in un insieme di stanze» with a number: no migration had it)
 //   inRoomCorner {}                     -> inCorner {scope: "room"}
 //   seated {}                           -> onObjectType {objectTypeId: "anySeat"}
 //   sameDiagonal {targetId}             -> diagonal {targetId, reach: "any"}
@@ -31,6 +33,7 @@ const choiceOf = (ids) => (ids.length === 0 ? "" : ids.length === 1 ? ids[0] : i
 
 export const MERGED_TYPES = new Set([
   "inRooms",
+  "aloneInRooms",
   "inRoomCorner",
   "seated",
   "sameDiagonal",
@@ -104,6 +107,10 @@ export function upgradeClueSpec(spec) {
     case "inRooms":
       spec.type = "inRoom";
       spec.params = { zoneId: choiceOf(listOf(params.zoneIds)), ...(params.count ? { count: params.count } : {}) };
+      break;
+    case "aloneInRooms":
+      spec.type = "inRoom";
+      spec.params = { zoneId: choiceOf(listOf(params.zoneIds)), count: 1 };
       break;
     case "inRoomCorner":
       spec.type = "inCorner";

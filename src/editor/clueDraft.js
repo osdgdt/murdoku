@@ -106,7 +106,7 @@ export function typeIdsFor(characterId, puzzle = null) {
 function isPropertyType(def) {
   return (def.params || []).some((p) => p.name === "property");
 }
-const PROPERTY_PARAM = {
+export const PROPERTY_PARAM = {
   targetId: "adjacentTo",
   objectTypeId: "sittingOn",
   customClue: "custom",

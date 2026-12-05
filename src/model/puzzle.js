@@ -10,6 +10,7 @@ import { placeNameProblems } from "./placeNames.js";
 import { sectorProblems, capacityOf } from "./sectors.js";
 import { wayProblems } from "./floors.js";
 import { carProblems } from "./cars.js";
+import { deductionsProblems } from "./deductions.js";
 
 import { CURRENT_SCHEMA_VERSION, schemaVersionOf } from "./migrations.js";
 import { t } from "../i18n/i18n.js";
@@ -435,6 +436,7 @@ export function validatePuzzleShape(puzzle) {
   errors.push(...(puzzle.grid?.size ? sectorProblems(puzzle.grid) : []));
   errors.push(...(Array.isArray(puzzle.grid?.objects) && puzzle.grid?.size ? wayProblems(puzzle.grid) : []));
   errors.push(...(Array.isArray(puzzle.grid?.objects) && puzzle.grid?.size ? carProblems(puzzle.grid) : []));
+  for (const where of deductionsProblems(puzzle)) errors.push(t("Il percorso di soluzione non è valido ({where}).", { where }));
   if (!Array.isArray(puzzle.characters)) errors.push(t("Manca l'elenco personaggi."));
   if (!Array.isArray(puzzle.clues)) errors.push(t("Manca l'elenco indizi."));
   if (!puzzle.solution || !Array.isArray(puzzle.solution.placements)) errors.push(t("Manca la soluzione."));

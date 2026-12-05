@@ -34,6 +34,7 @@
       import { tests as hintTests } from "./test-hints.js";
       import { tests as propagationTests } from "./test-propagation.js";
       import { tests as humanSolverTests } from "./test-human-solver.js";
+      import { tests as deductionsTests } from "./test-deductions.js";
       import { tests as replayTests } from "./test-replay.js";
       import { tests as campaignTests } from "./test-campaign.js";
       import { tests as geometryTests } from "./test-geometry.js";
@@ -151,6 +152,7 @@
         ...dependenciesTests,
         ...solverBenchTests,
         ...humanSolverTests,
+        ...deductionsTests,
         ...replayTests,
       ];
       const resultsEl = document.getElementById("results");

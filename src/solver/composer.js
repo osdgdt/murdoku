@@ -223,12 +223,22 @@ export const MODES = {
 //   victimFree (default true): no clue about the victim; keepExisting (default true): the clues already in
 //   the case stay and the proposal completes them; maxNodes / timeMs: the limits (`timeMs: null` and `maxNodes: Infinity`:
 //   none: it only ends when it has an answer, or runs out of attempts, and the person can cancel);
-//   onProgress(fraction): how far it has got, 0..1, never going back.
+//   onProgress(fraction): how far it has got, 0..1, never going back;
+//   shapePool(pool, random): optional, the candidate clues to draw from (to filter them or change how often each kind comes up).
 // Returns { status: "ok", clues: [{ type, characterId, params, negate }], nodes }
 //       | { status: "failed", reason: "no-solution" | "time" | "too-many" | "no-candidate" | "not-unique" | "limit" }
 export function proposeClueSet(
   puzzle,
-  { mode = "medium", seed = 1, victimFree = true, keepExisting = true, maxNodes = 3_000_000, timeMs = 20_000, onProgress = null } = {}
+  {
+    mode = "medium",
+    seed = 1,
+    victimFree = true,
+    keepExisting = true,
+    maxNodes = 3_000_000,
+    timeMs = 20_000,
+    onProgress = null,
+    shapePool = null,
+  } = {}
 ) {
   const fullMap = declaredPlacementMap(puzzle);
   if (!fullMap) return { status: "failed", reason: "no-solution" };
@@ -254,7 +264,8 @@ export function proposeClueSet(
   // candidates: true for the suspects alone AND for the whole solution (a general clue like "nobody in the
   // kitchen" can change once the victim is back), never about the victim, never a banned type
   const { clues: candidates } = suggestClues(view, viewMap, { limit: 60000, maxEvaluations: 600000 });
-  const pool = candidates.filter((c) => !BANNED_TYPES.has(c.type) && holdsIn(c, puzzle, fullMap));
+  const allowed = candidates.filter((c) => !BANNED_TYPES.has(c.type) && holdsIn(c, puzzle, fullMap));
+  const pool = shapePool ? shapePool(allowed, rng(seed ^ 0x5bd1e995)) : allowed;
 
   // The victim is not in the search (see the house rules), so a set that settles the suspects can still leave her
   // more than one place; then another draw is tried, until one works or the time is up.

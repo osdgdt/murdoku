@@ -86,6 +86,13 @@ import { propagate, FORWARD_CHECK_MAX_ROUNDS, FORWARD_CHECK_MAX_EVALUATIONS, FOR
 // of one search reports about the same number. It is not called again at the end: the caller knows when the search ends.
 //
 // `deadline` (a performance.now() time in ms) and `shouldStop()` are wall-clock/cooperative
+// `interchangeable` (opt-in, default null): groups of characters (arrays of ids) that nothing tells apart — no clue names them,
+// they can take the same cells and every clue treats them alike. Any solution stays a solution when they swap places, so
+// only the ones where each group's cells come in the group's order (row by row) are looked for: up to k! times less work for a
+// group of k. Only for "is there a solution?" questions (formal deductions, deductions/entails.js): the solutions it skips are
+// those swaps, so it must not be used to count solutions or to judge uniqueness.
+//
+// `deadline` (a performance.now() time in ms) and `shouldStop()` are wall-clock/cooperative
 // limits, polled every few hundred nodes: when either fires the search stops like a node cap
 // and `stats.timedOut` says so. Without them a pathological case can run for minutes.
 // A node weighs this many clue evaluations when work is added up (measured: ~1 us per node and ~0.33 us per evaluation).
@@ -117,6 +124,7 @@ function solvePlacements(
     incremental = true,
     onProgress = null,
     progressIntervalMs = 100,
+    interchangeable = null,
   } = {}
 ) {
   const characters = puzzle.characters;
@@ -218,6 +226,24 @@ function solvePlacements(
       list.filter(({ row, col }) => isOccupiable(puzzle.grid, row, col))
     );
   }
+
+  // each character of an interchangeable group: the group, and its place in it
+  const groupOf = new Map();
+  for (const group of interchangeable ?? []) group.forEach((id, index) => groupOf.set(id, { group, index }));
+  const cellIndex = ({ row, col }) => row * cols + col;
+  // `character` at `cell` keeps the order of its group (the members placed before it in the group lower, after it higher)
+  const keepsOrder = (character, cell) => {
+    const member = groupOf.get(character.id);
+    if (!member) return true;
+    const here = cellIndex(cell);
+    for (let i = 0; i < member.group.length; i++) {
+      if (i === member.index) continue;
+      const at = placementMap.get(member.group[i]);
+      if (!at) continue;
+      if (i < member.index ? cellIndex(at) > here : cellIndex(at) < here) return false;
+    }
+    return true;
+  };
 
   const sliceDepth = order.length >= 2 ? 1 : 0; // the level of the tree at which a slice's share is dealt out
   let sliceCounter = 0;
@@ -335,6 +361,7 @@ function solvePlacements(
     let finishedChildren = 0;
     for (const cell of candidates.get(next.id)) {
       if (!isFree(cell)) continue;
+      if (groupOf.size > 0 && !keepsOrder(next, cell)) continue;
       pathDone[depth] = finishedChildren++;
       if (slice && depth === sliceDepth && sliceCounter++ % slice.count !== slice.index) continue;
       nodesVisited++;

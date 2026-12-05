@@ -5,7 +5,8 @@ import { looseNumbers } from "../../model/clueTypes.js";
 // The "human solver": solves a case the way a person would, one named reasoning at a time (the catalogue is in
 // catalog.js), always with the easiest reasoning that still gets somewhere, and says which ones it needed.
 //
-//   humanSolve(puzzle, options) -> {
+//   humanSolve(puzzle, options) -> {   (options: maxLevel, maxWork, deadline, shouldStop, onProgress, placements, proofs,
+//                                        domains: the cells each person is limited to from the start)
 //     status:  "solved"        every character was placed by reasonings (the case has one solution)
 //              "stuck"         the reasonings allowed by `maxLevel` are not enough
 //              "contradiction" the clues cannot all hold
@@ -14,6 +15,10 @@ import { looseNumbers } from "../../model/clueTypes.js";
 //     level:   the level of the hardest reasoning used ("easy" | "medium" | "hard" | "expert" | null)
 //     hardest: id of that reasoning (catalog.js), null if none was needed
 //     steps:   [{ technique, level, characterId, placed?: {row,col}, eliminated?: [{row,col}], clueIds, byCharacterIds? }]
+//              with `proofs: true`, a hypothesis step also has `proofs`: one per cell of `eliminated`, in the same order,
+//              { cell, steps, deadBy } — the steps that followed from putting the character there (their own hypotheses with
+//              their own proofs) and the reasoning that found the contradiction (`deadBy`, a technique id; "place" when the
+//              placement itself breaks a clue). Used by the formal deductions (src/solver/deductions/).
 //     counts:  { technique id -> how many steps }
 //     placements: Map<characterId, {row,col}> (the solution when solved)
 //     work: number of clue evaluations made
@@ -1239,39 +1244,50 @@ function hypothesesSweep(ctx, state, rec, technique, depth) {
   const found = [];
   for (const character of unplaced) {
     const removed = [];
+    const proofs = [];
     for (const cell of state.domains.get(character.id)) {
       const sim = cloneState(state);
       syncRoles(ctx, sim);
+      // with the proofs asked for, what follows from the hypothesis is recorded apart, and kept only if it ends in a contradiction
+      const trial = rec?.proofs ? { steps: [], proofs: true, deadBy: null } : null;
       place(ctx, sim, character.id, cell);
-      if (!sim.dead) closure(ctx, sim, null, allowedIds);
-      if (sim.dead) removed.push(cell);
+      if (sim.dead && trial) trial.deadBy = "place";
+      if (!sim.dead) closure(ctx, sim, trial, allowedIds);
+      if (sim.dead) {
+        removed.push(cell);
+        if (trial) proofs.push({ cell, steps: trial.steps, deadBy: trial.deadBy });
+      }
     }
-    if (removed.length > 0) found.push({ character, removed });
+    if (removed.length > 0) found.push({ character, removed, proofs });
   }
   syncRoles(ctx, state);
   let total = 0;
-  for (const { character, removed } of found) {
+  for (const { character, removed, proofs } of found) {
     if (state.dead) break;
     total += removeCells(state, character.id, removed);
-    record(ctx, rec, technique, { characterId: character.id, eliminated: removed, clueIds: [], depth });
+    record(ctx, rec, technique, { characterId: character.id, eliminated: removed, clueIds: [], depth, ...(rec?.proofs ? { proofs } : {}) });
   }
   return total;
 }
 
 // ---- the loop ---------------------------------------------------------------------------------------------------------
 // Applies the reasonings (the ids in `allowedIds`, in catalogue order) until none makes progress. After EVERY successful
-// reasoning it starts again from the easiest one.
+// reasoning it starts again from the easiest one. A recorder with `deadBy` is told which reasoning found a contradiction.
 function closure(ctx, state, rec, allowedIds) {
   const order = TECHNIQUES.filter((t) => allowedIds.includes(t.id) && RUNNERS[t.id]).map((t) => t.id);
   for (;;) {
     if (state.dead || state.confirmed.size === ctx.puzzle.characters.length) return;
     let progressed = false;
     for (const id of order) {
-      if (runTechnique(ctx, state, rec, id) > 0) {
+      const n = runTechnique(ctx, state, rec, id);
+      if (state.dead) {
+        if (rec && "deadBy" in rec) rec.deadBy = id;
+        return;
+      }
+      if (n > 0) {
         progressed = true;
         break;
       }
-      if (state.dead) return;
     }
     if (!progressed) return;
   }
@@ -1279,11 +1295,32 @@ function closure(ctx, state, rec, allowedIds) {
 
 export function humanSolve(
   puzzle,
-  { maxLevel = "expert", maxWork = Infinity, deadline = null, shouldStop = null, onProgress = null, placements = null } = {}
+  {
+    maxLevel = "expert",
+    maxWork = Infinity,
+    deadline = null,
+    shouldStop = null,
+    onProgress = null,
+    placements = null,
+    proofs = false,
+    domains = null,
+  } = {}
 ) {
   const ctx = buildContext(puzzle, { maxWork, deadline, shouldStop });
-  const rec = { steps: [] };
+  const rec = { steps: [], proofs };
   const state = initialState(ctx);
+  // the cells somebody is already known to be limited to (Map<characterId, cells>): the solver starts from there
+  if (domains) {
+    for (const [id, cells] of domains) {
+      if (!state.domains.has(id)) continue;
+      const keep = new Set(cells.map((c) => c.row * 64 + c.col));
+      removeCells(
+        state,
+        id,
+        state.domains.get(id).filter((c) => !keep.has(c.row * 64 + c.col))
+      );
+    }
+  }
   syncRoles(ctx, state);
   const allowed = techniquesUpTo(maxLevel).map((t) => t.id);
   const total = puzzle.characters.length;

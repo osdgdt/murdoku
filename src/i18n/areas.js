@@ -24,7 +24,7 @@ const COMMON = ["ui", "clues", "medieval"];
 const EXTRA = {
   // (the glossary examples are little cases whose cast and rooms are translated in the tutorial's area)
   "glossary.html": ["glossary", "tutorial", "reasoning"],
-  "editor.html": ["glossary", "community", "reasoning"],
+  "editor.html": ["glossary", "community", "reasoning", "deductions"],
   // (the printed solution: its steps in words name the reasonings)
   "print.html": ["reasoning", "deductions"],
   // (publishing and opening a case by its code)

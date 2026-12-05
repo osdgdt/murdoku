@@ -8,6 +8,19 @@ import { entails } from "../src/solver/deductions/entails.js";
 import { deductionsFromSolver } from "../src/solver/deductions/fromSolver.js";
 import { verifyDeductions } from "../src/solver/deductions/verify.js";
 import { describeDeductions } from "../src/solver/deductions/describe.js";
+import { findPremises } from "../src/solver/deductions/fromSolver.js";
+import {
+  emptyDeductions,
+  appendStep,
+  appendHypothesis,
+  removeStep,
+  replaceStep,
+  scopeForNew,
+  factsOfPremises,
+  pruneDeductions,
+  isClosed,
+} from "../src/model/deductionsEdit.js";
+import { entailsAsync, findPremisesAsync, verifyDeductionsAsync, deductionsFromSolverAsync } from "../src/solver/solverClient.js";
 import { solvePuzzle } from "../src/solver/solver.js";
 import { uniqueCase } from "./helpers/unique-case.js";
 import { assert, assertEqual } from "./assert.js";
@@ -84,11 +97,12 @@ export const tests = [
           m.includes("falsa")
         )
       );
-      assert(
-        problemsOf([step(1, not(p, [0, 1]), { hypothesis: at(p, 0, 1), proof: [step(2, at(q, 0, 0))] })]).some((m) =>
-          m.includes("contraddizione")
-        )
-      );
+      // a proof that does not reach the contradiction (yet) is well formed, but the hypothesis is open
+      const unfinished = [step(1, not(p, [0, 1]), { hypothesis: at(p, 0, 1), proof: [step(2, at(q, 0, 0))] })];
+      assertEqual(problemsOf(unfinished).join("; "), "");
+      const open = verifyDeductions(puzzle, paths(unfinished)).steps.find((s) => s.id === 1);
+      assertEqual(open.status, "open");
+      assert(open.note.includes("contraddizione"));
       assert(problemsOf([step(1, at(q, 9, 0))]).some((m) => m.includes("casella")));
       assert(problemsOf([step(1, at(q, 0, 0)), step(1, at(p, 1, 1))]).some((m) => m.includes("ripetuto")));
       assert(!validatePuzzleShape({ ...puzzle, deductions: paths([step(1, { type: "boh" })]) }).valid);
@@ -297,6 +311,100 @@ export const tests = [
         assertEqual(new Set(all.map((l) => l.label)).size, all.length, "numeri diversi");
         for (const l of all) assert(l.text && !/undefined|\?\)|\{/.test(l.text) && l.rule, JSON.stringify(l));
       }
+    },
+  },
+  {
+    name: "percorso a mano: passi aggiunti, ipotesi aperte e chiuse, portata, premesse dell'ipotesi sempre dichiarate, passi tolti",
+    fn: () => {
+      const { puzzle, rooms, p, q } = scene();
+      const clue = addClue(puzzle, p.id, "inRoom", { zoneId: rooms[0].id });
+      const d = emptyDeductions();
+      const free = (conclusion, clues = [], steps = []) => ({ rule: "libera", premises: { clues, steps }, conclusion });
+      const s1 = appendStep(d, null, free(at(q, 2, 2)));
+      assertEqual(s1.id, 1);
+      const h = appendHypothesis(d, null, p.id, { row: 1, col: 1 });
+      assertEqual(h.rule, "hypothesis");
+      assertEqual(deductionsProblems({ ...puzzle, deductions: d }).join("; "), "", "un'ipotesi aperta è ben formata");
+      assertEqual(
+        scopeForNew(d, h.id)
+          .map((e) => `${e.id}${e.assumption ? "*" : ""}`)
+          .join(" "),
+        "1 2*"
+      );
+      const nested = appendHypothesis(d, h.id, q.id, { row: 0, col: 0 });
+      assertEqual(nested.rule, "nestedHypothesis");
+      removeStep(d, nested.id);
+      const closing = appendStep(d, h.id, free({ type: "false" }, [clue.id], [s1.id, h.id]));
+      assert(isClosed(h), "la contraddizione chiude l'ipotesi");
+      assertEqual(
+        JSON.stringify(h.premises),
+        JSON.stringify({ clues: [clue.id], steps: [1] }),
+        "l'ipotesi dichiara quello che la dimostrazione cita da fuori"
+      );
+      assertEqual(JSON.stringify(factsOfPremises(d).get(closing.id)), JSON.stringify([at(q, 2, 2), at(p, 1, 1)]));
+      assertEqual(deductionsProblems({ ...puzzle, deductions: d }).join("; "), "");
+      // a step changed: its id stays; a step removed: the steps citing it no longer do
+      assert(replaceStep(d, { ...free(at(q, 2, 1)), id: s1.id }));
+      assertEqual(d.steps[0].conclusion.cell.col, 1);
+      removeStep(d, s1.id);
+      assertEqual(JSON.stringify(closing.premises.steps), JSON.stringify([h.id]));
+      assertEqual(JSON.stringify(h.premises.steps), "[]");
+      assertEqual(d.source, "autore");
+    },
+  },
+  {
+    name: "percorso a mano: quando il caso cambia (indizio o persona tolti, mappa più piccola) il percorso resta ben formato",
+    fn: () => {
+      const { puzzle, rooms, p, q } = scene();
+      const clue = addClue(puzzle, p.id, "inRoom", { zoneId: rooms[0].id });
+      const d = emptyDeductions();
+      appendStep(d, null, { rule: "libera", premises: { clues: [clue.id], steps: [] }, conclusion: not(p, [2, 2]) });
+      appendStep(d, null, { rule: "libera", premises: { clues: [], steps: [1] }, conclusion: at(q, 2, 2) });
+      puzzle.deductions = d;
+      puzzle.clues = [];
+      pruneDeductions(puzzle);
+      assertEqual(JSON.stringify(d.steps[0].premises.clues), "[]", "l'indizio tolto non è più una premessa");
+      puzzle.characters = puzzle.characters.filter((c) => c.id !== q.id);
+      pruneDeductions(puzzle);
+      assertEqual(d.steps.length, 1, "il passo su una persona tolta se ne va");
+      assert(validatePuzzleShape(puzzle).valid, JSON.stringify(validatePuzzleShape(puzzle).errors));
+    },
+  },
+  {
+    name: "controllo rigoroso: quando la conclusione non segue c'è un controesempio (premesse rispettate, conclusione smentita); le premesse si trovano da sole",
+    fn: () => {
+      const puzzle = uniqueCase(5);
+      const truth = new Map(puzzle.solution.placements.map((pl) => [pl.characterId, pl]));
+      const [first, second] = puzzle.characters;
+      const own = truth.get(first.id);
+      const wrong = { type: "at", characterId: first.id, cell: { row: truth.get(second.id).row, col: truth.get(second.id).col } };
+      const witness = {};
+      assertEqual(entails(puzzle, { clueIds: puzzle.clues.map((c) => c.id), conclusion: wrong, witness }), "no");
+      const where = new Map(witness.placements.map((pl) => [pl.characterId, pl]));
+      assertEqual(where.size, puzzle.characters.length, "tutti piazzati");
+      assert(where.get(first.id).row !== wrong.cell.row || where.get(first.id).col !== wrong.cell.col, "la conclusione è smentita");
+      const right = { type: "at", characterId: first.id, cell: { row: own.row, col: own.col } };
+      const found = findPremises(puzzle, { conclusion: right });
+      assert(found && found.clues.length > 0, "trovate");
+      assertEqual(entails(puzzle, { clueIds: found.clues, conclusion: right }), "yes");
+      assertEqual(findPremises(puzzle, { conclusion: wrong }), null, "una conclusione falsa non segue da niente");
+    },
+  },
+  {
+    name: "percorso nel worker: controllo di un passo, premesse, verifica di tutto e percorso del solver",
+    fn: async () => {
+      const puzzle = uniqueCase(5);
+      const own = puzzle.solution.placements[0];
+      const conclusion = { type: "at", characterId: own.characterId, cell: { row: own.row, col: own.col } };
+      const all = puzzle.clues.map((c) => c.id);
+      const checked = await entailsAsync(puzzle, { clueIds: all, conclusion });
+      assertEqual(checked.answer, "yes");
+      const found = await findPremisesAsync(puzzle, { conclusion });
+      assert(found.clues.length > 0);
+      const made = await deductionsFromSolverAsync(puzzle);
+      assertEqual(made.status, "solved");
+      const verified = await verifyDeductionsAsync(puzzle, made.deductions);
+      assert(verified.valid, JSON.stringify(verified.steps.filter((s) => s.status !== "proved")));
     },
   },
 ];

@@ -54,7 +54,7 @@ const PAGES = {
     ["Accedi con un account amministratore", "Moderazione"],
   ],
   "editor.html": [
-    [...COMMON, "glossary", "community", "reasoning"],
+    [...COMMON, "glossary", "community", "reasoning", "deductions"],
     ["Nuovo puzzle", "Valida soluzione"],
   ],
 };

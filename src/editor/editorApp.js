@@ -33,6 +33,8 @@ import { setupClueWizard } from "./clueWizard.js";
 import { createLivePreview } from "./livePreview.js";
 import { renderSolutionEditor } from "./solutionEditor.js";
 import { renderHintsEditor } from "./hintsEditor.js";
+import { renderDeductionsEditor } from "./deductionsEditor.js";
+import { pruneDeductions } from "../model/deductionsEdit.js";
 import { wireThemeToggle } from "../util/theme.js";
 import { t } from "../i18n/i18n.js";
 
@@ -44,7 +46,7 @@ const existingId = params.get("id");
 let puzzle = existingId ? store.get(existingId) : null;
 if (!puzzle) puzzle = createPuzzle();
 
-let activeTab = "map"; // "map" | "solution" | "hints"
+let activeTab = "map"; // "map" | "solution" | "hints" | "path"
 
 const titleInput = qs("#puzzle-title");
 const authorInput = qs("#puzzle-author");
@@ -66,6 +68,7 @@ const validationPanel = qs("#validation-panel");
 const tabMapBtn = qs("#tab-map");
 const tabSolutionBtn = qs("#tab-solution");
 const tabHintsBtn = qs("#tab-hints");
+const tabPathBtn = qs("#tab-path");
 const saveBtn = qs("#save-btn");
 const exportBtn = qs("#export-btn");
 const shareBtn = qs("#share-btn");
@@ -137,6 +140,7 @@ function handleChange() {
   redoStack = [];
   pruneDanglingClueReferences(puzzle);
   pruneDanglingSolutionPlacements(puzzle);
+  pruneDeductions(puzzle);
   lastSnapshot = clonePuzzle(puzzle);
   persist();
   render();
@@ -182,11 +186,14 @@ function render() {
   tabMapBtn.classList.toggle("primary", activeTab === "map");
   tabSolutionBtn.classList.toggle("primary", activeTab === "solution");
   tabHintsBtn.classList.toggle("primary", activeTab === "hints");
+  tabPathBtn.classList.toggle("primary", activeTab === "path");
 
   if (activeTab === "map") {
     renderMapEditor(leftPanel, boardEl, puzzle, handleChange);
   } else if (activeTab === "solution") {
     renderSolutionEditor(leftPanel, boardEl, puzzle, handleChange);
+  } else if (activeTab === "path") {
+    renderDeductionsEditor(leftPanel, boardEl, puzzle, handleChange);
   } else {
     renderHintsEditor(leftPanel, boardEl, puzzle, handleChange, persistBypassingUndo);
   }
@@ -232,6 +239,10 @@ tabSolutionBtn.addEventListener("click", () => {
 });
 tabHintsBtn.addEventListener("click", () => {
   activeTab = "hints";
+  render();
+});
+tabPathBtn.addEventListener("click", () => {
+  activeTab = "path";
   render();
 });
 

@@ -12,8 +12,9 @@
 //     matchesSolution,  ... in the place the case's solution gives (null when the case has none)
 //   }
 //
-// A hypothesis step is proved when every step of its proof is, the proof ends in a contradiction (the shape check sees to
-// that), and what the proof cites from outside is among the step's own premises: the hypothesis rests on nothing else.
+// A hypothesis step is proved when every step of its proof is, the proof ends in a contradiction, and what the proof cites
+// from outside is among the step's own premises: the hypothesis rests on nothing else. A proof that does not reach the
+// contradiction (yet: one being written by hand) leaves the hypothesis "open".
 // Options: `maxWork` the budget of one check (entails.js), `onProgress(done, total)`.
 import { deductionsProblems } from "../../model/deductions.js";
 import { entails, entailmentContext, ENTAILS_MAX_WORK } from "./entails.js";
@@ -51,6 +52,9 @@ export function verifyDeductions(puzzle, deductions = puzzle.deductions, { maxWo
         if ([...inner.clues].some((id) => !clues.has(id)) || outside.some((id) => !steps.has(id))) {
           result.status = "refuted";
           result.note = "la dimostrazione usa premesse che il passo non dichiara";
+        } else if (step.proof.at(-1)?.conclusion?.type !== "false") {
+          result.status = "open";
+          result.note = "la dimostrazione non arriva a una contraddizione";
         } else if (!ok) result.status = "open";
         inner.clues.forEach((id) => cited.clues.add(id));
         outside.forEach((id) => cited.steps.add(id));

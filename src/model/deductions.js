@@ -8,7 +8,9 @@
 //     premises:   { clues: [clue id], steps: [step id] }   what the conclusion follows from (the rules of the game always hold)
 //     conclusion: Fact
 //     hypothesis: Fact of type "at"         only in a hypothesis step: «suppose the person is there» ...
-//     proof:      [Step]                    ... and what follows from it, the last step concluding "false"
+//     proof:      [Step]                    ... and what follows from it, the last step concluding "false" (a proof still being
+//                                           written by hand may not have got there yet: its shape is fine, but the verifier
+//                                           calls the hypothesis "open")
 //   }
 //
 //   Fact = { type: "at", characterId, cell: { row, col } }          the person is in that cell
@@ -143,8 +145,7 @@ export function deductionsProblems(puzzle) {
         step.conclusion.cells[0].col !== h.cell.col
       )
         problems.push(`${at}: la conclusione di un'ipotesi è che l'ipotesi è falsa`);
-      if (!Array.isArray(step.proof) || step.proof.length === 0) problems.push(`${at}: ipotesi senza dimostrazione`);
-      else if (step.proof.at(-1)?.conclusion?.type !== "false") problems.push(`${at}: la dimostrazione non finisce in una contraddizione`);
+      if (!Array.isArray(step.proof)) problems.push(`${at}: ipotesi senza dimostrazione`);
     }
   });
   if (malformed) problems.push("troppi passi");

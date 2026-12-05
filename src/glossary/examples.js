@@ -479,6 +479,27 @@ export const ENTRIES = [
     world: { map: OPEN, labels: true, objects: [{ type: "lamp", at: [1, 1] }] },
   },
   {
+    id: "directionOfOnlyOne",
+    type: "directionOfOnlyOne",
+    family: "direction",
+    owner: "a",
+    params: { direction: "west", distance: 2, property: "sittingOn", objectTypeId: "bed" },
+    explain: () =>
+      t(
+        "Fra tutti c'è una sola persona con quella caratteristica, e il personaggio sta da quella parte di lei, alla distanza data (contando solo quella colonna o riga, come «a 2 colonne a ovest di»). Se le persone con la caratteristica fossero due o nessuna, l'indizio sarebbe falso. Qui Bruno è l'unico su un letto: Anna è due colonne a ovest di lui."
+      ),
+    world: {
+      map: OPEN,
+      labels: true,
+      objects: [
+        { type: "bed", at: [1, 3] },
+        { type: "bed", at: [3, 0] },
+      ],
+      cast: { b: { at: [1, 3] }, c: { at: [4, 4] } },
+    },
+    falseCast: { a: [0, 0] },
+  },
+  {
     id: "someoneAtDirectionDistance",
     type: "someoneAtOffset",
     family: "direction",
@@ -591,6 +612,19 @@ export const ENTRIES = [
         "La stanza del personaggio confina (condivide un lato) con quella indicata. Il personaggio non può trovarsi nella stanza stessa, né in una stanza che la tocca solo di punta."
       ),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES },
+  },
+  {
+    id: "nextToEmptyRoom",
+    type: "nextToEmptyRoom",
+    family: "rooms",
+    owner: "a",
+    params: {},
+    explain: () =>
+      t(
+        "Una casella accanto a quella del personaggio, dall'altra parte del muro, è di una stanza in cui non c'è nessuno. Conta la sua casella, non la sua stanza: se la stanza vuota confina con la sua ma lontano da lui, l'indizio non vale."
+      ),
+    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [1, 2] }, b: { at: [3, 0] }, c: { at: [4, 4] } } },
+    falseCast: { a: [0, 1] },
   },
   {
     id: "inRoomCorner",

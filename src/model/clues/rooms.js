@@ -208,6 +208,14 @@ export const ROOMS_CLUES = {
     params: [{ name: "zoneId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],
     describe: (params, puzzle) => t("Si trova in una stanza adiacente a {v}.", { v: targetLabel(puzzle, params.zoneId) }),
   },
+  // «È accanto a una stanza vuota»: la sua casella tocca (attraverso il muro) una casella di un'altra stanza in cui non c'è
+  // nessuno. Conta la casella, non la stanza: una stanza vuota che confina con la sua ma lontano da lui non basta.
+  nextToEmptyRoom: {
+    label: t("È accanto a una stanza vuota"),
+    params: [],
+    describe: () => t("È accanto a una stanza vuota."),
+    negatedDescribe: () => t("Non è accanto a nessuna stanza vuota."),
+  },
   onlyPersonNear: {
     label: t("È l'unica persona accanto a"),
     params: [{ name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],

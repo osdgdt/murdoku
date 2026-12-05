@@ -11,6 +11,7 @@ import {
   describeProperty,
   describeNestedClue,
   optionalPropertyParams,
+  propertyParams,
   propertyAfterSomeone,
   withCompare,
   isSeatPhrase,
@@ -62,6 +63,21 @@ function offsetWhere(params) {
   const rows = offsetAxisPart(params.rowDirection, params.rows, "row", true);
   const both = cols && rows ? t("{cols} e {rows}", { cols, rows }) : cols || rows || t("da qualche parte rispetto a");
   return `${both} ${t("lui/lei")}`;
+}
+// «a 2 colonne a ovest» + «dell'unica persona su un letto» / «dell'unico uomo» (la persona è femminile: «seduta su una sedia»)
+function directionOfOnlyOneParts(params, puzzle) {
+  const side = SUPERLATIVE_DIRECTION_LABELS[params.direction] || params.direction;
+  const where = params.distance ? distancePhrase(params.direction, params.distance, side) : side;
+  let who;
+  if (params.property === "male") who = t("dell'unico uomo");
+  else if (params.property === "female") who = t("dell'unica donna");
+  else if (params.property === "custom") {
+    const nested = describeNestedClue(params.customClue, puzzle);
+    who = nested ? t("dell'unica persona per cui vale: {condition}", { condition: nested }) : t("dell'unica persona che ?");
+  } else if (params.property === "oneOf" || params.property === "several")
+    who = t("dell'unica persona che è {property}", { property: describeProperty({ ...params, onlyGender: "female" }, puzzle) });
+  else who = t("dell'unica persona {property}", { property: describeProperty({ ...params, onlyGender: "female" }, puzzle) });
+  return { where, who };
 }
 function offsetWho(params, puzzle) {
   if (!params.property) return t("qualcuno");
@@ -246,6 +262,18 @@ export const PLACEMENT_CLUES = {
       if (!params.distance) return t("È {dir} {target}.", { dir: dirLabel, target });
       return t("È {where} {target}.", { where: distancePhrase(params.direction, params.distance, dirLabel), target });
     },
+  },
+  // «Era due colonne a ovest dell'unica persona su un letto»: fra tutti c'è una sola persona con quella caratteristica, e lui è da
+  // quella parte di lei (alla distanza data, se c'è; come «È a nord/sud/est/ovest di»: conta solo quella riga o colonna).
+  directionOfOnlyOne: {
+    label: t("È a nord/sud/est/ovest dell'unica persona che è..."),
+    params: [
+      { name: "direction", kind: "enum", values: DIRECTIONS, labels: SHORT_DIRECTION_LABELS, label: t("Direzione") },
+      ...withCompare({ name: "distance", kind: "number", min: 1, optional: true, label: t("Distanza esatta (vuoto = una qualsiasi)") }),
+      ...propertyParams,
+    ],
+    describe: (params, puzzle) => t("È {where} {who}.", directionOfOnlyOneParts(params, puzzle)),
+    negatedDescribe: (params, puzzle) => t("Non è vero che è {where} {who}.", directionOfOnlyOneParts(params, puzzle)),
   },
   // «Si trova nella riga 3», «Si trova in una colonna pari».
   inRowOrCol: {

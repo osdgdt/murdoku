@@ -247,6 +247,32 @@ export const builders = {
     };
   },
 
+  // «È a 2 colonne a ovest dell'unica persona su un letto»: fra tutti (lui compreso) esattamente una persona ha la caratteristica,
+  // e lui è da quella parte di lei. Due con la caratteristica: falso per sempre (non tornano indietro); una sola: decide la
+  // posizione (se poi ne arrivasse un'altra sarebbe falso comunque); nessuna ancora: si aspetta.
+  directionOfOnlyOne: ({ puzzle, ownerId, params }) => {
+    const fits = (a, target) =>
+      sameFloor(puzzle.grid, a, target) &&
+      (params.distance ? isDirectionDistance(params.direction, params.distance, a, target) : isDirection(params.direction, a, target));
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const yes = [];
+      let maybe = false;
+      for (const c of puzzle.characters) {
+        const has = characterHasProperty(puzzle, pm, c.id, params, isComplete);
+        if (has === true) yes.push(posOfCharacter(pm, c.id));
+        else if (has === undefined) maybe = true;
+      }
+      if (yes.length > 1) return false;
+      if (yes.length === 1) {
+        if (!fits(a, yes[0])) return false;
+        return maybe ? undefined : true;
+      }
+      return maybe ? undefined : false;
+    };
+  },
+
   someoneAtDirectionDistance: ({ clue, puzzle, ownerId, params }) => {
     // Existential counterpart of directionDistance: instead of the owner
     // being at that direction/distance from a chosen target, some

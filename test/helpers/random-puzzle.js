@@ -54,6 +54,8 @@ export const NEWER_TYPE_IDS = new Set([
   "peoplePerRoom",
   "countAndSelf",
   "edgeLine",
+  "nextToEmptyRoom",
+  "directionOfOnlyOne",
 ]);
 // Same for object types added later (the horse and the mud puddle are standable, so they join every "on an object of type" enum).
 export const NEWER_OBJECT_TYPE_IDS = new Set([

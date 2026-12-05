@@ -112,6 +112,10 @@ export default {
     "The character is in the given room, on any one of its cells.",
   "Il personaggio è nella stessa stanza di un altro. Non importa dove, né se ci sono altre persone: conta solo la stanza.":
     "The character is in the same room as someone else. Where exactly doesn't matter, nor whether other people are there: only the room counts.",
+  "Fra tutti c'è una sola persona con quella caratteristica, e il personaggio sta da quella parte di lei, alla distanza data (contando solo quella colonna o riga, come «a 2 colonne a ovest di»). Se le persone con la caratteristica fossero due o nessuna, l'indizio sarebbe falso. Qui Bruno è l'unico su un letto: Anna è due colonne a ovest di lui.":
+    "Among everybody there is only one person with that trait, and the character is on that side of them, at the given distance (counting only that column or row, as in “2 columns west of”). If two people or nobody had the trait, the clue would be false. Here Ben is the only one on a bed: Alice is two columns west of him.",
+  "Una casella accanto a quella del personaggio, dall'altra parte del muro, è di una stanza in cui non c'è nessuno. Conta la sua casella, non la sua stanza: se la stanza vuota confina con la sua ma lontano da lui, l'indizio non vale.":
+    "A cell next to the character's, on the other side of the wall, belongs to a room with nobody in it. It is the cell that counts, not the room: if the empty room borders theirs but far from them, the clue does not hold.",
   "La stanza del personaggio confina (condivide un lato) con quella indicata. Il personaggio non può trovarsi nella stanza stessa, né in una stanza che la tocca solo di punta.":
     "The character's room borders (shares a side with) the given one. The character can't be in that room itself, nor in a room that only touches it at a corner.",
   "Il personaggio sta in un angolo della sua stanza: una casella dove il perimetro della stanza gira ad angolo retto. Diverso da «in un angolo» della mappa, che riguarda solo le quattro caselle d'angolo della griglia.":

@@ -4,6 +4,7 @@ import {
   isNextTo,
   objectPositions,
   posOfCharacter,
+  positionsInZone,
   resolveTargetPositions,
   zoneAt,
   zonesAreAdjacent,
@@ -127,6 +128,30 @@ export const builders = {
       if (targets === null) return undefined;
       if (targets.length === 0) return false;
       return targets.some((t) => zonesAreAdjacent(puzzle.grid, za, zoneAt(puzzle, t)));
+    };
+  },
+
+  // «È accanto a una stanza vuota»: una casella accanto alla sua (dall'altra parte del muro, sullo stesso piano) è di una stanza
+  // dove alla fine non c'è nessuno. Le stanze si riempiono soltanto: se tutte quelle che tocca hanno già qualcuno è falso per
+  // sempre; se ne restano più di quante persone mancano, almeno una resterà vuota ed è vero già ora.
+  nextToEmptyRoom: ({ puzzle, ownerId }) => {
+    const rooms = puzzle.grid.zones.map((z) => ({ id: z.id, cells: positionsInZone(puzzle, z.id) }));
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const near = rooms.filter((z) => z.cells.some((p) => isNextTo(puzzle, a, { ...p, room: true, zoneId: z.id })));
+      if (near.length === 0) return false;
+      const occupied = new Set();
+      let unplaced = 0;
+      for (const c of puzzle.characters) {
+        const pos = posOfCharacter(pm, c.id);
+        if (pos) occupied.add(zoneAt(puzzle, pos));
+        else unplaced++;
+      }
+      const empty = near.filter((z) => !occupied.has(z.id)).length;
+      if (empty === 0) return false;
+      if (isComplete || empty > unplaced) return true;
+      return undefined;
     };
   },
 

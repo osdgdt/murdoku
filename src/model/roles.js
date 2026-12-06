@@ -3,7 +3,8 @@ import { isOccupiable } from "./grid.js";
 import { hasSectors } from "./sectors.js";
 import { isSafeId } from "../util/safe.js";
 import { t } from "../i18n/i18n.js";
-import { nestedClues } from "./clueRefs.js";
+import { nestedClues, collectClueRefs } from "./clueRefs.js";
+import { roleTargetId } from "./roleTargets.js";
 
 // Hidden roles (Medioevo: nobili, villici, cavalieri; Far West: fuorilegge; Preistoria: mansioni).
 //
@@ -211,6 +212,7 @@ function mentionsRole(spec, roleId) {
   if (!spec || typeof spec !== "object") return false;
   const params = spec.params || {};
   if (params.roleId === roleId) return true;
+  if (collectClueRefs(params).includes(roleTargetId(roleId))) return true; // «a ovest dell'Acrobata»
   return [params.a, params.b, params.customClue, ...nestedClues(params)].some((nested) => mentionsRole(nested, roleId));
 }
 

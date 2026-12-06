@@ -160,6 +160,14 @@ function inOwnRoomSentence(params, puzzle, negated) {
   return negated ? t("Nella sua stanza non c'è nessun altro.") : t("Nella sua stanza c'è qualcun altro.");
 }
 
+function onlyLineSentence(params, puzzle, negated) {
+  const noun = params.axis === "row" ? t("riga") : t("colonna");
+  const target = targetLabel(puzzle, params.targetId);
+  return negated
+    ? t("Non è vero che condivide una {noun} con {target} e che ogni altra {noun} con {target} è vuota.", { noun, target })
+    : t("Condivide una {noun} con {target}. Ogni altra {noun} con {target} è vuota.", { noun, target });
+}
+
 export const ROOMS_CLUES = {
   // With `relation: "same"` (the default): true when SOME target (of those that count) shares the line with the person.
   // With `relation: "notSame"`: true when SOME target (of those that count) does NOT share it ("a TV that is not in their column");
@@ -169,6 +177,24 @@ export const ROOMS_CLUES = {
     params: lineParams,
     describe: (params, puzzle) => lineSentence(params, puzzle, false),
     negatedDescribe: (params, puzzle) => lineSentence(params, puzzle, true),
+  },
+  // «Condivide una colonna con una botte. Ogni altra colonna con una botte è vuota»: the person is in one of the lines that have a
+  // target, and no other line that has one holds anybody.
+  onlyLineWith: {
+    label: t("Condivide una riga/colonna con un bersaglio e ogni altra riga/colonna con il bersaglio è vuota"),
+    params: [
+      {
+        name: "axis",
+        kind: "enum",
+        values: ["row", "col"],
+        labels: { row: t("Riga"), col: t("Colonna") },
+        default: "col",
+        label: t("In comune"),
+      },
+      { name: "targetId", kind: "characterOrObject", set: true, noZone: true, label: t("Bersaglio") },
+    ],
+    describe: (params, puzzle) => onlyLineSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => onlyLineSentence(params, puzzle, true),
   },
   // «Si trova nella stanza A», «È in una delle stanze A e B», and optionally «…e in tutto ci sono N persone» (N = 1: «c'è solo lui»).
   inRoom: {

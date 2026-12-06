@@ -18,6 +18,7 @@ import { edgeObjectsAt, objectsAtCell } from "../model/grid.js";
 import { idsOf } from "../model/targetSets.js";
 import { lowerLabel } from "../model/clues/shared.js";
 import { hasRoles, hasPieces } from "../model/roles.js";
+import { roleTargetId } from "../model/roleTargets.js";
 import { hasFloors, enumValuesFor } from "../model/sectors.js";
 import { placeNameLabels, hasHiddenNames } from "../model/placeNames.js";
 import { t } from "../i18n/i18n.js";
@@ -264,6 +265,7 @@ export function targetChoices(puzzle, paramDef, ownerId) {
   const rooms = [];
   const objects = [];
   const anyOfType = [];
+  const roles = [];
   const kind = paramDef.kind;
   if (kind === "character" || kind === "characterOrObject") {
     for (const c of puzzle.characters) if (c.id !== ownerId) people.push({ id: c.id, label: c.name });
@@ -283,11 +285,14 @@ export function targetChoices(puzzle, paramDef, ownerId) {
       const def = objectIcon(typeId);
       if (def) anyOfType.push({ id: objectTypeTargetId(typeId), label: t("Qualsiasi {v}", { v: lowerLabel(def.label) }) });
     }
+    // «chi ha il ruolo X»: the people with a hidden role, whoever they turn out to be
+    for (const def of puzzle.roles?.defs || [])
+      roles.push({ id: roleTargetId(def.id), label: t("Chi ha il ruolo «{role}»", { role: def.name }) });
     // a whole category ("any animal") when the map has at least one object of it
     for (const category of OBJECT_CATEGORIES) {
       if (presentObjectTypes(puzzle).some((id) => OBJECT_TYPES[id]?.category === category))
         anyOfType.push({ id: objectCategoryTargetId(category), label: t("Qualsiasi animale") });
     }
   }
-  return { people, rooms, objects, anyOfType };
+  return { people, rooms, objects, anyOfType, roles };
 }

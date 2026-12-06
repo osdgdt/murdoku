@@ -10,6 +10,8 @@ import {
   sideLabel,
 } from "../icons.js";
 import { describeClue } from "../clueTypes.js";
+import { isRoleTarget, parseRoleTarget } from "../roleTargets.js";
+import { roleName } from "../roles.js";
 import { t, getLanguage } from "../../i18n/i18n.js";
 import { zoneDisplayName } from "../placeNames.js";
 
@@ -27,6 +29,7 @@ export function joinAnd(items) {
 
 export function targetLabel(puzzle, targetId) {
   if (Array.isArray(targetId)) return joinOr(targetId.map((id) => targetLabel(puzzle, id)));
+  if (isRoleTarget(targetId)) return t("chi ha il ruolo «{role}»", { role: roleName(puzzle, parseRoleTarget(targetId)) });
   if (isObjectCategoryTarget(targetId)) return objectCategoryPhrase(parseObjectCategoryTarget(targetId));
   if (isObjectTypeTarget(targetId)) {
     return objectTypePhrase(parseObjectTypeTarget(targetId));

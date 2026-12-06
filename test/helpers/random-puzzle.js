@@ -38,6 +38,7 @@ export const NEWER_TYPE_IDS = new Set([
   "roleDirection",
   "roleAllInRoom",
   "roleOnObjectType",
+  "roleSatisfies",
   "inSea",
   "onShip",
   "inPlaceNamed",
@@ -56,6 +57,11 @@ export const NEWER_TYPE_IDS = new Set([
   "edgeLine",
   "nextToEmptyRoom",
   "directionOfOnlyOne",
+  "onlyLineWith",
+  "directionOfAll",
+  "directionOfRoomPerson",
+  "lineAtOffset",
+  "peopleAmong",
 ]);
 // Same for object types added later (the horse and the mud puddle are standable, so they join every "on an object of type" enum).
 export const NEWER_OBJECT_TYPE_IDS = new Set([

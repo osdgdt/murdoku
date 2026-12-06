@@ -939,11 +939,12 @@ function renderTarget(p, spec, path, puzzle, keyBase) {
     ...[
       group(t("Persone"), choices.people),
       group(t("Stanze"), choices.rooms, "room"),
+      group(t("Ruoli nascosti"), choices.roles),
       group(t("Qualsiasi oggetto di un tipo"), choices.anyOfType),
       group(t("Oggetti sulla mappa"), choices.objects),
     ].filter(Boolean) // an empty group is null: append() would write the word "null"
   );
-  if (!choices.people.length && !choices.rooms.length && !choices.objects.length && !choices.anyOfType.length) {
+  if (!choices.people.length && !choices.rooms.length && !choices.objects.length && !choices.anyOfType.length && !choices.roles.length) {
     wrap.appendChild(el("p", { class: "muted" }, t("Non c'è ancora niente da scegliere: aggiungi personaggi, stanze od oggetti.")));
   }
   return wrap;

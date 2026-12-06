@@ -264,6 +264,25 @@ function peoplePerRoomSentence(params, puzzle, negated) {
   return negated ? notTrue(sentence) : sentence;
 }
 
+// «Anna, Bruno e Carla erano nelle righe 1, 3 e 5 (ma non si sa chi dove)»: a group of people spread over a group of places.
+const LINE_NUMBERS = Array.from({ length: 16 }, (_, i) => String(i + 1));
+function peopleAmongSentence(params, puzzle, negated) {
+  const ids = Array.isArray(params.personIds) ? params.personIds : [];
+  const names = ids.length ? joinAnd(ids.map((id) => targetLabel(puzzle, id))) : "?";
+  let where;
+  if (params.axis === "room") {
+    const rooms = idsOf(params.zoneId).map((id) => targetLabel(puzzle, id));
+    where = rooms.length ? t("nelle stanze {list}", { list: joinAnd(rooms) }) : t("nelle stanze ?");
+  } else {
+    const numbers = (Array.isArray(params.lineNumbers) ? params.lineNumbers : []).map(Number).sort((a, b) => a - b);
+    const list = numbers.length ? joinAnd(numbers.map(String)) : "?";
+    where = params.axis === "col" ? t("nelle colonne {list}", { list }) : t("nelle righe {list}", { list });
+  }
+  return negated
+    ? t("Non è vero che {names} si trovano {where} (senza sapere chi dove).", { names, where })
+    : t("{names} si trovano {where} (senza sapere chi dove).", { names, where });
+}
+
 export const SCENE_CLUES = {
   // --- Generic clues: puzzle-wide scene facts, not owned by a character ---
   // «Nessuno / esattamente N persone si trovano in una stanza, riga o colonna» (N = 0: nessuno).
@@ -289,6 +308,40 @@ export const SCENE_CLUES = {
     ],
     describe: (params, puzzle) => peopleCountSentence(params, puzzle, false),
     negatedDescribe: (params, puzzle) => peopleCountSentence(params, puzzle, true),
+  },
+  // «Queste persone stavano in queste righe/colonne/stanze, ma non si sa come sono distribuite»: each of them is in one of the places and
+  // every place has one of them.
+  peopleAmong: {
+    scope: "generic",
+    label: t("Queste persone stanno in queste righe/colonne/stanze (non si sa chi dove)"),
+    params: [
+      {
+        name: "personIds",
+        kind: "characterOrObjectMulti",
+        onlyCharacters: true,
+        label: t("Persone (Ctrl/Cmd-click per sceglierne più di una)"),
+      },
+      {
+        name: "axis",
+        kind: "enum",
+        values: ["row", "col", "room"],
+        labels: { row: t("Righe"), col: t("Colonne"), room: t("Stanze") },
+        default: "row",
+        label: t("Dove"),
+      },
+      { name: "zoneId", kind: "zone", set: true, label: t("Stanze"), showIf: { axis: ["room"] } },
+      {
+        name: "lineNumbers",
+        kind: "enum",
+        multi: true,
+        values: LINE_NUMBERS,
+        labels: Object.fromEntries(LINE_NUMBERS.map((n) => [n, n])),
+        label: t("Numeri (1 = la prima)"),
+        showIf: { axis: ["row", "col"] },
+      },
+    ],
+    describe: (params, puzzle) => peopleAmongSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => peopleAmongSentence(params, puzzle, true),
   },
   peopleIn: {
     scope: "generic",

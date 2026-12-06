@@ -500,6 +500,46 @@ export const ENTRIES = [
     falseCast: { a: [0, 0] },
   },
   {
+    id: "directionOfAll",
+    type: "directionOfAll",
+    family: "direction",
+    owner: "a",
+    params: { direction: "north", property: "male" },
+    explain: () =>
+      t(
+        "Il personaggio sta da quella parte di ognuna delle altre persone con la caratteristica (qui: di tutti gli uomini), e ce n'è almeno una. Basta una sola che non sia dalla parte giusta perché l'indizio sia falso. Qui Anna è più a nord di Bruno e di Dario."
+      ),
+    world: {
+      map: OPEN,
+      labels: true,
+      cast: {
+        a: { gender: "female" },
+        b: { at: [2, 0], gender: "male" },
+        c: { at: [1, 4], gender: "female" },
+        d: { at: [4, 3], gender: "male" },
+      },
+    },
+    falseCast: { a: [3, 1] },
+  },
+  {
+    id: "directionOfRoomPerson",
+    type: "directionOfRoomPerson",
+    family: "direction",
+    owner: "a",
+    params: { direction: "west", distance: 4, zoneId: "@z:B" },
+    explain: () =>
+      t(
+        "Nella stanza indicata c'è una sola persona, e il personaggio sta da quella parte di lei, alla distanza data (contando solo quella colonna o riga). Se nella stanza ci fossero due persone o nessuna, l'indizio sarebbe falso. Qui nel Salotto c'è solo Carla: Anna è quattro colonne a ovest di lei."
+      ),
+    world: {
+      map: FOUR_ROOMS,
+      rooms: ROOM_NAMES,
+      labels: true,
+      cast: { b: { at: [3, 2] }, c: { at: [1, 4] } },
+    },
+    falseCast: { a: [2, 1] },
+  },
+  {
     id: "someoneAtDirectionDistance",
     type: "someoneAtOffset",
     family: "direction",
@@ -553,6 +593,57 @@ export const ENTRIES = [
   },
 
   // ===================================================================== lines
+  {
+    id: "lineAtOffsetEmpty",
+    type: "lineAtOffset",
+    family: "lines",
+    owner: "a",
+    params: { direction: "south", distance: 1, what: "empty" },
+    explain: () =>
+      t(
+        "La riga (o la colonna) a quella distanza dal personaggio, da quella parte, non ha nessuno. Con distanza 1 è quella subito accanto. Se la riga non esiste (il personaggio è all'ultima riga) l'indizio è falso. Qui la riga sotto quella di Anna è vuota."
+      ),
+    world: { map: OPEN, labels: true, cast: { b: { at: [0, 3] }, c: { at: [3, 4] } } },
+    falseCast: { b: [2, 3] },
+  },
+  {
+    id: "lineAtOffsetSomeone",
+    type: "lineAtOffset",
+    family: "lines",
+    owner: "a",
+    params: { direction: "east", distance: 3, what: "someone", property: "male" },
+    explain: () =>
+      t(
+        "La riga (o la colonna) a quella distanza dal personaggio ha qualcuno, anche con una caratteristica (un uomo, una donna, chi è seduto…). Qui la terza colonna a est di quella di Anna ha un uomo: Bruno."
+      ),
+    world: {
+      map: OPEN,
+      labels: true,
+      cast: { a: { gender: "female" }, b: { at: [3, 3], gender: "male" }, c: { at: [0, 2], gender: "female" } },
+    },
+    falseCast: { b: [3, 4] },
+  },
+  {
+    id: "onlyLineWith",
+    type: "onlyLineWith",
+    family: "lines",
+    owner: "a",
+    params: { axis: "col", targetId: "@t:barrel" },
+    explain: () =>
+      t(
+        "Il personaggio sta in una delle colonne (o righe) dove c'è il bersaglio, e in tutte le altre colonne dove c'è il bersaglio non c'è nessuno. Qui le botti sono in due colonne: Anna sta in una, e l'altra è vuota."
+      ),
+    world: {
+      map: OPEN,
+      labels: true,
+      objects: [
+        { type: "barrel", at: [1, 1] },
+        { type: "barrel", at: [3, 3] },
+      ],
+      cast: { b: { at: [2, 0] }, c: { at: [4, 2] } },
+    },
+    falseCast: { c: [4, 3] },
+  },
   {
     id: "inRowOrCol",
     type: "inRowOrCol",
@@ -812,6 +903,25 @@ export const ENTRIES = [
   },
 
   {
+    id: "roleSatisfies",
+    type: "roleSatisfies",
+    family: "roles",
+    owner: null,
+    params: { roleId: "@r:knight", quantifier: "some", customClue: { type: "adjacent", params: { targetId: "@o:0" } } },
+    explain: () =>
+      t(
+        "Dice di chi ha un certo ruolo una cosa qualsiasi, scelta fra tutti gli indizi su una persona (accanto a un oggetto, in una stanza, a nord di qualcuno…). Basta che la soddisfi almeno una persona con quel ruolo, oppure, con «tutte», devono soddisfarla tutte."
+      ),
+    world: {
+      map: FOUR_ROOMS,
+      rooms: ROOM_NAMES,
+      roles: { defs: { knight: ["Cavaliere", "none"] }, who: { a: null, b: "knight", c: "knight" } },
+      objects: [{ type: "lamp", at: [2, 1] }],
+      cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [4, 3] } },
+    },
+    falseCast: { b: [3, 4] },
+  },
+  {
     id: "roleAllInRoom",
     type: "roleAllInRoom",
     family: "roles",
@@ -903,6 +1013,19 @@ export const ENTRIES = [
       ),
     world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [1, 4] } } },
     falseCast: { c: [3, 2] },
+  },
+  {
+    id: "peopleAmong",
+    type: "peopleAmong",
+    family: "scene",
+    owner: null,
+    params: { personIds: ["@c:a", "@c:b", "@c:c"], axis: "row", lineNumbers: ["1", "3", "5"] },
+    explain: () =>
+      t(
+        "Queste persone stanno in queste righe, colonne o stanze, ma non si sa chi sta dove: ognuna è in uno dei posti e in ogni posto c'è una di loro. Qui Anna, Bruno e Carla occupano le righe 1, 3 e 5."
+      ),
+    world: { map: OPEN, labels: true, cast: { a: { at: [0, 1] }, b: { at: [2, 3] }, c: { at: [4, 0] } } },
+    falseCast: { b: [1, 3] },
   },
   {
     id: "peopleNear",

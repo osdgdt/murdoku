@@ -337,7 +337,7 @@ def test_tre_nuovi_indizi_e_il_genere_delle_persone():
 def test_il_catalogo_ha_i_tre_nuovi_indizi():
     types = {t["id"]: t for t in D.clue_catalog()}
     where = {p["name"]: p for p in types["sharesWith"]["params"]}["where"]
-    assert where["showIf"] == {"axis": ["row", "col"]} and {v["value"] for v in where["values"]} == {"anywhere", "ownRoom"}
+    assert where["showIf"] == {"axis": ["row", "col"]} and {v["value"] for v in where["values"]} == {"anywhere", "ownRoom", "otherRoom"}
     relation = {p["name"]: p for p in types["sharesWith"]["params"]}["relation"]
     assert {v["value"] for v in relation["values"]} == {"same", "notSame"} and relation["default"] == "same"
     assert "notSharesWith" not in types

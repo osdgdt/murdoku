@@ -624,6 +624,24 @@ export const ENTRIES = [
     falseCast: { b: [3, 4] },
   },
   {
+    id: "sharesWithOtherRoom",
+    type: "sharesWith",
+    family: "lines",
+    owner: "a",
+    params: { axis: "col", targetId: "@t:rock", where: "otherRoom" },
+    explain: () =>
+      t(
+        "Con «che si trova in un'altra stanza» contano solo i bersagli che stanno in una stanza diversa da quella del personaggio: qui il masso è nel Bagno, e Anna sta nella sua stessa colonna ma fuori dal Bagno."
+      ),
+    world: {
+      map: FOUR_ROOMS,
+      rooms: ROOM_NAMES,
+      labels: true,
+      objects: [{ type: "rock", at: [3, 3] }],
+      cast: { b: { at: [2, 0] }, c: { at: [4, 4] } },
+    },
+  },
+  {
     id: "onlyLineWith",
     type: "onlyLineWith",
     family: "lines",

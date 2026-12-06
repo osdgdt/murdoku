@@ -707,4 +707,12 @@ export default {
   "Ogni persona con il ruolo {role} {condition}.": "Every person with the role {role} {condition}.",
   "Nessuna persona con il ruolo {role} {condition}.": "No person with the role {role} {condition}.",
   "Una persona con il ruolo {role} {condition}.": "A person with the role {role} {condition}.",
+  "che si trova in un'altra stanza": "that is in another room",
+  "È sempre nella stessa {noun} di {target} che si trova in un'altra stanza.":
+    "Is always in the same {noun} as {target} that is in another room.",
+  "Non è nella stessa {noun} di {target} che si trova in un'altra stanza.":
+    "Is not in the same {noun} as {target} that is in another room.",
+  "Non è mai nella stessa {noun} di {target} che si trova in un'altra stanza.":
+    "Is never in the same {noun} as {target} that is in another room.",
+  "È nella stessa {noun} di {target} che si trova in un'altra stanza.": "Is in the same {noun} as {target} that is in another room.",
 };

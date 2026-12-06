@@ -57,6 +57,7 @@ function describeParam(def, p) {
     ...(p.showIf ? { showIf: p.showIf } : {}),
     ...(p.default != null ? { default: p.default } : {}),
     ...(p.multi ? { multi: true } : {}),
+    ...(p.noZone ? { noZone: true } : {}), // un bersaglio che non può essere una stanza
     ...(isRoleParam(p) ? { dynamic: "roles" } : {}),
     ...(values ? { values: values.map((v) => ({ value: v, label: (p.labels && p.labels[v]) || String(v) })) } : {}),
     ...(p.kind === "number" ? { min: p.min ?? null, max: p.max ?? null } : {}),

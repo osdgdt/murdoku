@@ -13,6 +13,8 @@ import { customClueText } from "../model/clueText.js";
 import { mapClueRefs } from "../model/clueRefs.js";
 import { currentClue } from "../model/clueUpgrade.js";
 import { isObjectTypeTarget } from "../model/icons.js";
+import { isRoleTarget, parseRoleTarget, roleTargetId } from "../model/roleTargets.js";
+import { roleDef } from "../model/roles.js";
 import { missingParams } from "./clueDraft.js";
 import { t } from "../i18n/i18n.js";
 
@@ -47,6 +49,7 @@ export function exportClueSet(puzzle, clueIds = null) {
 
   const token = (id) => {
     if (isObjectTypeTarget(id)) return id;
+    if (isRoleTarget(id)) return { $role: roleDef(puzzle, parseRoleTarget(id))?.name ?? "" }; // roles travel by name, like people and rooms
     const character = puzzle.characters.find((c) => c.id === id);
     if (character) {
       characters.set(id, { name: character.name, gender: character.gender ?? null, isVictim: !!character.isVictim });
@@ -159,6 +162,10 @@ export function applyImport(puzzle, set, mapping) {
       if ("$char" in value) return mapping.characters?.[value.$char] ?? null;
       if ("$zone" in value) return mapping.zones?.[value.$zone] ?? null;
       if ("$obj" in value) return mapping.objects?.[value.$obj] ?? null;
+      if ("$role" in value) {
+        const def = (puzzle.roles?.defs || []).find((d) => norm(d.name) === norm(String(value.$role)));
+        return def ? roleTargetId(def.id) : null;
+      }
     }
     return null;
   };

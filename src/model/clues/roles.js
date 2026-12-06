@@ -1,5 +1,13 @@
 import { t } from "../../i18n/i18n.js";
-import { targetLabel, joinOr, SHORT_DIRECTION_LABELS, STANDABLE_TYPE_IDS, OBJECT_TYPE_LABELS, objectTypePhrase } from "./shared.js";
+import {
+  targetLabel,
+  joinOr,
+  describeNestedClue,
+  SHORT_DIRECTION_LABELS,
+  STANDABLE_TYPE_IDS,
+  OBJECT_TYPE_LABELS,
+  objectTypePhrase,
+} from "./shared.js";
 import { isObjectTypeMount } from "../icons.js";
 import { roleName } from "../roles.js";
 import { DIRECTIONS, DIRECTION_LABELS } from "../../util/geometry.js";
@@ -19,6 +27,18 @@ const roleParam = (label, { any = false, multi = false } = {}) => ({
 
 // «Cavaliere», «Nobile»: the author's own word for the role, between quotes so that it reads as a name.
 const quoted = (puzzle, roleId) => `«${roleName(puzzle, roleId)}»`;
+
+function roleSatisfiesSentence(params, puzzle, negated) {
+  const role = quoted(puzzle, params.roleId);
+  const condition = describeNestedClue(params.customClue, puzzle) ?? "?";
+  if (params.quantifier === "all")
+    return negated
+      ? t("Non è vero che ogni persona con il ruolo {role} {condition}.", { role, condition })
+      : t("Ogni persona con il ruolo {role} {condition}.", { role, condition });
+  return negated
+    ? t("Nessuna persona con il ruolo {role} {condition}.", { role, condition })
+    : t("Una persona con il ruolo {role} {condition}.", { role, condition });
+}
 
 export const ROLES_CLUES = {
   // Built-in rule of the cases with roles, like victimRoomRule: not offered anywhere, it only has a text for messages.
@@ -89,6 +109,25 @@ export const ROLES_CLUES = {
       }
       return mount ? t("Una persona con il ruolo {role} è in sella a {v}.", vars) : t("Una persona con il ruolo {role} è su {v}.", vars);
     },
+  },
+  // «Una persona con il ruolo X è accanto a un leone»: ANY clue about a person (the one inside, as in «Uno fra… soddisfa»), said of the
+  // people with a role: at least one of them satisfies it, or all of them do.
+  roleSatisfies: {
+    scope: "generic",
+    label: t("Una persona con un ruolo soddisfa un indizio qualsiasi"),
+    params: [
+      roleParam(t("Ruolo")),
+      {
+        name: "quantifier",
+        kind: "enum",
+        values: ["some", "all"],
+        labels: { some: t("almeno una"), all: t("tutte") },
+        label: t("Quante persone con quel ruolo"),
+      },
+      { name: "customClue", kind: "clueRef", label: t("L'indizio che soddisfa (come se fosse su ciascuna di loro)") },
+    ],
+    describe: (params, puzzle) => roleSatisfiesSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => roleSatisfiesSentence(params, puzzle, true),
   },
   roleAllInRoom: {
     scope: "generic",

@@ -4,7 +4,8 @@ import { isObjectTypeTarget } from "./icons.js";
 import { dropUnknownFromLists } from "./clueRefs.js";
 import { isSafeId, isSafeColor } from "../util/safe.js";
 import { MAX_CLUE_TEXT } from "./clueText.js";
-import { roleProblems } from "./roles.js";
+import { roleProblems, roleDef } from "./roles.js";
+import { isRoleTarget, parseRoleTarget } from "./roleTargets.js";
 import { terrainProblems } from "./terrain.js";
 import { placeNameProblems } from "./placeNames.js";
 import { sectorProblems, capacityOf } from "./sectors.js";
@@ -521,6 +522,7 @@ export function pruneDanglingClueReferences(puzzle) {
 
   function isKnownReference(id) {
     if (isObjectTypeTarget(id)) return true;
+    if (isRoleTarget(id)) return !!roleDef(puzzle, parseRoleTarget(id)); // a role that is gone takes its clues with it
     return characterIds.has(id) || zoneIds.has(id) || objectIds.has(id);
   }
 

@@ -44,6 +44,28 @@ export const builders = {
       return candidates.some((tp) => sharesLine(puzzle, a, tp, params.axis) === wanted);
     };
   },
+  // «Condivide una colonna con una botte. Ogni altra colonna con una botte è vuota»: the owner is in a line that has a target, and
+  // nobody else is in any other line that has one. Somebody already in such another line: false at once; true when all are placed.
+  onlyLineWith: ({ puzzle, ownerId, params }) => {
+    const key = (pos) => (params.axis === "row" ? `${pos.row}` : `${floorOf(puzzle.grid, pos.row)}:${pos.col}`);
+    return (pm) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const targets = resolveTargetPositions(pm, puzzle, params.targetId);
+      if (targets === null) return undefined;
+      const lines = new Set(targets.map(key));
+      const own = key(a);
+      if (!lines.has(own)) return false;
+      let unplaced = false;
+      for (const c of puzzle.characters) {
+        if (c.id === ownerId) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) unplaced = true;
+        else if (lines.has(key(pos)) && key(pos) !== own) return false;
+      }
+      return unplaced ? undefined : true;
+    };
+  },
   // In one of the rooms; with a count, exactly that many people (the owner included) are in them. Too many already: false early.
   inRooms: ({ puzzle, ownerId, params }) => {
     const rooms = new Set(params.zoneIds || []);

@@ -89,6 +89,35 @@ export const builders = {
     };
   },
 
+  // «Anna, Bruno e Carla were in rows 1, 3 and 5»: each of the people is in one of the places, and every place has one of them.
+  peopleAmong: ({ puzzle, params }) => {
+    const people = idsOf(params.personIds);
+    const rooms = params.axis === "room" ? idsOf(params.zoneId) : [];
+    const lines = params.axis === "room" ? [] : (Array.isArray(params.lineNumbers) ? params.lineNumbers : []).map((n) => Number(n) - 1);
+    const places = params.axis === "room" ? rooms : lines;
+    const placeOf = (pos) =>
+      params.axis === "room" ? zoneAt(puzzle, pos) : params.axis === "col" ? pos.col : localRow(puzzle.grid, pos.row);
+    return (pm) => {
+      if (people.length === 0 || places.length === 0) return undefined;
+      if (places.length > people.length) return false; // a place would stay empty
+      const covered = new Set();
+      let unplaced = 0;
+      for (const id of people) {
+        const pos = posOfCharacter(pm, id);
+        if (!pos) {
+          unplaced++;
+          continue;
+        }
+        const place = placeOf(pos);
+        if (!places.includes(place)) return false;
+        covered.add(place);
+      }
+      const missing = places.length - covered.size;
+      if (missing > unplaced) return false; // not enough people left to fill the rest
+      return unplaced === 0 ? true : undefined;
+    };
+  },
+
   peopleNear: ({ clue, puzzle, ownerId, params }) => {
     const wanted = params.count;
     const same = params.together === "same" && wanted > 1;

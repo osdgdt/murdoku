@@ -4,6 +4,7 @@ import { joinedByWay } from "../../model/floors.js";
 import { cellAt, edgeCells, isUsable, isOccupiable, objectsAtCell } from "../../model/grid.js";
 import { isObjectTypeTarget, objectTypeIdsOf, isObjectTypeSeat, isObjectTypeMount, isEdgeObjectType } from "../../model/icons.js";
 import { idsOf } from "../../model/targetSets.js";
+import { isRoleTarget, parseRoleTarget } from "../../model/roleTargets.js";
 import { buildPredicate } from "./index.js";
 
 // A predicate is (placementMap, puzzle) -> true | false | undefined.
@@ -113,6 +114,21 @@ export function targetGroups(placementMap, puzzle, targetId) {
   return groups;
 }
 
+// Where the people with a role are («l'Acrobata»): null while a role or a position that matters is not known yet.
+function rolePositions(placementMap, puzzle, roleId) {
+  const roles = puzzle.roleOf; // runtime-only Map<characterId, roleId|null> (model/roles.js withRoles); none: the roles are unknown
+  if (!roles) return null;
+  const out = [];
+  for (const c of puzzle.characters) {
+    if (!roles.has(c.id)) return null;
+    if (roles.get(c.id) !== roleId) continue;
+    const pos = posOfCharacter(placementMap, c.id);
+    if (!pos) return null;
+    out.push(pos);
+  }
+  return out;
+}
+
 export function resolveTargetPositions(placementMap, puzzle, targetId) {
   if (Array.isArray(targetId)) {
     const all = [];
@@ -123,6 +139,7 @@ export function resolveTargetPositions(placementMap, puzzle, targetId) {
     }
     return all;
   }
+  if (isRoleTarget(targetId)) return rolePositions(placementMap, puzzle, parseRoleTarget(targetId));
   if (isObjectTypeTarget(targetId)) {
     const typeIds = objectTypeIdsOf(targetId);
     return puzzle.grid.objects.filter((o) => typeIds.includes(o.typeId)).flatMap((o) => objectPositions(puzzle, o));

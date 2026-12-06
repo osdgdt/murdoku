@@ -3,6 +3,7 @@ import { roleAllowsCell } from "../../model/roles.js";
 import { hasSectors, sectorIndexAt, localRow } from "../../model/sectors.js";
 import { isDirection } from "../../util/geometry.js";
 import { posOfCharacter, zoneAt, characterHasProperty } from "./helpers.js";
+import { buildPredicate } from "./index.js";
 
 // Hidden roles in the predicates. A role is not part of a position: it travels in `puzzle.roleOf`, a runtime-only
 // Map<characterId, roleId|null> (see model/roles.js `withRoles`), so the search keeps placing {row, col} as always and the
@@ -155,4 +156,44 @@ function roleOnObjectType({ puzzle, params }) {
   };
 }
 
-export const builders = { hasRole, roleAllInRoom, roleDirection, roleOnObjectType };
+// «Una persona con il ruolo X [qualsiasi indizio su una persona]» / «Tutte le persone con il ruolo X …»: the nested clue is judged for each
+// person with the role as if it were about them. "some": true as soon as one does; "all": false as soon as one does not, true when the
+// roles are all known, the people judged and there is at least one.
+function roleSatisfies({ puzzle, params }) {
+  const nested = params.customClue;
+  const parts = new Map(); // characterId -> predicate of the nested clue for that person (built when first needed)
+  const partFor = (id) => {
+    if (!parts.has(id))
+      parts.set(id, buildPredicate({ characterId: id, type: nested.type, params: nested.params || {}, negate: nested.negate }, puzzle));
+    return parts.get(id);
+  };
+  return (pm, isComplete) => {
+    if (!params.roleId || !nested?.type) return undefined;
+    const all = params.quantifier === "all";
+    let found = 0;
+    let undecided = false;
+    for (const c of puzzle.characters) {
+      const role = roleOfCharacter(puzzle, c.id);
+      if (role === undefined) {
+        undecided = true;
+        continue;
+      }
+      if (role !== params.roleId) continue;
+      const verdict = partFor(c.id)(pm, isComplete);
+      if (verdict === undefined) {
+        undecided = true;
+        continue;
+      }
+      if (verdict) {
+        if (!all) return true;
+        found++;
+      } else if (all) {
+        return false;
+      }
+    }
+    if (undecided) return undefined;
+    return all ? found > 0 : false;
+  };
+}
+
+export const builders = { hasRole, roleAllInRoom, roleDirection, roleOnObjectType, roleSatisfies };

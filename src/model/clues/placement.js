@@ -79,6 +79,73 @@ function directionOfOnlyOneParts(params, puzzle) {
   else who = t("dell'unica persona {property}", { property: describeProperty({ ...params, onlyGender: "female" }, puzzle) });
   return { where, who };
 }
+// «a nord di ogni uomo», «… di ogni persona seduta su una sedia»: who «every» stands for
+function eachPersonPhrase(params, puzzle) {
+  switch (params.property) {
+    case "male":
+      return t("ogni uomo");
+    case "female":
+      return t("ogni donna");
+    case "seated":
+      return t("ogni persona seduta");
+    case "standing":
+      return t("ogni persona in piedi");
+    case "sittingOn":
+      return isSeatPhrase(params.objectTypeId)
+        ? t("ogni persona seduta su {object}", { object: objectTypePhrase(params.objectTypeId) })
+        : t("ogni persona su {object}", { object: objectTypePhrase(params.objectTypeId) });
+    case "adjacentTo":
+      return t("ogni persona accanto a {target}", { target: targetLabel(puzzle, params.targetId) });
+    case "oneOf":
+    case "several":
+      return t("ogni persona che è {property}", { property: describeProperty(params, puzzle) });
+    case "custom": {
+      const nested = describeNestedClue(params.customClue, puzzle);
+      return nested ? t("ogni persona per cui vale: {condition}", { condition: nested }) : t("ogni persona che ?");
+    }
+    default:
+      return t("ogni persona");
+  }
+}
+function directionOfAllParts(params, puzzle) {
+  return { side: SUPERLATIVE_DIRECTION_LABELS[params.direction] || params.direction, who: eachPersonPhrase(params, puzzle) };
+}
+function directionOfRoomPersonParts(params, puzzle) {
+  const side = SUPERLATIVE_DIRECTION_LABELS[params.direction] || params.direction;
+  const where = params.distance ? distancePhrase(params.direction, params.distance, side) : side;
+  return { where, who: t("della persona nella stanza {room}", { room: targetLabel(puzzle, params.zoneId) }) };
+}
+
+// «seconda», «terza»… for a row or a column (both feminine); the first one is «subito»
+const ORDINALS = [
+  "",
+  "",
+  t("seconda"),
+  t("terza"),
+  t("quarta"),
+  t("quinta"),
+  t("sesta"),
+  t("settima"),
+  t("ottava"),
+  t("nona"),
+  t("decima"),
+];
+function linePhrase(params) {
+  const dist = Number.isFinite(params.distance) ? params.distance : 1;
+  const unit = axisNoun(params.direction === "north" || params.direction === "south" ? "row" : "col");
+  const side = SUPERLATIVE_DIRECTION_LABELS[params.direction] || params.direction;
+  if (dist <= 1) return t("{unit} subito {side} della sua", { unit, side });
+  const ordinal = ORDINALS[dist] || t("{n}ª", { n: dist });
+  return t("{ordinal} {unit} {side} della sua", { ordinal, unit, side });
+}
+function lineAtOffsetSentence(params, puzzle, negated) {
+  const line = linePhrase(params);
+  if (params.what === "someone") {
+    const who = params.property ? offsetWho(params, puzzle) : t("qualcuno");
+    return negated ? t("Nella {line} non c'è {who}.", { line, who }) : t("Nella {line} c'è {who}.", { line, who });
+  }
+  return negated ? t("La {line} non è vuota.", { line }) : t("La {line} è vuota.", { line });
+}
 function offsetWho(params, puzzle) {
   if (!params.property) return t("qualcuno");
   if (params.property === "male") return t("un uomo");
@@ -274,6 +341,48 @@ export const PLACEMENT_CLUES = {
     ],
     describe: (params, puzzle) => t("È {where} {who}.", directionOfOnlyOneParts(params, puzzle)),
     negatedDescribe: (params, puzzle) => t("Non è vero che è {where} {who}.", directionOfOnlyOneParts(params, puzzle)),
+  },
+  // «Era a nord di ogni uomo»: the person is on that side of EVERY other person with the property (and there is at least one).
+  directionOfAll: {
+    label: t("È a nord/sud/est/ovest di ogni persona che è..."),
+    params: [
+      { name: "direction", kind: "enum", values: DIRECTIONS, labels: SHORT_DIRECTION_LABELS, label: t("Direzione") },
+      ...propertyParams,
+    ],
+    describe: (params, puzzle) => t("È {side} di {who}.", directionOfAllParts(params, puzzle)),
+    negatedDescribe: (params, puzzle) => t("Non è {side} di {who}.", directionOfAllParts(params, puzzle)),
+  },
+  // «Era quattro colonne a ovest della persona nella stanza A»: the room holds exactly one person, and the owner is on that side of them.
+  directionOfRoomPerson: {
+    label: t("È a nord/sud/est/ovest della persona che sta in una stanza"),
+    params: [
+      { name: "direction", kind: "enum", values: DIRECTIONS, labels: SHORT_DIRECTION_LABELS, label: t("Direzione") },
+      ...withCompare({ name: "distance", kind: "number", min: 1, optional: true, label: t("Distanza esatta (vuoto = una qualsiasi)") }),
+      { name: "zoneId", kind: "zone", label: t("Stanza") },
+    ],
+    describe: (params, puzzle) => t("È {where} {who}.", directionOfRoomPersonParts(params, puzzle)),
+    negatedDescribe: (params, puzzle) => t("Non è vero che è {where} {who}.", directionOfRoomPersonParts(params, puzzle)),
+  },
+  // «La riga direttamente sotto alla sua era vuota», «La terza colonna a destra di lei aveva un uomo»: a row or a column at a distance
+  // from the person's own, empty or with somebody (optionally with a property).
+  lineAtOffset: {
+    label: t("La riga/colonna a una certa distanza dalla sua è vuota (o c'è qualcuno)"),
+    params: [
+      { name: "direction", kind: "enum", values: DIRECTIONS, labels: SHORT_DIRECTION_LABELS, label: t("Da che parte") },
+      { name: "distance", kind: "number", min: 1, default: 1, label: t("A quante righe/colonne di distanza (1 = quella accanto)") },
+      {
+        name: "what",
+        kind: "enum",
+        values: ["empty", "someone"],
+        labels: { empty: t("è vuota"), someone: t("c'è qualcuno (che è...)") },
+        default: "empty",
+        label: t("Com'è"),
+      },
+      { ...optionalPropertyParams[0], default: "", showIf: { what: ["someone"] } },
+      ...optionalPropertyParams.slice(1),
+    ],
+    describe: (params, puzzle) => lineAtOffsetSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => lineAtOffsetSentence(params, puzzle, true),
   },
   // «Si trova nella riga 3», «Si trova in una colonna pari».
   inRowOrCol: {

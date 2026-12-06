@@ -18,6 +18,7 @@ import {
   zoneAt,
   isStrictlyBetween,
   characterHasProperty,
+  personHasProperty,
   isMoreExtreme,
   objectPositions,
   targetGroups,
@@ -270,6 +271,86 @@ export const builders = {
         return maybe ? undefined : true;
       }
       return maybe ? undefined : false;
+    };
+  },
+
+  // «Era a nord di ogni uomo»: on that side of every OTHER person with the property, and there is at least one of them.
+  directionOfAll: ({ puzzle, ownerId, params }) => {
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      let counted = 0;
+      let undecided = false;
+      for (const c of puzzle.characters) {
+        if (c.id === ownerId) continue;
+        const has = personHasProperty(puzzle, pm, c, params, isComplete);
+        if (has === false) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) {
+          undecided = true; // could still be placed where the owner is not on that side
+          continue;
+        }
+        const fits = sameFloor(puzzle.grid, a, pos) && isDirection(params.direction, a, pos);
+        if (has === true) {
+          if (!fits) return false;
+          counted++;
+        } else {
+          undecided = true;
+        }
+      }
+      if (undecided) return undefined;
+      return counted > 0;
+    };
+  },
+
+  // «Era quattro colonne a ovest della persona nella stanza A»: the room has exactly one person, and the owner is on that side of them.
+  directionOfRoomPerson: ({ puzzle, ownerId, params }) => {
+    const fits = (a, target) =>
+      sameFloor(puzzle.grid, a, target) &&
+      (params.distance ? isDirectionDistance(params.direction, params.distance, a, target) : isDirection(params.direction, a, target));
+    return (pm) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const inside = [];
+      let unplaced = false;
+      for (const c of puzzle.characters) {
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) unplaced = true;
+        else if (zoneAt(puzzle, pos) === params.zoneId) inside.push(pos);
+      }
+      if (inside.length > 1) return false;
+      if (inside.length === 1) {
+        if (!fits(a, inside[0])) return false;
+        return unplaced ? undefined : true;
+      }
+      return unplaced ? undefined : false;
+    };
+  },
+
+  // «La riga direttamente sotto alla sua era vuota» / «La terza colonna a est della sua aveva un uomo»: a line (row or column) at a
+  // distance from the owner's own, on the same floor; a line that is not on the map is not empty and has nobody.
+  lineAtOffset: ({ puzzle, ownerId, params }) => {
+    const dist = Number.isFinite(params.distance) ? params.distance : 1;
+    const { rows, cols } = puzzle.grid.size;
+    const step = { north: [-dist, 0], south: [dist, 0], east: [0, dist], west: [0, -dist] }[params.direction];
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a || !step) return undefined;
+      const line = { row: a.row + step[0], col: a.col + step[1] };
+      if (line.row < 0 || line.row >= rows || line.col < 0 || line.col >= cols || !sameFloor(puzzle.grid, a, line)) return false;
+      const onLine = step[0] ? (pos) => pos.row === line.row : (pos) => pos.col === line.col;
+      let yes = 0;
+      let maybe = 0;
+      for (const c of puzzle.characters) {
+        if (c.id === ownerId) continue;
+        const has = params.what === "someone" && params.property ? personHasProperty(puzzle, pm, c, params, isComplete) : true;
+        if (has === false) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) maybe++;
+        else if (onLine(pos) && sameFloor(puzzle.grid, a, pos)) has === true ? yes++ : maybe++;
+      }
+      if (params.what === "someone") return yes > 0 ? true : maybe > 0 ? undefined : false;
+      return yes > 0 ? false : maybe > 0 ? undefined : true;
     };
   },
 

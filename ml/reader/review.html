@@ -386,12 +386,14 @@ function clueText(c) {
 // ---------------------------------------------------------------- indizio composto col menu (quando la frase non si capisce)
 // Come nell'editor dell'app: scegli il tipo di indizio, poi un controllo per ogni parte. I tipi e i loro parametri vengono dall'app (meta.clueTypes).
 function cardName(c) { return (c.name || "").trim() || "Personaggio " + c.letter; }
-function targetOptions(kind, self) {
+function targetOptions(kind, self, noZone) {
   const d = state.draft; const persons = d.cards.filter(x => x !== self).map(x => el("option", { value: "n:" + cardName(x) }, cardName(x)));
   if (kind === "zone") return d.rooms.map(r => el("option", { value: "r:" + r.name }, r.name));
   // porte e finestre non riempiono una casella (stanno sul bordo) ma sono bersagli validi: «accanto a una finestra»
   const objects = Object.entries({ ...meta.objectTypes, ...(meta.edgeTypes || {}) }).map(([id, label]) => el("option", { value: "o:" + id }, label));
   const groups = [el("optgroup", { label: "Persone" }, ...persons)];
+  // come nell'app: un bersaglio può essere anche una stanza («è accanto a una parete, la stanza dall'altro lato è la Cucina»)
+  if (kind === "characterOrObject" && !noZone) groups.push(el("optgroup", { label: "Stanze" }, ...d.rooms.map(r => el("option", { value: "r:" + r.name }, r.name))));
   if (kind === "characterOrObject") groups.push(el("optgroup", { label: "Oggetti" }, el("option", { value: "o:#animal" }, "un animale"), ...objects));
   return groups;
 }
@@ -529,7 +531,7 @@ function paramControls(t, fields, self, redraw) {
     }
     if (p.kind === "enum") input = el("select", { onchange: onPick }, blank, ...enumValues(p).map(v => el("option", { value: String(v.value) }, v.label)));
     else if (p.kind === "number") input = el("input", { type: "number", min: p.min == null ? "" : String(p.min), class: "small", oninput: e => { fields[p.name] = e.target.value; } });
-    else input = el("select", { onchange: onPick }, blank, ...targetOptions(p.kind, self));
+    else input = el("select", { onchange: onPick }, blank, ...targetOptions(p.kind, self, p.noZone));
     input.value = fields[p.name] || p.default || "";
     controls.push(el("label", { class: "msg" }, p.label + " ", input));
   }

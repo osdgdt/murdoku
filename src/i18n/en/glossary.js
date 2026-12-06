@@ -328,4 +328,6 @@ export default {
     "The character is in one of the columns (or rows) where the target is, and in every other column where the target is there is nobody. Here the barrels are in two columns: Alice is in one, and the other is empty.",
   "Dice di chi ha un certo ruolo una cosa qualsiasi, scelta fra tutti gli indizi su una persona (accanto a un oggetto, in una stanza, a nord di qualcuno…). Basta che la soddisfi almeno una persona con quel ruolo, oppure, con «tutte», devono soddisfarla tutte.":
     "Says anything at all about whoever has a certain role, chosen among all the clues about a person (next to an object, in a room, north of someone…). It is enough that at least one person with that role satisfies it or, with “all”, all of them must.",
+  "Con «che si trova in un'altra stanza» contano solo i bersagli che stanno in una stanza diversa da quella del personaggio: qui il masso è nel Bagno, e Anna sta nella sua stessa colonna ma fuori dal Bagno.":
+    "With “that is in another room” only the targets in a room other than the character's count: here the rock is in the Bathroom, and Alice is in its own column but outside the Bathroom.",
 };

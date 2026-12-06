@@ -21,9 +21,12 @@ import { idsOf } from "../../model/targetSets.js";
 function lineCandidates(puzzle, pm, a, params) {
   const targets = resolveTargetPositions(pm, puzzle, params.targetId);
   if (targets === null) return null;
-  if (params.where !== "ownRoom" || (params.axis !== "row" && params.axis !== "col")) return targets;
+  if ((params.where !== "ownRoom" && params.where !== "otherRoom") || (params.axis !== "row" && params.axis !== "col")) return targets;
   const za = zoneAt(puzzle, a);
-  return za === null ? [] : targets.filter((tp) => zoneAt(puzzle, tp) === za);
+  if (za === null) return [];
+  // «in un'altra stanza»: a room other than the person's own (a target outside any room is in none)
+  if (params.where === "otherRoom") return targets.filter((tp) => zoneAt(puzzle, tp) !== null && zoneAt(puzzle, tp) !== za);
+  return targets.filter((tp) => zoneAt(puzzle, tp) === za);
 }
 function sharesLine(puzzle, a, tp, axis) {
   if (axis === "row") return a.row === tp.row;

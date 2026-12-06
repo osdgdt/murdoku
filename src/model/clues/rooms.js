@@ -94,13 +94,30 @@ const lineParams = [
   {
     name: "where",
     kind: "enum",
-    values: ["anywhere", "ownRoom"],
-    labels: { anywhere: t("ovunque sulla mappa"), ownRoom: t("che si trova nella sua stanza") },
+    values: ["anywhere", "ownRoom", "otherRoom"],
+    labels: {
+      anywhere: t("ovunque sulla mappa"),
+      ownRoom: t("che si trova nella sua stanza"),
+      otherRoom: t("che si trova in un'altra stanza"),
+    },
     label: t("Il bersaglio è..."),
     showIf: { axis: ["row", "col"] },
   },
 ];
+// «condivide la colonna con un masso, ma in un'altra stanza»: the target counted is one in a room other than the person's own
+const inOtherRoomSentence = (params, puzzle, negated) => {
+  const noun = LINE_NOUN()[params.axis] || "?";
+  const target = targetLabel(puzzle, params.targetId);
+  if (params.relation === "notSame")
+    return negated
+      ? t("È sempre nella stessa {noun} di {target} che si trova in un'altra stanza.", { noun, target })
+      : t("Non è nella stessa {noun} di {target} che si trova in un'altra stanza.", { noun, target });
+  return negated
+    ? t("Non è mai nella stessa {noun} di {target} che si trova in un'altra stanza.", { noun, target })
+    : t("È nella stessa {noun} di {target} che si trova in un'altra stanza.", { noun, target });
+};
 const lineSentence = (params, puzzle, negated) => {
+  if (params.where === "otherRoom" && (params.axis === "row" || params.axis === "col")) return inOtherRoomSentence(params, puzzle, negated);
   if (params.relation === "notSame") return notLineSentence(params, puzzle, negated);
   if (params.axis === "floor") {
     const v = targetLabel(puzzle, params.targetId);

@@ -56,6 +56,8 @@ export const NEWER_TYPE_IDS = new Set([
   "countAndSelf",
   "edgeLine",
   "nextToEmptyRoom",
+  "nextToEmptyCar",
+  "onlyOfOwnRole",
   "directionOfOnlyOne",
   "onlyLineWith",
   "directionOfAll",

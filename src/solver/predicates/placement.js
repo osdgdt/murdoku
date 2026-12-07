@@ -339,6 +339,9 @@ export const builders = {
       const line = { row: a.row + step[0], col: a.col + step[1] };
       if (line.row < 0 || line.row >= rows || line.col < 0 || line.col >= cols || !sameFloor(puzzle.grid, a, line)) return false;
       const onLine = step[0] ? (pos) => pos.row === line.row : (pos) => pos.col === line.col;
+      // «in un'altra stanza»: only somebody in a room other than the owner's counts
+      const za = params.what === "someone" && params.where === "otherRoom" ? zoneAt(puzzle, a) : undefined;
+      const elsewhere = (pos) => za === undefined || (zoneAt(puzzle, pos) !== null && zoneAt(puzzle, pos) !== za);
       let yes = 0;
       let maybe = 0;
       for (const c of puzzle.characters) {
@@ -347,7 +350,7 @@ export const builders = {
         if (has === false) continue;
         const pos = posOfCharacter(pm, c.id);
         if (!pos) maybe++;
-        else if (onLine(pos) && sameFloor(puzzle.grid, a, pos)) has === true ? yes++ : maybe++;
+        else if (onLine(pos) && sameFloor(puzzle.grid, a, pos) && elsewhere(pos)) has === true ? yes++ : maybe++;
       }
       if (params.what === "someone") return yes > 0 ? true : maybe > 0 ? undefined : false;
       return yes > 0 ? false : maybe > 0 ? undefined : true;

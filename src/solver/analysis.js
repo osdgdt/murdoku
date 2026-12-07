@@ -18,6 +18,8 @@ export function analyzePuzzle(
     maxWork = Infinity,
     timeMs = null,
     forwardCheckMinRemaining = 0,
+    // the smarter search is not always the faster one: on a big board with weak clues the plain one may get there first
+    forwardCheck = true,
     onProgress = null,
     progressIntervalMs,
     // the work given to the human solver, which says which reasonings a unique case needs (only run for a unique case)
@@ -35,7 +37,7 @@ export function analyzePuzzle(
     maxNodes,
     maxWork,
     timeMs,
-    forwardCheck: true,
+    forwardCheck,
     forwardCheckMinRemaining,
     onProgress: heard ? (fraction) => heard(0.6 * fraction) : null,
     progressIntervalMs,

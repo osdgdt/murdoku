@@ -19,8 +19,10 @@ import { withDeclared } from "../model/declared.js";
 import { setZoneNameHidden } from "../model/placeNames.js";
 import { setZoneTerrain } from "../model/terrain.js";
 import { setSectors, lineTracker } from "../model/sectors.js";
+import { placeCar } from "../model/cars.js";
 import { placeElevator, placeStairs } from "../model/floors.js";
 import { PIECE_ENTRIES } from "./examplesPieces.js";
+import { ROLE_ENTRIES } from "./examplesRoles.js";
 
 // --- the little worlds ---------------------------------------------------------
 
@@ -736,6 +738,25 @@ export const ENTRIES = [
     falseCast: { a: [0, 1] },
   },
   {
+    id: "nextToEmptyCar",
+    type: "nextToEmptyCar",
+    family: "rooms",
+    owner: "a",
+    params: {},
+    explain: () => t("Il personaggio è accanto a un'auto (a una delle sue due metà) e su quell'auto non c'è nessuno."),
+    world: {
+      map: ONE_ROOM,
+      cars: [
+        [
+          [0, 3],
+          [0, 4],
+        ],
+      ],
+      cast: { a: { at: [1, 3] }, b: { at: [3, 0] }, c: { at: [4, 4] } },
+    },
+    falseCast: { a: [2, 2] },
+  },
+  {
     id: "inRoomCorner",
     type: "inCorner",
     family: "rooms",
@@ -859,101 +880,7 @@ export const ENTRIES = [
   },
 
   // ===================================================================== hidden roles
-  {
-    id: "hasRole",
-    type: "hasRole",
-    family: "roles",
-    owner: "a",
-    params: { roleId: "@r:noble" },
-    board: false,
-    explain: () =>
-      t(
-        "Il personaggio ha un certo ruolo (nobile, villico, cavaliere, fuorilegge, una mansione…). Nessuno dice i ruoli apertamente: si deducono dagli indizi, e un ruolo decide dove si può stare (le aree nobili ♛, le caselle riservate). Si può anche dire solo «ha un ruolo»."
-      ),
-    world: {
-      map: TWO_ROOMS,
-      rooms: ROOM_NAMES,
-      roles: {
-        defs: { noble: ["Nobile", "inNoble"], villager: ["Villico", "notInNoble"], knight: ["Cavaliere", "none"] },
-        noble: ["A"],
-        everyone: true,
-        who: { a: "noble", b: "villager", c: "knight" },
-      },
-      cast: { b: { at: [1, 3] }, c: { at: [3, 2] } },
-    },
-  },
-  {
-    id: "roleDirection",
-    type: "roleDirection",
-    family: "roles",
-    owner: "a",
-    params: { direction: "north", roleId: "@r:knight" },
-    explain: () =>
-      t(
-        "Il personaggio sta da quella parte (a nord, a sud, a est o a ovest) di tutte le altre persone con un certo ruolo: ognuna, senza eccezioni, e ce ne dev'essere almeno una."
-      ),
-    world: {
-      map: OPEN,
-      labels: true,
-      roles: {
-        defs: { knight: ["Cavaliere", "none"] },
-        who: { a: null, b: "knight", c: "knight", d: null },
-      },
-      cast: { b: { at: [3, 1] }, c: { at: [4, 3] }, d: { at: [0, 4] } },
-    },
-  },
-
-  {
-    id: "roleOnObjectType",
-    type: "roleOnObjectType",
-    family: "roles",
-    owner: null,
-    params: { roleId: "@r:knight", objectTypeId: "carpet", quantifier: "some" },
-    explain: () => t("Almeno una persona con quel ruolo sta sopra un oggetto di quel tipo (o, con «tutte», lo fanno tutte)."),
-    world: {
-      map: FOUR_ROOMS,
-      rooms: ROOM_NAMES,
-      roles: { defs: { knight: ["Cavaliere", "none"] }, who: { a: null, b: "knight", c: "knight" } },
-      objects: [{ type: "carpet", at: [2, 0] }],
-      cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [3, 2] } },
-    },
-    falseCast: { b: [2, 3] },
-  },
-
-  {
-    id: "roleSatisfies",
-    type: "roleSatisfies",
-    family: "roles",
-    owner: null,
-    params: { roleId: "@r:knight", quantifier: "some", customClue: { type: "adjacent", params: { targetId: "@o:0" } } },
-    explain: () =>
-      t(
-        "Dice di chi ha un certo ruolo una cosa qualsiasi, scelta fra tutti gli indizi su una persona (accanto a un oggetto, in una stanza, a nord di qualcuno…). Basta che la soddisfi almeno una persona con quel ruolo, oppure, con «tutte», devono soddisfarla tutte."
-      ),
-    world: {
-      map: FOUR_ROOMS,
-      rooms: ROOM_NAMES,
-      roles: { defs: { knight: ["Cavaliere", "none"] }, who: { a: null, b: "knight", c: "knight" } },
-      objects: [{ type: "lamp", at: [2, 1] }],
-      cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [4, 3] } },
-    },
-    falseCast: { b: [3, 4] },
-  },
-  {
-    id: "roleAllInRoom",
-    type: "roleAllInRoom",
-    family: "roles",
-    owner: null,
-    params: { roleId: "@r:knight", zoneId: "@z:C" },
-    explain: () => t("Tutte le persone con un certo ruolo, senza eccezioni, si trovano in quella stanza."),
-    world: {
-      map: FOUR_ROOMS,
-      rooms: ROOM_NAMES,
-      roles: { defs: { knight: ["Cavaliere", "none"] }, who: { a: null, b: "knight", c: "knight" } },
-      cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [3, 2] } },
-    },
-    falseCast: { c: [1, 4] },
-  },
+  ...ROLE_ENTRIES,
 
   // ===================================================================== sea and land
   {
@@ -1479,6 +1406,8 @@ export function buildWorld(world, ownerKey = null) {
   }
 
   const objects = (world.objects || []).map((o) => placeObject(grid, o.type, o.at[0], o.at[1], o.side));
+  // Cars: [[frontRow, frontCol], [backRow, backCol]] each.
+  for (const car of world.cars || []) placeCar(grid, { row: car[0][0], col: car[0][1] }, { row: car[1][0], col: car[1][1] });
   for (const seal of world.seals || []) setSeal(grid, seal.at[0], seal.at[1], seal.kind);
 
   // Characters: the owner first (if any), then the rest of the cast in key order.

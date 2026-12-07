@@ -12,6 +12,7 @@ export const CLUE_FAMILIES = [
       "inRoom",
       "zoneAdjacentTo",
       "nextToEmptyRoom",
+      "nextToEmptyCar",
       "inCorner",
       "nextToWall",
       "edgeLine",
@@ -75,7 +76,7 @@ export const CLUE_FAMILIES = [
     id: "roles",
     title: () => t("Ruoli nascosti"),
     blurb: () => t("Nobili, villici, cavalieri, fuorilegge, mansioni: ruoli che nessuno dichiara e che si deducono."),
-    types: ["hasRole", "roleDirection", "roleOnObjectType", "roleSatisfies", "roleAllInRoom"],
+    types: ["hasRole", "roleDirection", "roleOnObjectType", "roleSatisfies", "roleAllInRoom", "onlyOfOwnRole"],
   },
   {
     id: "pieces",

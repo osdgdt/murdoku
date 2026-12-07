@@ -15,6 +15,7 @@ import {
   countVerdict,
 } from "./helpers.js";
 import { sameFloor, floorOf } from "../../model/sectors.js";
+import { carPartOf } from "../../model/icons.js";
 import { idsOf } from "../../model/targetSets.js";
 
 // The positions of a target that count for a «shares with» clue: with `where: "ownRoom"` only those in the owner's room.
@@ -176,6 +177,35 @@ export const builders = {
       const empty = near.filter((z) => !occupied.has(z.id)).length;
       if (empty === 0) return false;
       if (isComplete || empty > unplaced) return true;
+      return undefined;
+    };
+  },
+
+  nextToEmptyCar: ({ puzzle, ownerId }) => {
+    // the cars of the map: the cells of the two halves of each (a half without partner counts as a car of its own)
+    const cars = new Map();
+    for (const obj of puzzle.grid.objects) {
+      if (!carPartOf(obj.typeId)) continue;
+      const key = obj.carId ?? obj.id;
+      if (!cars.has(key)) cars.set(key, []);
+      cars.get(key).push({ row: obj.row, col: obj.col });
+    }
+    const list = [...cars.values()];
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const near = list.filter((halves) => halves.some((h) => isNextTo(puzzle, a, h)));
+      if (near.length === 0) return false;
+      let unplaced = 0;
+      const taken = new Set();
+      for (const c of puzzle.characters) {
+        const pos = posOfCharacter(pm, c.id);
+        if (pos) taken.add(pos.row * 1000 + pos.col);
+        else unplaced++;
+      }
+      const empty = near.filter((halves) => !halves.some((h) => taken.has(h.row * 1000 + h.col))).length;
+      if (empty === 0) return false;
+      if (isComplete || unplaced === 0) return true;
       return undefined;
     };
   },

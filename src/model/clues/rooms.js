@@ -259,6 +259,13 @@ export const ROOMS_CLUES = {
     describe: () => t("È accanto a una stanza vuota."),
     negatedDescribe: () => t("Non è accanto a nessuna stanza vuota."),
   },
+  // «È accanto a un'auto vuota»: la sua casella tocca una metà di un'auto e nessuna delle due metà ha qualcuno sopra.
+  nextToEmptyCar: {
+    label: t("È accanto a un'auto vuota"),
+    params: [],
+    describe: () => t("È accanto a un'auto vuota."),
+    negatedDescribe: () => t("Non è accanto a nessuna auto vuota."),
+  },
   onlyPersonNear: {
     label: t("È l'unica persona accanto a"),
     params: [{ name: "targetId", kind: "characterOrObject", set: true, label: t("Bersaglio") }],

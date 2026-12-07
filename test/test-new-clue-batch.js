@@ -24,6 +24,20 @@ const build = (puzzle, type, owner, params) => buildPredicate({ id: "x", type, c
 
 export const tests = [
   {
+    name: "lineAtOffset: qualcuno in un'altra stanza",
+    fn: () => {
+      const { puzzle, people } = scene();
+      const [p, q, r, u] = people;
+      const params = { direction: "east", distance: 1, what: "someone", property: "male", where: "otherRoom" };
+      const clue = { id: "x", type: "lineAtOffset", characterId: p.id, params };
+      assertEqual(describeClue(clue, puzzle), "Nella colonna subito a est della sua c'è un uomo in un'altra stanza.");
+      const predicate = buildPredicate(clue, puzzle);
+      // stanze: colonne 0-2 = A, colonne 3-4 = B; Q è un uomo
+      assertEqual(predicate(mapOf([[p.id, 1, 2], [q.id, 2, 3], [r.id, 3, 0], [u.id, 4, 1]]), true), true, "colonna a est, altra stanza"); // prettier-ignore
+      assertEqual(predicate(mapOf([[p.id, 1, 0], [q.id, 2, 1], [r.id, 3, 2], [u.id, 4, 3]]), true), false, "colonna a est, stessa stanza"); // prettier-ignore
+    },
+  },
+  {
     name: "directionOfAll: la frase",
     fn: () => {
       const { puzzle, people } = scene();

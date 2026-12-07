@@ -283,7 +283,18 @@ try {
     await legend()
   );
   check("the new name is on the board too", (await page.locator(".room-name, .room-label-text", { hasText: "Throne room" }).count()) >= 1);
-  // The name is written once per room, in one cell, on a tab no wider than that cell.
+  // The name is written once per room, in one cell, on a tab no wider than that cell. (The board redraws a moment after the rename:
+  // wait for it to settle instead of reading it mid-redraw.)
+  await page
+    .waitForFunction(
+      () => {
+        const names = [...document.querySelectorAll(".board-cell .room-name")];
+        return names.length >= 1 && names.length === new Set(names.map((n) => n.textContent)).size;
+      },
+      null,
+      { timeout: 5000 }
+    )
+    .catch(() => {});
   const tabs = await page.evaluate(() => {
     const names = [...document.querySelectorAll(".board-cell .room-name")];
     return {

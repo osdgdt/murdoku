@@ -141,7 +141,8 @@ function linePhrase(params) {
 function lineAtOffsetSentence(params, puzzle, negated) {
   const line = linePhrase(params);
   if (params.what === "someone") {
-    const who = params.property ? offsetWho(params, puzzle) : t("qualcuno");
+    let who = params.property ? offsetWho(params, puzzle) : t("qualcuno");
+    if (params.where === "otherRoom") who += " " + t("in un'altra stanza");
     return negated ? t("Nella {line} non c'è {who}.", { line, who }) : t("Nella {line} c'è {who}.", { line, who });
   }
   return negated ? t("La {line} non è vuota.", { line }) : t("La {line} è vuota.", { line });
@@ -380,6 +381,15 @@ export const PLACEMENT_CLUES = {
       },
       { ...optionalPropertyParams[0], default: "", showIf: { what: ["someone"] } },
       ...optionalPropertyParams.slice(1),
+      {
+        name: "where",
+        kind: "enum",
+        values: ["anywhere", "otherRoom"],
+        labels: { anywhere: t("in una stanza qualsiasi"), otherRoom: t("in un'altra stanza") },
+        default: "anywhere",
+        label: t("In che stanza"),
+        showIf: { what: ["someone"] },
+      },
     ],
     describe: (params, puzzle) => lineAtOffsetSentence(params, puzzle, false),
     negatedDescribe: (params, puzzle) => lineAtOffsetSentence(params, puzzle, true),

@@ -109,8 +109,54 @@ export function* roleAssignments(puzzle) {
   yield* assign(0);
 }
 
+// A clue that has anything to do with roles or pieces (also nested in another clue): the places search leaves it out.
+const ROLE_CLUE = /role|piece|sees/i;
+// The most places the first search may find before the roles are put to it; beyond it the roles are searched the old way.
+const PLACES_LIMIT = 2000;
+
+// Roles after places. Trying every assignment of roles with a full search of the places each (4,096 of them for 12 people and one
+// role) repeats the same search: the places that satisfy the clues about places do not depend on the roles. So the places are searched
+// ONCE, without the clues about roles, and each solution found is then asked whether SOME assignment of roles makes all the clues
+// true (every clue is judged again, on the complete placement). Same answer as the old way, the search paid once. Returns null when
+// this cannot be used (the roles have rules about where they may stand, or the first search found too many places): the caller
+// searches the old way.
+function solveRolesAfterPlaces(puzzle, options, solve) {
+  if (hasRoleCells(puzzle.grid) || puzzle.roles.defs.some((d) => d.rule !== "none")) return null;
+  const maxSolutions = options.maxSolutions ?? 2;
+  const placesOnly = { ...puzzle, roles: undefined, clues: puzzle.clues.filter((clue) => !ROLE_CLUE.test(JSON.stringify(clue))) };
+  const own = {};
+  const places = solve(placesOnly, { ...options, stats: own, maxSolutions: PLACES_LIMIT, onProgress: null });
+  if (places.length >= PLACES_LIMIT) return null;
+
+  const found = [];
+  const pending = places.map((solution) => ({ solution, map: new Map(solution.map((p) => [p.characterId, { row: p.row, col: p.col }])) }));
+  const now = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+  let timedOut = !!own.timedOut;
+  let tried = 0;
+  for (const roleOf of pending.length > 0 ? roleAssignments(puzzle) : []) {
+    if (
+      (++tried & 255) === 0 &&
+      ((options.deadline != null && now() >= options.deadline) || (options.shouldStop && options.shouldStop()))
+    ) {
+      timedOut = true;
+      break;
+    }
+    const judge = buildPredicates(withRoles(puzzle, roleOf));
+    for (let i = pending.length - 1; i >= 0 && found.length < maxSolutions; i--) {
+      if (judge.some(({ predicate }) => predicate(pending[i].map, true) === false)) continue;
+      found.push(pending[i].solution.map((p) => ({ ...p, role: roleOf.get(p.characterId) ?? null })));
+      pending.splice(i, 1);
+    }
+    if (pending.length === 0 || found.length >= maxSolutions) break;
+  }
+  if (options.stats) Object.assign(options.stats, { ...own, timedOut });
+  return found;
+}
+
 export function solveWithRoles(puzzle, options, solve) {
   if (!hasRoles(puzzle)) return solve(puzzle, options);
+  const late = solveRolesAfterPlaces(puzzle, options, solve);
+  if (late) return late;
   return solveOverAssignments({
     options,
     solve,

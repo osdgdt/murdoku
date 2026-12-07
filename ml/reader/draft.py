@@ -682,7 +682,7 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
 # Il tetto di tempo della ricerca quando si controlla una bozza (dal tool di revisione, a ogni salvataggio): una bozza ancora
 # aperta, con pochi indizi, farebbe esplorare al solver milioni di casi (minuti) prima di dire «non so». I casi completi finora
 # si risolvono in pochi secondi.
-CHECK_TIME_MS = 20_000
+CHECK_TIME_MS = 60_000
 
 
 def check(draft: dict) -> dict:

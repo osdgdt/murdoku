@@ -62,11 +62,15 @@ export function validateForMl(input) {
 
   out.stage = "search";
   const maxNodes = input.maxNodes ?? 3_000_000;
-  let analysis = analyzePuzzle(puzzle, { maxNodes, timeMs: input.timeMs ?? null });
+  // timeMs is the cap of the whole check (the plain retry and the list of solutions share what the first search left), not of each search
+  const started = performance.now();
+  const left = () => (input.timeMs == null ? null : Math.max(1, input.timeMs - (performance.now() - started)));
+  const deadline = input.timeMs == null ? null : started + input.timeMs;
+  let analysis = analyzePuzzle(puzzle, { maxNodes, timeMs: left() });
   // the forward-checking search can be slower than the plain one (big board, weak clues): before giving up, try the plain one
   // with more nodes (it needs more but each is much cheaper), so a second solution is still found and shown
   if (analysis.status === "limit") {
-    const plain = analyzePuzzle(puzzle, { maxNodes: maxNodes * 10, timeMs: input.timeMs ?? null, forwardCheck: false });
+    const plain = analyzePuzzle(puzzle, { maxNodes: maxNodes * 10, timeMs: left(), forwardCheck: false });
     if (plain.status !== "limit") analysis = plain;
   }
   out.solutionCount = analysis.solutionCount ?? 0;
@@ -76,7 +80,7 @@ export function validateForMl(input) {
   else if (analysis.status === "limit") out.problems.push("la ricerca non è finita entro il limite: non so se la soluzione è unica");
   if (analysis.status === "ambiguous") {
     const nameOf = (id) => puzzle.characters.find((c) => c.id === id)?.name ?? id;
-    out.solutions = solvePuzzle(puzzle, { maxSolutions: MAX_LISTED }).map((placements) => ({
+    out.solutions = solvePuzzle(puzzle, { maxSolutions: MAX_LISTED, deadline }).map((placements) => ({
       culprit: culpritOf(puzzle, placements),
       placements: placements.map((p) => ({ name: nameOf(p.characterId), row: p.row, col: p.col })),
     }));

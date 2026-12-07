@@ -8,12 +8,22 @@
 // tutto: «un'altra condizione» porta dentro un indizio intero (parametro `customClue`, kind "clueRef"), che il menu compone con lo stesso catalogo.
 globalThis.__MURDOKU_LANG__ = "it";
 const { CLUE_TYPES, characterClueTypeIds, genericClueTypeIds } = await import("../src/model/clueTypes.js");
-const { CLUE_FAMILIES, familyIdOf } = await import("../src/model/clueFamilies.js");
+const { BUILDER_FORMS, SUBJECTS, GROUPS, formLabel } = await import("../src/model/clueBuilder.js");
 
-// la famiglia di un tipo (il menu sceglie prima di che cosa parla l'indizio, poi l'indizio)
+// Il menu è il costruttore a frase dell'app (src/model/clueBuilder.js): prima il riquadro («Lui / lei · Dov'è»), poi la forma dell'indizio. Una forma è un
+// tipo, oppure un valore del parametro che divide un tipo («condivide la riga / la colonna / la stanza…»): `when` dice quale, e il menu non lo chiede più.
 const familyOf = (id) => {
-  const family = CLUE_FAMILIES.find((f) => f.id === familyIdOf(id));
-  return { family: family ? family.id : "other", familyTitle: family ? family.title() : "Altri indizi" };
+  // (le forme che parlano di piani non ci sono: la bozza non ha piani)
+  const onFloors = (f) =>
+    f.when && (CLUE_TYPES[id].params || []).some((p) => f.when[p.name] !== undefined && (p.floorValues || []).includes(f.when[p.name]));
+  const forms = BUILDER_FORMS.filter((f) => f.type === id && !onFloors(f)).map((f) => ({
+    id: f.id,
+    label: formLabel(f),
+    ...(f.when ? { when: f.when } : {}),
+    tile: f.subject + "-" + f.group,
+    tileTitle: SUBJECTS.find((s) => s.id === f.subject).label() + " · " + GROUPS.find((g) => g.id === f.group).label(),
+  }));
+  return { family: forms[0] ? forms[0].tile : "other", familyTitle: forms[0] ? forms[0].tileTitle : "Altri indizi", forms };
 };
 
 const SIMPLE_KINDS = new Set(["character", "characterOrObject", "zone", "enum", "number", "flag"]);

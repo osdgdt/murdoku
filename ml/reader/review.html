@@ -922,6 +922,9 @@ function renderOutcome(ed) {
         el("li", {}, "soluzioni trovate: " + (rep.solutionCount ?? "?") + (rep.unique ? " (unica)" : (rep.solutionCount === 0 ? " — nessuna: indizi o griglia sbagliati" : " — più di una: manca qualche indizio o una scheda"))),
         ...(rep.matchesPrinted === false ? [el("li", {}, "NON coincide con la stampata: " + (rep.mismatches || []).map(m => typeof m === "string" ? m : JSON.stringify(m)).join("; "))] : []),
         ...(rep.matchesPrinted === true ? [el("li", {}, "coincide con la soluzione stampata ✓")] : []),
+        ...(rep.printedFails && rep.printedFails.length ? [el("li", {}, "la stampata NON soddisfa questi indizi (controlla la foto: l'indizio, un oggetto o la casella): " + rep.printedFails.join(" · "))] : []),
+        ...(rep.varying && rep.varying.length ? [el("li", {}, "cambiano posto: " + rep.varying.join(", "))] : []),
+        ...(rep.hints && rep.hints.length ? [el("li", {}, "indizi veri che aiuterebbero (se il libro ne ha uno così):"), el("ul", {}, ...rep.hints.map(h => el("li", {}, h)))] : []),
         ...(rep.problems && rep.problems.length ? rep.problems.map(p => el("li", {}, "forma: " + p)) : [])),
       ...solutionsTable(rep),
       el("details", {}, el("summary", {}, "rapporto completo"), el("pre", {}, JSON.stringify(rep, null, 1))));

@@ -19,7 +19,7 @@ import { MAX_CLUE_TEXT } from "../model/clueText.js"; // first: clues/shared.js 
 import { targetLabel } from "../model/clues/shared.js";
 import { idsOf, fromChoice } from "../model/targetSets.js";
 import { addClue, replaceClue } from "../model/puzzle.js";
-import { familiesFor } from "../model/clueFamilies.js";
+import { builderMenu, builderFormOf, formLabel } from "../model/clueBuilder.js";
 import { renderFormStep } from "./clueFormStep.js";
 import { buildPredicate } from "../solver/predicates/index.js";
 import { roleName } from "../model/roles.js";
@@ -501,23 +501,30 @@ function renderNested(spec, path, puzzle) {
   const aboutPeople =
     session.ownerId || path.includes("conditions") || path.some((_, i) => specAt(path.slice(0, i))?.type === "someoneOfSet");
   const subTypeIds = typeIdsFor(aboutPeople ? "character-scope" : null, puzzle);
+  const currentForm = spec?.type ? builderFormOf(spec) : null;
   const select = el(
     "select",
     {
       "aria-label": t("Tipo di indizio"),
       "data-key": `nested-type-${path.join(".")}`,
       onChange: (e) => {
-        setSpecAt(path, e.target.value ? { type: e.target.value, params: defaultParams(e.target.value, puzzle) } : null);
+        // the options are the builder's forms: a clue type, or one value of the parameter that splits a type
+        const form = builderMenu(subTypeIds)
+          .flatMap((subject) => subject.groups.flatMap((group) => group.forms))
+          .find((f) => f.id === e.target.value);
+        setSpecAt(path, form ? { type: form.type, params: { ...defaultParams(form.type, puzzle), ...(form.when || {}) } } : null);
         render();
       },
     },
     [
       el("option", { value: "" }, t("-- scegli indizio --")),
-      ...familiesFor(subTypeIds).map((family) =>
-        el(
-          "optgroup",
-          { label: family.title() },
-          family.ids.map((id) => el("option", { value: id, selected: spec?.type === id || undefined }, CLUE_TYPES[id].label))
+      ...builderMenu(subTypeIds).flatMap((subject) =>
+        subject.groups.map((group) =>
+          el(
+            "optgroup",
+            { label: subject.label() + " · " + group.label() },
+            group.forms.map((form) => el("option", { value: form.id, selected: currentForm?.id === form.id || undefined }, formLabel(form)))
+          )
         )
       ),
     ]

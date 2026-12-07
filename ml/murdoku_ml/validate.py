@@ -24,8 +24,9 @@ def validate_case(puzzle: dict, printed: list[dict] | None = None, *, max_nodes:
 
     `puzzle`: il caso nel formato `.murdoku.json` dell'app. `printed`: la soluzione stampata come
     [{"name": "Anna", "row": 0, "col": 1}, ...] (righe e colonne da 0), oppure None.
-    Il rapporto ha: ok, stage ("shape" | "search" | "done"), problems, solutionCount, unique, solution, matchesPrinted,
-    mismatches, culprit, human (livello e passi del solver umano), declared.
+    Il rapporto ha: ok, stage ("shape" | "printed" | "search" | "done"), problems, solutionCount, unique, solution, matchesPrinted,
+    mismatches, culprit, human (livello e passi del solver umano), declared, printedFails (gli indizi che la stampata non soddisfa),
+    varying (chi cambia posto fra le soluzioni), hints (indizi veri che le separerebbero).
     `time_ms`: un tetto di tempo alla ricerca (oltre a quello dei nodi); superato, il rapporto dice che la ricerca non è finita.
     """
     node = shutil.which("node")

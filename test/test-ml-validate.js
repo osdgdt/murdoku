@@ -64,7 +64,22 @@ export const tests = [
       [wrong.placements[0].row, wrong.placements[1].row] = [wrong.placements[1].row, wrong.placements[0].row];
       const report = validateForMl({ puzzle, printed: wrong });
       assertEqual(report.matchesPrinted, false);
-      assert(!report.ok && report.mismatches.length >= 1, "una soluzione diversa non è ok");
+      assert(!report.ok && report.problems.length >= 1, "una soluzione diversa non è ok");
+    },
+  },
+  {
+    name: "ml-validate: se la stampata rompe un indizio lo nomina, senza cercare",
+    fn: () => {
+      const puzzle = oneUniqueCase();
+      const printed = printedOf(puzzle);
+      const wrong = JSON.parse(JSON.stringify(printed));
+      [wrong.placements[0].row, wrong.placements[1].row] = [wrong.placements[1].row, wrong.placements[0].row];
+      const report = validateForMl({ puzzle, printed: wrong });
+      assertEqual(report.stage, "printed");
+      assertEqual(report.matchesPrinted, false);
+      assert(report.problems[0].startsWith("la soluzione stampata non"), report.problems[0]);
+      // senza guasti la stampata passa dal controllo e si arriva alla ricerca
+      assertEqual(validateForMl({ puzzle, printed }).stage, "done");
     },
   },
   {
@@ -95,6 +110,9 @@ export const tests = [
       assert(report.solutionCount >= 2, "più di una soluzione");
       assert(report.solutions.length >= 2, "le soluzioni sono elencate");
       for (const solution of report.solutions) assertEqual(solution.placements.length, puzzle.characters.length);
+      assert(report.varying.length >= 1, "dice chi cambia posto");
+      assert(Array.isArray(report.hints), "e gli indizi che aiuterebbero");
+      for (const hint of report.hints) assert(/esclude \d+ di \d+/.test(hint), hint);
       const keys = new Set(report.solutions.map((s) => s.placements.map((p) => `${p.name}${p.row},${p.col}`).join("|")));
       assertEqual(keys.size, report.solutions.length, "sono tutte diverse");
     },

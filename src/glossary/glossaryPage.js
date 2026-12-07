@@ -13,6 +13,7 @@ import { t } from "../i18n/i18n.js";
 import { buildReasoningExample } from "./reasoning.js";
 import { LEVELS, TECHNIQUES } from "../solver/techniques/catalog.js";
 import { techniqueName, techniqueText, techniqueExample, levelLabel } from "../solver/techniques/names.js";
+import { builderMenu, builderFormOf } from "../model/clueBuilder.js";
 import { FAMILIES, ENTRIES, buildExample, evaluateCells, evaluateGeneral, targetCells, exampleSentence, castName } from "./examples.js";
 
 wireThemeToggle();
@@ -273,6 +274,30 @@ function howToRead() {
   ]);
 }
 
+// The sections of the glossary: first the ideas to read any clue (and the cases that are not a clue type: train, skyscraper), then
+// the clue types by the clue builder's menu (who the sentence is about · what it says), the same tiles as the editor's wizard.
+function glossarySections() {
+  const own = (id) => FAMILIES.find((f) => f.id === id);
+  const typed = ENTRIES.filter((e) => e.type && e.family !== "concepts");
+  const sections = [{ ...own("concepts"), entries: ENTRIES.filter((e) => e.family === "concepts") }];
+  const menu = builderMenu();
+  const many = menu.length > 1;
+  const tileOf = new Map();
+  for (const subject of menu)
+    for (const group of subject.groups) {
+      const id = subject.id + "-" + group.id;
+      const title = () => (many ? subject.label() + " · " + group.label() : group.label());
+      sections.push({ id, title, blurb: () => subject.blurb(), entries: [] });
+      for (const form of group.forms) tileOf.set(form.id, sections[sections.length - 1]);
+    }
+  for (const e of typed) {
+    const form = builderFormOf({ type: e.type, params: e.params || {} });
+    (form && tileOf.get(form.id) ? tileOf.get(form.id) : sections[0]).entries.push(e);
+  }
+  sections.push({ ...own("floors"), entries: ENTRIES.filter((e) => e.family === "floors" && !e.type) });
+  return sections.filter((section) => section.entries.length > 0);
+}
+
 function build() {
   clear(root);
   root.appendChild(
@@ -304,9 +329,8 @@ function build() {
   root.appendChild(el("div", { class: "gl-layout" }, [toc, content]));
 
   const sections = [];
-  for (const family of FAMILIES) {
-    const entries = ENTRIES.filter((e) => e.family === family.id);
-    if (entries.length === 0) continue;
+  for (const family of glossarySections()) {
+    const entries = family.entries;
     const cards = entries.map(renderCard);
     const section = el("section", { class: "gl-section", id: `family-${family.id}` }, [
       el("h2", {}, family.title()),

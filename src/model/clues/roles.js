@@ -106,8 +106,8 @@ export const ROLES_CLUES = {
       {
         name: "quantifier",
         kind: "enum",
-        values: ["some", "all", "none"],
-        labels: { some: t("almeno una"), all: t("tutte"), none: t("nessuna di loro") },
+        values: ["some", "all"],
+        labels: { some: t("almeno una"), all: t("tutte") },
         label: t("Quante persone con quel ruolo"),
       },
     ],
@@ -132,8 +132,8 @@ export const ROLES_CLUES = {
       {
         name: "quantifier",
         kind: "enum",
-        values: ["some", "all"],
-        labels: { some: t("almeno una"), all: t("tutte") },
+        values: ["some", "all", "none"],
+        labels: { some: t("almeno una"), all: t("tutte"), none: t("nessuna di loro") },
         label: t("Quante persone con quel ruolo"),
       },
       { name: "customClue", kind: "clueRef", label: t("L'indizio che soddisfa (come se fosse su ciascuna di loro)") },

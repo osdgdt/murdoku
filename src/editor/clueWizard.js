@@ -19,8 +19,8 @@ import { MAX_CLUE_TEXT } from "../model/clueText.js"; // first: clues/shared.js 
 import { targetLabel } from "../model/clues/shared.js";
 import { idsOf, fromChoice } from "../model/targetSets.js";
 import { addClue, replaceClue } from "../model/puzzle.js";
-import { ENTRIES } from "../glossary/examples.js";
-import { familiesFor, familyIdOf } from "../model/clueFamilies.js";
+import { familiesFor } from "../model/clueFamilies.js";
+import { renderFormStep } from "./clueFormStep.js";
 import { buildPredicate } from "../solver/predicates/index.js";
 import { roleName } from "../model/roles.js";
 import { enumValuesFor } from "../model/sectors.js";
@@ -247,151 +247,35 @@ function chip(label, pressed, onClick, { key, title, extra = "" } = {}) {
   );
 }
 
-const norm = (s) =>
-  String(s ?? "")
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
-
 // ---------------------------------------------------------------------------- step 1: what to say
 
-function typeCatalog() {
-  const byType = {};
-  // a type may have several entries (one per option: «in diagonale» and «sulla stessa diagonale»): its own, named after it, first
-  for (const entry of ENTRIES) if (entry.type && entry.id === entry.type) byType[entry.type] = entry;
-  for (const entry of ENTRIES) if (entry.type && !byType[entry.type]) byType[entry.type] = entry;
-  return byType;
-}
-
-function firstSentence(text) {
-  return String(text || "").split(/(?<=[.!?])\s+/)[0];
-}
-
 function renderTypeStep(body, footer, puzzle) {
-  const catalog = typeCatalog();
-  const allowedIds = typeIdsFor(session.ownerId, puzzle);
-  const families = familiesFor(allowedIds);
-  const change = session.mode === "edit";
-  // when changing a clue, open on the family it is in
-  if (change && session.family === undefined) session.family = familyIdOf(session.draft?.type);
-  const search = el("input", {
-    type: "search",
-    class: "clue-search",
-    "data-key": "search",
-    placeholder: t("Cerca: accanto, stanza, angolo, nord…"),
-    "aria-label": t("Cerca un tipo di indizio"),
-    value: session.search,
+  renderFormStep({
+    body,
+    footer,
+    session,
+    allowedIds: typeIdsFor(session.ownerId, puzzle),
+    onChoose: chooseForm,
+    onBack: () => ((session.step = 2), render()),
+    onCancel: closeClueWizard,
   });
-  const results = el("div", { class: "clue-types" });
-
-  const card = (typeId, withFamily = false) => {
-    const entry = catalog[typeId];
-    const def = CLUE_TYPES[typeId];
-    return el(
-      "button",
-      {
-        type: "button",
-        class: "clue-type-card" + (change && session.draft?.type === typeId ? " current" : ""),
-        "data-key": `type-${typeId}`,
-        onClick: () => chooseType(typeId),
-      },
-      [
-        el("strong", {}, def.label),
-        entry ? el("span", { class: "clue-type-explain" }, firstSentence(entry.explain())) : null,
-        withFamily ? el("span", { class: "clue-type-family" }, families.find((f) => f.ids.includes(typeId))?.title()) : null,
-      ]
-    );
-  };
-
-  const fill = () => {
-    clear(results);
-    const q = norm(session.search).split(/\s+/).filter(Boolean);
-    const matches = (typeId) => {
-      const entry = catalog[typeId];
-      const hay = norm(`${CLUE_TYPES[typeId].label} ${entry ? entry.explain() : ""}`);
-      return q.every((word) => hay.includes(word));
-    };
-    // searching: one list over every family
-    if (q.length > 0) {
-      const found = families.flatMap((family) => family.ids.filter(matches));
-      if (found.length === 0) results.appendChild(el("p", { class: "muted" }, t("Nessun tipo di indizio corrisponde alla ricerca.")));
-      for (const id of found) results.appendChild(card(id, true));
-      return;
-    }
-    const family = families.find((f) => f.id === session.family);
-    // second level: the clues of one family
-    if (family) {
-      results.append(
-        el(
-          "button",
-          { type: "button", class: "clue-back", "data-key": "family-back", onClick: () => ((session.family = null), fill()) },
-          t("← Tutte le famiglie")
-        ),
-        el("h3", { class: "clue-family-title" }, family.title()),
-        el("p", { class: "muted" }, family.blurb()),
-        ...family.ids.map((id) => card(id))
-      );
-      return;
-    }
-    // first level: the families
-    results.appendChild(
-      el(
-        "div",
-        { class: "clue-family-tiles" },
-        families.map((f) =>
-          el(
-            "button",
-            {
-              type: "button",
-              class: "clue-family-tile clue-family",
-              "data-key": `family-${f.id}`,
-              onClick: () => ((session.family = f.id), fill()),
-            },
-            [
-              el("strong", {}, f.title()),
-              el("span", { class: "clue-type-explain" }, f.blurb()),
-              el("span", { class: "clue-family-count" }, f.ids.length === 1 ? t("1 indizio") : t("{n} indizi", { n: f.ids.length })),
-            ]
-          )
-        )
-      )
-    );
-  };
-  search.addEventListener("input", () => {
-    session.search = search.value;
-    fill();
-  });
-  fill();
-
-  body.append(
-    el(
-      "p",
-      { class: "muted" },
-      change ? t("Che cosa vuoi dire ora? I dati compatibili restano.") : t("Che cosa vuoi dire con questo indizio?")
-    ),
-    search,
-    results
-  );
-  footer.append(
-    el(
-      "button",
-      { type: "button", onClick: () => (change ? ((session.step = 2), render()) : closeClueWizard()) },
-      change ? t("← Indietro") : t("Annulla")
-    )
-  );
 }
 
-function chooseType(typeId) {
+// A form of the builder (a clue type, or one value of the parameter that splits a type): the draft takes its type, and the value
+// that makes it that form.
+function chooseForm(form) {
   const puzzle = ctx.getPuzzle();
   if (session.draft) {
+    const sameType = form.type === session.draft.type;
     session.draft = {
       ...session.draft,
-      type: typeId,
-      params: convertParams(session.draft.type, session.draft.params, typeId, puzzle),
-      text: typeId === session.draft.type ? session.draft.text : "", // the words of a clue of another type would be wrong
+      type: form.type,
+      params: { ...convertParams(session.draft.type, session.draft.params, form.type, puzzle), ...(form.when || {}) },
+      text: sameType ? session.draft.text : "", // the words of a clue of another type would be wrong
     };
   } else {
-    session.draft = newDraft(typeId, session.ownerId, puzzle);
+    const draft = newDraft(form.type, session.ownerId, puzzle);
+    session.draft = { ...draft, params: { ...draft.params, ...(form.when || {}) } };
   }
   session.step = 2;
   session.open = new Set();

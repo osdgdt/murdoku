@@ -4,6 +4,7 @@ import { placeObject, resizeGrid } from "../src/model/grid.js";
 import { addRole, withRoles } from "../src/model/roles.js";
 import { describeClue } from "../src/model/clueTypes.js";
 import { buildPredicate } from "../src/solver/predicates/index.js";
+import { CLUE_TYPES } from "../src/model/clueTypes.js";
 import { assertEqual } from "./assert.js";
 
 function scene() {
@@ -26,6 +27,14 @@ const mapOf = (entries) => new Map(entries.map(([id, row, col]) => [id, { row, c
 const clue = (puzzle, params) => ({ id: "x", type: "roleSatisfies", characterId: null, params });
 
 export const tests = [
+  {
+    name: "roleSatisfies offre «nessuna»; roleOnObjectType no (il suo predicato non la conosce)",
+    fn: () => {
+      const values = (type) => CLUE_TYPES[type].params.find((p) => p.name === "quantifier").values;
+      assertEqual(values("roleSatisfies").includes("none"), true, "roleSatisfies");
+      assertEqual(values("roleOnObjectType").includes("none"), false, "roleOnObjectType");
+    },
+  },
   {
     name: "roleSatisfies: nessuna",
     fn: () => {

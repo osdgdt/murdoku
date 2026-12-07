@@ -51,8 +51,7 @@ export const ROLES_CLUES = {
     label: t("È l'unico del suo ruolo che..."),
     params: propertyParams,
     describe: (params, puzzle) => t("È l'unico del suo ruolo che è {property}.", { property: describeProperty(params, puzzle) }),
-    negatedDescribe: (params, puzzle) =>
-      t("Non è l'unico del suo ruolo che è {property}.", { property: describeProperty(params, puzzle) }),
+    negatedDescribe: (params, puzzle) => t("Non è l'unico del suo ruolo che è {property}.", { property: describeProperty(params, puzzle) }),
   },
   // Built-in rule of the cases with roles, like victimRoomRule: not offered anywhere, it only has a text for messages.
   roleRule: {

@@ -743,7 +743,16 @@ export const ENTRIES = [
     owner: "a",
     params: {},
     explain: () => t("Il personaggio è accanto a un'auto (a una delle sue due metà) e su quell'auto non c'è nessuno."),
-    world: { map: ONE_ROOM, cars: [[[0, 3], [0, 4]]], cast: { a: { at: [1, 3] }, b: { at: [3, 0] }, c: { at: [4, 4] } } },
+    world: {
+      map: ONE_ROOM,
+      cars: [
+        [
+          [0, 3],
+          [0, 4],
+        ],
+      ],
+      cast: { a: { at: [1, 3] }, b: { at: [3, 0] }, c: { at: [4, 4] } },
+    },
     falseCast: { a: [2, 2] },
   },
   {

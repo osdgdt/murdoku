@@ -402,6 +402,11 @@ function targetValue(v) {
   return kind === "n" ? { name: text } : kind === "o" ? { object: text } : { room: text };
 }
 function typeOf(id) { return (meta.clueTypes || []).find(t => t.id === id); }
+// La forma di un indizio nel menu (una per tipo, o una per valore del parametro che divide il tipo): il suo nome si legge nella frase del menu.
+function formOf(t, params) {
+  const value = name => { const v = (params || {})[name]; if (v !== undefined) return v; const p = t.params.find(q => q.name === name); return p ? (p.default != null ? p.default : (p.values && p.values[0] ? p.values[0].value : undefined)) : undefined; };
+  return (t.forms || []).find(f => !f.when || Object.entries(f.when).every(([k, v]) => value(k) === v)) || (t.forms || [])[0] || null;
+}
 // ---------------------------------------------------------------- ruoli nascosti (anche i pezzi degli scacchi)
 // La bozza ha i suoi ruoli (`d.roles`: { everyone, defs: [{ name, piece?, facing? }], counts }), chiamati per NOME come le stanze e le persone. Gli indizi sui ruoli
 // e sui pezzi si offrono solo quando servono (il catalogo li marca `roles` / `pieces`).
@@ -473,8 +478,8 @@ function manualText(e) {
   if (!e || !e.type) return "?";
   const t = typeOf(e.type); if (!t) return e.type;
   if (t.combinator) { const joiner = e.params.joiner === "and" ? " e inoltre " : " oppure "; return (e.negate ? "NON — " : "") + "(" + manualText(e.params.a) + ")" + joiner + "(" + manualText(e.params.b) + ")"; }
-  const bits = paramBits(t.params, e.params);
-  return (e.negate ? "NON — " : "") + t.label + (bits.length ? ": " + bits.join(", ") : "");
+  const form = formOf(t, e.params);
+  const bits = paramBits(t.params.filter(p => !(form && form.when && p.name in form.when)), e.params); return (e.negate ? "NON — " : "") + (form ? form.label : t.label) + (bits.length ? ": " + bits.join(", ") : "");
 }
 // Il menu di un indizio. `where`: dove si apre ({ id, self, scope, list }): una scheda (indizi del personaggio, `self` = la scheda) o la scena
 // (indizi generali, `self` = null). `list()` dà l'elenco in cui l'indizio composto va a finire (`extra` della scheda, `general` della bozza).
@@ -492,9 +497,9 @@ function paramVisible(p, fields, all) {
 function paramsOf(t) { return t.combinator ? [...t.params, { name: "a", kind: "clueRef", label: "Prima parte" }, { name: "b", kind: "clueRef", label: "Seconda parte" }] : t.params; }
 // L'ambito degli indizi annidati: quelli di un composto sono dello stesso tipo del composto; la condizione di una proprietà è sempre di una persona.
 function nestedScope(t) { return t.combinator ? (t.scope || "character") : "character"; }
-function paramControls(t, fields, self, redraw) {
+function paramControls(t, fields, self, redraw, fixed) {
   const controls = [];
-  for (const p of paramsOf(t).filter(q => paramVisible(q, fields, paramsOf(t)))) {
+  for (const p of paramsOf(t).filter(q => !(fixed && q.name in fixed) && paramVisible(q, fields, paramsOf(t)))) {
     if (p.kind === "clueRef") { controls.push(nestedClueControl(p, fields, redraw, nestedScope(t))); continue; }
     if (p.kind === "conditionList") { controls.push(conditionListControl(p, fields, self, redraw)); continue; }
     let input;
@@ -537,19 +542,20 @@ function paramControls(t, fields, self, redraw) {
   }
   return controls;
 }
-// Il menu a due livelli: prima di che cosa parla l'indizio (la famiglia), poi quale indizio. `holder` ricorda la scelta
-// (`type`, `family`, `fields`); cambiare famiglia o indizio azzera i campi.
+// Il menu a due livelli, come il costruttore dell'app: prima il riquadro («Lui / lei · Dov'è»), poi la forma dell'indizio. `holder` ricorda la scelta
+// (`tile`, `form`, `type`, `when`, `fields`); una forma che fissa un parametro («la riga») lo mette nei campi e non lo chiede più. Cambiare riquadro o forma azzera i campi.
 function typePicker(catalog, holder, redraw) {
-  const families = [];
-  for (const t of catalog) if (!families.some(f => f.id === t.family)) families.push({ id: t.family, title: t.familyTitle });
-  if (holder.type && !holder.family) holder.family = (catalog.find(t => t.id === holder.type) || {}).family || "";
-  const famSel = el("select", { onchange: e => { holder.family = e.target.value; holder.type = ""; holder.fields = {}; redraw(); } },
-    el("option", { value: "" }, "— di che cosa parla —"), ...families.map(f => el("option", { value: f.id }, f.title)));
-  famSel.value = holder.family || "";
-  const typeSel = el("select", { onchange: e => { holder.type = e.target.value; holder.fields = {}; redraw(); } },
-    el("option", { value: "" }, "— quale indizio —"), ...catalog.filter(t => t.family === holder.family).map(t => el("option", { value: t.id }, t.label)));
-  typeSel.value = holder.type || ""; typeSel.disabled = !holder.family;
-  return [famSel, typeSel];
+  const forms = catalog.flatMap(t => (t.forms || []).map(f => ({ ...f, type: t.id })));
+  const tiles = [];
+  for (const f of forms) if (!tiles.some(x => x.id === f.tile)) tiles.push({ id: f.tile, title: f.tileTitle });
+  if (holder.type && !holder.tile) { const f = formOf(typeOf(holder.type), holder.fields); holder.tile = f ? f.tile : ""; holder.form = f ? f.id : ""; holder.when = f && f.when || null; }
+  const tileSel = el("select", { onchange: e => { holder.tile = e.target.value; holder.form = ""; holder.type = ""; holder.when = null; holder.fields = {}; redraw(); } },
+    el("option", { value: "" }, "— di che cosa parla —"), ...tiles.map(x => el("option", { value: x.id }, x.title)));
+  tileSel.value = holder.tile || "";
+  const formSel = el("select", { onchange: e => { const f = forms.find(x => x.id === e.target.value); holder.form = f ? f.id : ""; holder.type = f ? f.type : ""; holder.when = f && f.when || null; holder.fields = { ...(holder.when || {}) }; redraw(); } },
+    el("option", { value: "" }, "— quale indizio —"), ...forms.filter(f => f.tile === holder.tile).map(f => el("option", { value: f.id }, f.label)));
+  formSel.value = holder.form || ""; formSel.disabled = !holder.tile;
+  return [tileSel, formSel];
 }
 function nestedClueControl(p, fields, redraw, scope) {
   const n = fields[p.name] = fields[p.name] || { type: "", negate: false, fields: {} };
@@ -558,7 +564,7 @@ function nestedClueControl(p, fields, redraw, scope) {
   const neg = el("input", { type: "checkbox", onchange: e => { n.negate = e.target.checked; } }); neg.checked = n.negate;
   const nt = typeOf(n.type);
   return el("div", { class: "card" }, el("div", { class: "row" }, el("span", { class: "msg" }, p.label + " "), ...pickers, el("label", {}, neg, " no (il contrario)")),
-    ...(nt ? [el("div", { class: "row" }, ...paramControls(nt, n.fields, null, redraw))] : []));
+    ...(nt ? [el("div", { class: "row" }, ...paramControls(nt, n.fields, null, redraw, n.when))] : []));
 }
 // «più condizioni»: due o più condizioni (ognuna una proprietà, con il suo «non»), unite da «e» o «o» (il parametro dopo questo).
 function conditionListControl(p, fields, self, redraw) {
@@ -616,7 +622,7 @@ function buildMenu(host, where) {
   }
   const pickers = typePicker(catalog, m, redraw);
   const t = typeOf(m.type);
-  const controls = t ? paramControls(t, m.fields, where.self, redraw) : [];
+  const controls = t ? paramControls(t, m.fields, where.self, redraw, m.when) : [];
   const negate = el("input", { type: "checkbox", onchange: e => { m.negate = e.target.checked; } }); negate.checked = m.negate;
   const add = el("button", { class: "primary", onclick: () => {
     if (!t) return;

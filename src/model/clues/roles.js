@@ -10,6 +10,7 @@ import {
 } from "./shared.js";
 import { isObjectTypeMount } from "../icons.js";
 import { roleName } from "../roles.js";
+import { propertyParams, describeProperty } from "./shared.js";
 import { DIRECTIONS, DIRECTION_LABELS } from "../../util/geometry.js";
 
 // Clues about hidden roles (see model/roles.js). The choices of `roleId` are the roles of the case, so the editor, the
@@ -31,6 +32,10 @@ const quoted = (puzzle, roleId) => `«${roleName(puzzle, roleId)}»`;
 function roleSatisfiesSentence(params, puzzle, negated) {
   const role = quoted(puzzle, params.roleId);
   const condition = describeNestedClue(params.customClue, puzzle) ?? "?";
+  if (params.quantifier === "none")
+    return negated
+      ? t("Non è vero che nessuna persona con il ruolo {role} {condition}.", { role, condition })
+      : t("Nessuna persona con il ruolo {role} {condition}.", { role, condition });
   if (params.quantifier === "all")
     return negated
       ? t("Non è vero che ogni persona con il ruolo {role} {condition}.", { role, condition })
@@ -41,6 +46,14 @@ function roleSatisfiesSentence(params, puzzle, negated) {
 }
 
 export const ROLES_CLUES = {
+  // «È l'unico del suo ruolo che…»: the owner has the property and no other person with the same role does.
+  onlyOfOwnRole: {
+    label: t("È l'unico del suo ruolo che..."),
+    params: propertyParams,
+    describe: (params, puzzle) => t("È l'unico del suo ruolo che è {property}.", { property: describeProperty(params, puzzle) }),
+    negatedDescribe: (params, puzzle) =>
+      t("Non è l'unico del suo ruolo che è {property}.", { property: describeProperty(params, puzzle) }),
+  },
   // Built-in rule of the cases with roles, like victimRoomRule: not offered anywhere, it only has a text for messages.
   roleRule: {
     internal: true,
@@ -94,8 +107,8 @@ export const ROLES_CLUES = {
       {
         name: "quantifier",
         kind: "enum",
-        values: ["some", "all"],
-        labels: { some: t("almeno una"), all: t("tutte") },
+        values: ["some", "all", "none"],
+        labels: { some: t("almeno una"), all: t("tutte"), none: t("nessuna di loro") },
         label: t("Quante persone con quel ruolo"),
       },
     ],

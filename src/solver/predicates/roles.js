@@ -2,7 +2,7 @@ import { idsOf } from "../../model/targetSets.js";
 import { roleAllowsCell } from "../../model/roles.js";
 import { hasSectors, sectorIndexAt, localRow } from "../../model/sectors.js";
 import { isDirection } from "../../util/geometry.js";
-import { posOfCharacter, zoneAt, characterHasProperty } from "./helpers.js";
+import { posOfCharacter, zoneAt, characterHasProperty, personHasProperty } from "./helpers.js";
 import { buildPredicate } from "./index.js";
 
 // Hidden roles in the predicates. A role is not part of a position: it travels in `puzzle.roleOf`, a runtime-only
@@ -170,6 +170,7 @@ function roleSatisfies({ puzzle, params }) {
   return (pm, isComplete) => {
     if (!params.roleId || !nested?.type) return undefined;
     const all = params.quantifier === "all";
+    const none = params.quantifier === "none";
     let found = 0;
     let undecided = false;
     for (const c of puzzle.characters) {
@@ -185,6 +186,7 @@ function roleSatisfies({ puzzle, params }) {
         continue;
       }
       if (verdict) {
+        if (none) return false;
         if (!all) return true;
         found++;
       } else if (all) {
@@ -192,8 +194,34 @@ function roleSatisfies({ puzzle, params }) {
       }
     }
     if (undecided) return undefined;
-    return all ? found > 0 : false;
+    return none ? true : all ? found > 0 : false;
   };
 }
 
-export const builders = { hasRole, roleAllInRoom, roleDirection, roleOnObjectType, roleSatisfies };
+// «È l'unico del suo ruolo che…»: the owner has the property and nobody else with the owner's role does. Needs the roles.
+function onlyOfOwnRole({ puzzle, ownerId, params }) {
+  return (pm, isComplete) => {
+    const mine = roleOfCharacter(puzzle, ownerId);
+    if (mine === undefined) return undefined;
+    if (mine === null) return false; // no role: nobody to be the only one of
+    let undetermined = false;
+    for (const c of puzzle.characters) {
+      const role = roleOfCharacter(puzzle, c.id);
+      if (role === undefined) {
+        undetermined = true;
+        continue;
+      }
+      if (role !== mine) continue;
+      const has = personHasProperty(puzzle, pm, c, params, isComplete);
+      if (c.id === ownerId) {
+        if (has === false) return false;
+      } else if (has === true) {
+        return false;
+      }
+      if (has === undefined) undetermined = true;
+    }
+    return undetermined ? undefined : true;
+  };
+}
+
+export const builders = { hasRole, roleAllInRoom, roleDirection, roleOnObjectType, roleSatisfies, onlyOfOwnRole };

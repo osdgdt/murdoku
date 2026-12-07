@@ -19,6 +19,7 @@ import { withDeclared } from "../model/declared.js";
 import { setZoneNameHidden } from "../model/placeNames.js";
 import { setZoneTerrain } from "../model/terrain.js";
 import { setSectors, lineTracker } from "../model/sectors.js";
+import { placeCar } from "../model/cars.js";
 import { placeElevator, placeStairs } from "../model/floors.js";
 import { PIECE_ENTRIES } from "./examplesPieces.js";
 
@@ -736,6 +737,16 @@ export const ENTRIES = [
     falseCast: { a: [0, 1] },
   },
   {
+    id: "nextToEmptyCar",
+    type: "nextToEmptyCar",
+    family: "rooms",
+    owner: "a",
+    params: {},
+    explain: () => t("Il personaggio è accanto a un'auto (a una delle sue due metà) e su quell'auto non c'è nessuno."),
+    world: { map: ONE_ROOM, cars: [[[0, 3], [0, 4]]], cast: { a: { at: [1, 3] }, b: { at: [3, 0] }, c: { at: [4, 4] } } },
+    falseCast: { a: [2, 2] },
+  },
+  {
     id: "inRoomCorner",
     type: "inCorner",
     family: "rooms",
@@ -938,6 +949,27 @@ export const ENTRIES = [
       cast: { a: { at: [0, 1] }, b: { at: [2, 0] }, c: { at: [4, 3] } },
     },
     falseCast: { b: [3, 4] },
+  },
+  {
+    id: "onlyOfOwnRole",
+    type: "onlyOfOwnRole",
+    family: "roles",
+    owner: "a",
+    params: { property: "sittingOn", objectTypeId: "chair" },
+    explain: () =>
+      t(
+        "Il personaggio ha una certa caratteristica (qui: è seduto su una sedia) e nessun altro con il suo stesso ruolo ce l'ha. Chi ha un altro ruolo può averla."
+      ),
+    world: {
+      map: ONE_ROOM,
+      roles: { defs: { knight: ["Cavaliere", "none"] }, who: { a: "knight", b: "knight", c: null } },
+      objects: [
+        { type: "chair", at: [1, 1] },
+        { type: "chair", at: [2, 2] },
+      ],
+      cast: { a: { at: [1, 1] }, b: { at: [3, 0] }, c: { at: [4, 4] } },
+    },
+    falseCast: { b: [2, 2] },
   },
   {
     id: "roleAllInRoom",
@@ -1479,6 +1511,8 @@ export function buildWorld(world, ownerKey = null) {
   }
 
   const objects = (world.objects || []).map((o) => placeObject(grid, o.type, o.at[0], o.at[1], o.side));
+  // Cars: [[frontRow, frontCol], [backRow, backCol]] each.
+  for (const car of world.cars || []) placeCar(grid, { row: car[0][0], col: car[0][1] }, { row: car[1][0], col: car[1][1] });
   for (const seal of world.seals || []) setSeal(grid, seal.at[0], seal.at[1], seal.kind);
 
   // Characters: the owner first (if any), then the rest of the cast in key order.

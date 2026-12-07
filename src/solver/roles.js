@@ -20,7 +20,7 @@ function roleChoices(puzzle) {
 
 // Clues whose truth depends on the roles of PEOPLE OTHER than their owner (or of nobody in particular): any of them in the
 // case makes everybody's role matter.
-const ABOUT_EVERYBODY = new Set(["roleDirection", "roleOnObjectType", "roleAllInRoom", "roleSatisfies"]);
+const ABOUT_EVERYBODY = new Set(["roleDirection", "roleOnObjectType", "roleAllInRoom", "roleSatisfies", "onlyOfOwnRole"]);
 // Clues that read the role of their own owner only.
 const ABOUT_OWNER = new Set(["hasRole", "hasPiece", "seesCount", "seesTarget"]);
 

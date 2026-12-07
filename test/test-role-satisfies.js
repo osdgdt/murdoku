@@ -27,6 +27,20 @@ const clue = (puzzle, params) => ({ id: "x", type: "roleSatisfies", characterId:
 
 export const tests = [
   {
+    name: "roleSatisfies: nessuna",
+    fn: () => {
+      const { puzzle, roles, a, b, c, tamer } = scene();
+      const custom = { type: "nextToWall", params: {} };
+      const none = buildPredicate(clue(roles, { roleId: tamer.id, quantifier: "none", customClue: custom }), roles);
+      assertEqual(none(mapOf([[a.id, 4, 4], [b.id, 0, 1], [c.id, 2, 3]]), true), false, "B è contro il muro"); // prettier-ignore
+      assertEqual(none(mapOf([[a.id, 0, 0], [b.id, 2, 2], [c.id, 3, 3]]), true), true, "nessuno dei due"); // prettier-ignore
+      assertEqual(
+        describeClue(clue(puzzle, { roleId: tamer.id, quantifier: "none", customClue: custom }), puzzle),
+        "Nessuna persona con il ruolo «Domatore» è accanto a un muro."
+      );
+    },
+  },
+  {
     name: "roleSatisfies: le frasi",
     fn: () => {
       const { puzzle, tamer } = scene();

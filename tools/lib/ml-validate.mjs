@@ -61,7 +61,14 @@ export function validateForMl(input) {
   if (out.problems.length > 0) return out;
 
   out.stage = "search";
-  const analysis = analyzePuzzle(puzzle, { maxNodes: input.maxNodes ?? 3_000_000, timeMs: input.timeMs ?? null });
+  const maxNodes = input.maxNodes ?? 3_000_000;
+  let analysis = analyzePuzzle(puzzle, { maxNodes, timeMs: input.timeMs ?? null });
+  // the forward-checking search can be slower than the plain one (big board, weak clues): before giving up, try the plain one
+  // with more nodes (it needs more but each is much cheaper), so a second solution is still found and shown
+  if (analysis.status === "limit") {
+    const plain = analyzePuzzle(puzzle, { maxNodes: maxNodes * 10, timeMs: input.timeMs ?? null, forwardCheck: false });
+    if (plain.status !== "limit") analysis = plain;
+  }
   out.solutionCount = analysis.solutionCount ?? 0;
   if (analysis.status === "contradiction" || analysis.status === "none")
     out.problems.push("nessuna soluzione: gli indizi si contraddicono");

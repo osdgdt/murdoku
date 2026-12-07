@@ -326,6 +326,10 @@ export default {
     "These people are in these rows, columns or rooms, but who is where is not known: each is in one of the places and every place has one of them. Here Alice, Ben and Clara take rows 1, 3 and 5.",
   "Il personaggio sta in una delle colonne (o righe) dove c'è il bersaglio, e in tutte le altre colonne dove c'è il bersaglio non c'è nessuno. Qui le botti sono in due colonne: Anna sta in una, e l'altra è vuota.":
     "The character is in one of the columns (or rows) where the target is, and in every other column where the target is there is nobody. Here the barrels are in two columns: Alice is in one, and the other is empty.",
+  "Il personaggio è accanto a un'auto (a una delle sue due metà) e su quell'auto non c'è nessuno.":
+    "The character is next to a car (to one of its two halves) and nobody is on that car.",
+  "Il personaggio ha una certa caratteristica (qui: è seduto su una sedia) e nessun altro con il suo stesso ruolo ce l'ha. Chi ha un altro ruolo può averla.":
+    "The character has a certain trait (here: is sitting on a chair) and nobody else with the same role has it. Someone with another role may have it.",
   "Dice di chi ha un certo ruolo una cosa qualsiasi, scelta fra tutti gli indizi su una persona (accanto a un oggetto, in una stanza, a nord di qualcuno…). Basta che la soddisfi almeno una persona con quel ruolo, oppure, con «tutte», devono soddisfarla tutte.":
     "Says anything at all about whoever has a certain role, chosen among all the clues about a person (next to an object, in a room, north of someone…). It is enough that at least one person with that role satisfies it or, with “all”, all of them must.",
   "Con «che si trova in un'altra stanza» contano solo i bersagli che stanno in una stanza diversa da quella del personaggio: qui il masso è nel Bagno, e Anna sta nella sua stessa colonna ma fuori dal Bagno.":

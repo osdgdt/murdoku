@@ -59,6 +59,13 @@ export const tests = [
           addClue(puzzle, a.id, "hasRole", { roleId: tamer.id });
           addClue(puzzle, b.id, "onlyOfOwnRole", { property: "sittingOn", objectTypeId: ["chair"] });
         },
+        // «a est dell'unica persona con quel ruolo»: la condizione è annidata, e va riletta per ogni assegnazione di ruoli
+        ({ b, tamer }, puzzle) =>
+          addClue(puzzle, b.id, "directionOfOnlyOne", {
+            direction: "east",
+            property: "custom",
+            customClue: { type: "hasRole", params: { roleId: [tamer.id] } },
+          }),
       ];
       for (const [i, add] of cases.entries()) {
         const puzzle = scene((p, who) => add(who, p));

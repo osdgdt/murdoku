@@ -254,12 +254,15 @@ export function victimId(puzzle) {
 // condition can't be resolved yet either.
 // The nested clue of a «custom» property, built once per person while the same placement map is searched (a search fills one map,
 // a hypothesis gets its own), not on every check: building is far slower than judging. Tied to the map, so a later solve, after
-// the case or the clue changed, builds it anew.
-const CUSTOM_PREDICATES = new WeakMap(); // pm -> customClue -> characterId -> predicate
+// the case or the clue changed, builds it anew; and to the puzzle, because the same places are judged again under other hidden
+// roles (solver/roles.js), where the nested clue must read the new ones.
+const CUSTOM_PREDICATES = new WeakMap(); // pm -> puzzle -> customClue -> characterId -> predicate
 function customPredicate(pm, puzzle, customClue, sub) {
   if (!pm || typeof pm !== "object") return buildPredicate(sub, puzzle);
-  let byClue = CUSTOM_PREDICATES.get(pm);
-  if (!byClue) CUSTOM_PREDICATES.set(pm, (byClue = new WeakMap()));
+  let byPuzzle = CUSTOM_PREDICATES.get(pm);
+  if (!byPuzzle) CUSTOM_PREDICATES.set(pm, (byPuzzle = new WeakMap()));
+  let byClue = byPuzzle.get(puzzle);
+  if (!byClue) byPuzzle.set(puzzle, (byClue = new WeakMap()));
   let byPerson = byClue.get(customClue);
   if (!byPerson) byClue.set(customClue, (byPerson = new Map()));
   let predicate = byPerson.get(sub.characterId);

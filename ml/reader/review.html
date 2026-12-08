@@ -878,7 +878,7 @@ async function refineSolution() {
   busy();
 }
 async function runCheck() {
-  busy("Il solver sta giudicando…");
+  busy("Il solver sta giudicando… (i casi grandi possono richiedere fino a 4 minuti)");
   try { state.outcome = await api("/api/check", state.draft); state.analysis = { cards: state.outcome.cards, problems: state.outcome.problems, sig: cardsSig() }; state.tab = "out"; renderEditor(); }
   catch (e) { alert(e.message); }
   busy();

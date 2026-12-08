@@ -135,3 +135,6 @@
   .board-cell.hint-culprit { outline: 6px double Highlight; }
   .board-cell:focus-visible { outline: 3px solid Highlight; }
 }
+
+/* The thin lines of the grid (styles/board.css) stay black here. */
+:root[data-theme="contrast"] { --thin-line: #000000; }

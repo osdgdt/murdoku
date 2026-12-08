@@ -5,7 +5,7 @@
 
 :root:not([data-theme="contrast"]) .board-grid {
   --ink: #2b2420;
-  --ink-soft: #55483e;
+  --ink-soft: #3d322a;
   --ink-faint: #7a6b5d;
   --grid-ink: #2b2420;
   --panel: #fffaf0;
@@ -16,13 +16,13 @@
   --room-darken: transparent;
   --floor-wash: transparent;
   color: var(--ink);
-  background: #b9ad97;
+  background: #d8cfbc;
 }
 
 /* The cells touch each other, so that the two sides of a wall make one solid line; the thin grid is their own border. */
 /* (the margin holds the half of a window or door that sticks out of the outer cells) */
 .board-grid { gap: 0; --cell-gap: 0px; padding: calc(6px + var(--cell-size, 56px) * 0.12); }
-.board-cell { border: 1px solid rgba(74, 56, 38, 0.28); border-radius: 0; box-sizing: border-box; }
+.board-cell { border: 1px solid var(--thin-line, rgba(74, 56, 38, 0.28)); border-radius: 0; box-sizing: border-box; }
 .board-grid .board-label { margin: 1px; }
 
 /* One plain colour for every room: no hatching, no floor pattern (the editor still shows the floor one picks there). */
@@ -126,3 +126,5 @@
   font-weight: 800;
   color: var(--ink);
 }
+
+:root:not([data-theme="contrast"]) .board-grid .board-label { color: var(--ink-soft); }

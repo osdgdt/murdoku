@@ -132,6 +132,7 @@
     import { el, clear } from "./src/util/dom.js";
     import { t, intlLocale } from "./src/i18n/i18n.js";
     import { isSafeId } from "./src/util/safe.js";
+    import { isCollectionPuzzleId } from "./src/storage/collectionStore.js";
     wireThemeToggle();
 
     const resumeBanner = document.getElementById("resume-banner");
@@ -176,7 +177,8 @@
     }
 
     function render() {
-      const puzzles = sortPuzzles(store.list());
+      // the cases of an imported collection are listed in the player, apart
+      const puzzles = sortPuzzles(store.list().filter((p) => !isCollectionPuzzleId(p.id)));
       clear(items);
       listPanel.classList.toggle("hidden", puzzles.length === 0);
       for (const p of puzzles) {

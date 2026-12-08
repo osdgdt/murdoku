@@ -170,11 +170,13 @@ class Handler(BaseHTTPRequestHandler):
                 entry = entry_for(number)
                 if entry is None:
                     return self._json({"error": f"caso {number} non nel manifest"}, 404)
-                with _lock:
-                    current = draft.load_draft(number)
-                    if current is None:
-                        current = draft.auto_draft(entry)
-                        draft.save_draft(current)
+                current = draft.load_draft(number)
+                if current is None:  # solo la prima lettura (OCR) aspetta il proprio turno
+                    with _lock:
+                        current = draft.load_draft(number)
+                        if current is None:
+                            current = draft.auto_draft(entry)
+                            draft.save_draft(current)
                 photos = [{**p, "size": image_size(p["file"])} for p in photo_list(entry)]
                 warm_images([p["file"] for p in photos])
                 return self._json({"draft": current, "photos": photos, "status": status_of(number)})
@@ -194,19 +196,18 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         try:
             body = self._body()
+            # Il solver può metterci minuti: gira fuori dal lucchetto, così intanto si aprono e si salvano gli altri casi.
+            if url.path in ("/api/check", "/api/accept"):
+                with _lock:
+                    draft.save_draft(body)
+                return self._json(draft.check(body) if url.path == "/api/check" else draft.accept(body))
+            if url.path == "/api/parse":  # veloce, senza solver: l'analisi delle schede e i problemi
+                _, _, problems, analysis = draft.assemble(body)
+                return self._json({"problems": problems, "cards": analysis})
             with _lock:
                 if url.path == "/api/save":
                     draft.save_draft(body)
                     return self._json({"ok": True})
-                if url.path == "/api/parse":  # veloce, senza solver: l'analisi delle schede e i problemi
-                    _, _, problems, analysis = draft.assemble(body)
-                    return self._json({"problems": problems, "cards": analysis})
-                if url.path == "/api/check":
-                    draft.save_draft(body)
-                    return self._json(draft.check(body))
-                if url.path == "/api/accept":
-                    draft.save_draft(body)
-                    return self._json(draft.accept(body))
                 if url.path == "/api/readsolution":  # solo assassino e posizioni, senza toccare schede e mappa già corrette
                     entry = entry_for(int(body["number"]))
                     issues = draft.read_solution(body, entry)

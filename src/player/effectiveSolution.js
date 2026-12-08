@@ -14,6 +14,7 @@
 // value) so a submit and a hint request arriving close together share one
 // call instead of racing into two.
 import { zoneOfCell } from "../model/grid.js";
+import { isCollectionPuzzleId } from "../storage/collectionStore.js";
 import { validateSolution } from "../solver/validator.js";
 import { deriveSolutionAsync, checkUniquenessAsync } from "../solver/solverClient.js";
 import { limitsFor, searchBudget } from "../solver/limits.js";
@@ -33,6 +34,10 @@ export const SOLUTION_INCONCLUSIVE_MSG = t(
 // The budgets (limits.js, scaled with the size of the grid) for confirming an already
 // clue-consistent declared solution is also the UNIQUE one — well under the full from-scratch
 // derive it escalates to on the rare puzzle this cheaper check can't settle.
+
+// The cases of an imported collection were proved unique when the file was built (tools/make-collection.mjs), some after
+// minutes of search: more than the page may spend. Their solution still has to satisfy every clue.
+const isProven = (puzzle) => puzzle.verifiedSolution === true && isCollectionPuzzleId(puzzle.id);
 
 // `deps` is injectable so the logic is unit-testable without a Web Worker.
 // `get({ signal, onProgress })`: `onProgress(fraction)` hears how far the work has got (0..1, never going back; at once "1"
@@ -95,7 +100,14 @@ export function createEffectiveSolution(puzzle, deps = { deriveSolutionAsync, ch
         controller = new AbortController();
         const own = controller.signal;
         try {
-          promise = retryable(deps.validateSolution(puzzle).valid ? confirmDeclaredSolutionUnique(own) : derive(own));
+          const declared = deps.validateSolution(puzzle).valid;
+          promise = retryable(
+            declared && isProven(puzzle)
+              ? Promise.resolve({ status: "unique", placements: puzzle.solution.placements })
+              : declared
+                ? confirmDeclaredSolutionUnique(own)
+                : derive(own)
+          );
         } catch (err) {
           if (onProgress) listeners.delete(onProgress);
           throw err;

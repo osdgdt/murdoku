@@ -65,7 +65,11 @@ for (const [name, file, moves] of [
   const snapshot = () =>
     page.evaluate(() =>
       [...document.querySelectorAll("#board .board-cell, #board .board-label")].map((n) =>
-        n.outerHTML.replace(/style="([^"]*)"/g, (m, v) => `style="${v.replace(/\s+/g, "").replace(/;$/, "")}"`)
+        // (the row and column lit under the mouse are the pointer's, not the board's)
+        n.outerHTML
+          .replace(/class="([^"]*)"/g, (m, v) => `class="${v.split(" ").sort().join(" ")}"`) // (the order of classes means nothing)
+          .replace(/ line-hover/g, "")
+          .replace(/style="([^"]*)"/g, (m, v) => `style="${v.replace(/\s+/g, "").replace(/;$/, "")}"`)
       )
     );
   // throw the in-place state away and draw again from nothing, without changing anything on the board: re-select the tool

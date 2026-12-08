@@ -107,7 +107,8 @@ try {
     const grid = createGrid(3, 3);
     const zone = addZone(grid, "Hall", "#f4c2c2", "flagstone_dark");
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) paintCellZone(grid, r, c, zone.id ?? zone);
-    document.body.innerHTML = '<div id="b" class="board-grid"></div>';
+    // (the floors are drawn on the editor's map; the game shows plain colours)
+    document.body.innerHTML = '<div class="editor-layout"><div id="b" class="board-grid"></div></div>';
     renderBoard(document.getElementById("b"), grid, { showLabels: false });
     const cell = (r, c) => document.querySelector(`[data-row="${r}"][data-col="${c}"]`);
     // The tile layer is the one whose size is not "auto"; read its offset.

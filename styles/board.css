@@ -34,7 +34,10 @@
 .board-cell.zoned.terrain-water { --room: #a9d3ee; }
 .board-grid .board-cell.zoned { background-image: none; }
 .editor-layout .board-grid .board-cell.zoned {
+  /* (a light wash over the floor: its sizes and places move one layer down with it) */
   background-image: linear-gradient(rgba(255, 250, 240, 0.35), rgba(255, 250, 240, 0.35)), var(--zone-texture, none);
+  background-size: auto, var(--zone-texture-size, auto);
+  background-position: 0 0, var(--zone-texture-pos, 0 0);
 }
 
 .board-cell.wall-t { border-top: 3px solid var(--grid-ink); }

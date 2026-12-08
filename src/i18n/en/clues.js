@@ -766,4 +766,9 @@ export default {
   "Non è mai nella stessa {noun} di {target} che si trova in un'altra stanza.":
     "Is never in the same {noun} as {target} that is in another room.",
   "È nella stessa {noun} di {target} che si trova in un'altra stanza.": "Is in the same {noun} as {target} that is in another room.",
+  "La stanza direttamente a nord/sud/est/ovest della sua è occupata (o vuota)":
+    "The room directly north/south/east/west of theirs is occupied (or empty)",
+  "La stanza direttamente {dir} della sua {state}.": "The room directly {dir} of theirs {state}.",
+  "Non è vero che la stanza direttamente {dir} della sua {state}.": "It is not true that the room directly {dir} of theirs {state}.",
+  "è occupata": "is occupied",
 };

@@ -71,6 +71,7 @@ const WHERE = {
   // intorno a lui
   nextToEmptyRoom: ["owner", "around"],
   nextToEmptyCar: ["owner", "around"],
+  neighbourRoom: ["owner", "around"],
   lineAtOffset: ["owner", "around"],
   someoneAtOffset: ["owner", "around"],
   // con chi è

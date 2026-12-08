@@ -12,6 +12,7 @@ export const CLUE_FAMILIES = [
       "inRoom",
       "zoneAdjacentTo",
       "nextToEmptyRoom",
+      "neighbourRoom",
       "nextToEmptyCar",
       "inCorner",
       "nextToWall",

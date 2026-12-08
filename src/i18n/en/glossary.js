@@ -334,4 +334,6 @@ export default {
     "Says anything at all about whoever has a certain role, chosen among all the clues about a person (next to an object, in a room, north of someone…). It is enough that at least one person with that role satisfies it or, with “all”, all of them must.",
   "Con «che si trova in un'altra stanza» contano solo i bersagli che stanno in una stanza diversa da quella del personaggio: qui il masso è nel Bagno, e Anna sta nella sua stessa colonna ma fuori dal Bagno.":
     "With “that is in another room” only the targets in a room other than the character's count: here the rock is in the Bathroom, and Alice is in its own column but outside the Bathroom.",
+  "Si guarda la stanza (o le stanze) con una casella subito da quella parte di una casella della sua: «occupata» se lì c'è qualcuno, «vuota» se non c'è nessuno.":
+    'Look at the room (or rooms) with a cell right on that side of a cell of theirs: "occupied" if somebody is there, "empty" if nobody is.',
 };

@@ -95,6 +95,8 @@ export default {
   // lines
   "Il personaggio sta nella riga o nella colonna indicata. Si conta da 1, come le etichette ai bordi della griglia.":
     "The character is in the row or column given. Counting starts at 1, like the labels around the grid.",
+  "La riga o la colonna del personaggio sta fra i due numeri indicati, estremi compresi.":
+    "The character's row or column lies between the two numbers given, both included.",
   "La riga o la colonna del personaggio ha un numero pari (o dispari), contando da 1 come le etichette R1, R2… e C1, C2…":
     "The character's row or column has an even (or odd) number, counting from 1 like the labels R1, R2… and C1, C2…",
   "Il personaggio sta nella stessa riga (o colonna) del bersaglio. Con un oggetto come bersaglio è utile; con un altro personaggio non può mai valere, perché due persone non condividono riga o colonna.":
@@ -308,6 +310,8 @@ export default {
     "Nobles, villagers, knights, outlaws, tasks: roles that nobody declares and that are deduced.",
   "Il personaggio ha un certo ruolo (nobile, villico, cavaliere, fuorilegge, una mansione…). Nessuno dice i ruoli apertamente: si deducono dagli indizi, e un ruolo decide dove si può stare (le aree nobili ♛, le caselle riservate). Si può anche dire solo «ha un ruolo».":
     "The character has a certain role (noble, villager, knight, outlaw, a task…). Nobody states the roles openly: they are deduced from the clues, and a role decides where one may stand (the noble areas ♛, the reserved cells). The clue may also say just “has a role”.",
+  "Il personaggio e l'altra persona hanno lo stesso ruolo (la stessa squadra, per esempio), oppure uno diverso. Quale ruolo, va dedotto.":
+    "The character and the other person have the same role (the same team, for instance), or different ones. Which role is to be deduced.",
   "Il personaggio sta da quella parte (a nord, a sud, a est o a ovest) di tutte le altre persone con un certo ruolo: ognuna, senza eccezioni, e ce ne dev'essere almeno una.":
     "The character is on that side (north, south, east or west) of all the other people with a certain role: every one, without exception, and there must be at least one.",
   "Almeno una persona con quel ruolo sta sopra un oggetto di quel tipo (o, con «tutte», lo fanno tutte).":

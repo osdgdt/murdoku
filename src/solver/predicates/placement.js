@@ -447,9 +447,11 @@ export const builders = {
     return (pm) => {
       const a = posOfCharacter(pm, ownerId);
       if (!a) return undefined;
-      const idx = params.index - 1;
       // the rows count from the top of each floor, as the columns do from the left
-      return params.axis === "row" ? localRow(puzzle.grid, a.row) === idx : a.col === idx;
+      const value = (params.axis === "row" ? localRow(puzzle.grid, a.row) : a.col) + 1;
+      if (params.parity !== "range") return value === Number(params.index);
+      // both ends are included, in whichever order they were given
+      return value >= Math.min(params.from, params.to) && value <= Math.max(params.from, params.to);
     };
   },
 

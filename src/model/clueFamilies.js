@@ -78,7 +78,7 @@ export const CLUE_FAMILIES = [
     id: "roles",
     title: () => t("Ruoli nascosti"),
     blurb: () => t("Nobili, villici, cavalieri, fuorilegge, mansioni: ruoli che nessuno dichiara e che si deducono."),
-    types: ["hasRole", "roleDirection", "roleOnObjectType", "roleSatisfies", "roleAllInRoom", "onlyOfOwnRole"],
+    types: ["hasRole", "sameRole", "roleDirection", "roleOnObjectType", "roleSatisfies", "roleAllInRoom", "onlyOfOwnRole"],
   },
   {
     id: "pieces",

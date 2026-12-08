@@ -15,7 +15,7 @@ import { placeNameLabels, isNameHidden } from "../model/placeNames.js";
 import { hasFloors, longestFloor, enumValuesFor } from "../model/sectors.js";
 
 // orClue needs two sub-clues (not enumerable here); victimRoomRule is the built-in base rule.
-const SKIP_TYPES = new Set(["orClue", "orGeneral", "victimRoomRule", "sealRule", "roleRule", "splitRooms"]);
+const SKIP_TYPES = new Set(["orClue", "orGeneral", "victimRoomRule", "sealRule", "roleRule", "splitRooms", "sameRole"]);
 
 // Every parameter combination of a clue type that makes sense on this map, for one owner.
 export function enumerateParams(def, puzzle, ownerId) {
@@ -66,7 +66,11 @@ export function enumerateParams(def, puzzle, ownerId) {
           return p.values.filter((k) => (k === "any" ? hasSeals(puzzle.grid) : sealedCells(puzzle.grid).some((s) => s.seal === k)));
         // (the halves of a car only where there is one: a map without cars suggests what it always did)
         return enumValuesFor(p, puzzle.grid).filter(
-          (v) => v !== "" && v !== "custom" && !(p.name === "objectTypeId" && carPartOf(v) && !presentObjectTypes.includes(v))
+          (v) =>
+            v !== "" &&
+            v !== "custom" &&
+            !p.unsuggested?.includes(v) &&
+            !(p.name === "objectTypeId" && carPartOf(v) && !presentObjectTypes.includes(v))
         );
       default:
         return null; // multi / clueRef: not enumerated

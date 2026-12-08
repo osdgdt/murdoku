@@ -153,17 +153,16 @@ function resolveClueHoverCellsUnsafe(original, puzzle, placementMap) {
   // gap di "nessun kind dichiarato corrisponde a un ramo del cammino
   // generico" già visto per peopleIn (riga o colonna): senza questo blocco, hoverare
   // questo indizio non evidenziava mai nulla.
-  if (clue.type === "inRowOrCol" && narrow === "inRowOrCol" && clue.params?.axis && clue.params?.index != null) {
-    const idx = clue.params.index - 1;
+  if (clue.type === "inRowOrCol" && narrow === "inRowOrCol" && clue.params?.axis) {
+    const { parity, index, from, to, axis } = clue.params;
+    const [first, last] = parity === "range" ? [Math.min(from, to), Math.max(from, to)] : [index, index];
+    const said = (i) => i + 1 >= first && i + 1 <= last; // (never, while a number is still missing)
     const { rows, cols } = puzzle.grid.size;
-    if (clue.params.axis === "row") {
-      // (the row of each floor, on a skyscraper)
-      for (let r = 0; r < rows; r++) {
-        if (localRow(puzzle.grid, r) !== idx) continue;
-        for (let c = 0; c < cols; c++) if (isUsable(puzzle.grid, r, c)) cells.push({ row: r, col: c });
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        // (the row of each floor, on a skyscraper)
+        if (said(axis === "row" ? localRow(puzzle.grid, r) : c) && isUsable(puzzle.grid, r, c)) cells.push({ row: r, col: c });
       }
-    } else {
-      for (let r = 0; r < rows; r++) if (isUsable(puzzle.grid, r, idx)) cells.push({ row: r, col: idx });
     }
   }
 

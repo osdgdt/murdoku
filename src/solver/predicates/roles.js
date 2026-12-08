@@ -61,6 +61,19 @@ function hasRole({ ownerId, puzzle, params }) {
   };
 }
 
+// "<owner> ha lo stesso ruolo di <persona>" (or a different one). "The same" needs a role: two people without one do not share it.
+// Settled by the two roles alone.
+function sameRole({ ownerId, puzzle, params }) {
+  return () => {
+    if (!params.targetId) return undefined;
+    const own = roleOfCharacter(puzzle, ownerId);
+    const other = roleOfCharacter(puzzle, params.targetId);
+    if (own === undefined || other === undefined) return undefined;
+    const same = own !== null && own === other;
+    return params.relation === "notSame" ? !same : same;
+  };
+}
+
 // "Tutti i <ruolo> erano in <stanza>": every person with the role stands in that room. A person already placed outside
 // settles it (false); true only when everybody's role is known and the board is complete.
 function roleAllInRoom({ puzzle, params }) {
@@ -224,4 +237,4 @@ function onlyOfOwnRole({ puzzle, ownerId, params }) {
   };
 }
 
-export const builders = { hasRole, roleAllInRoom, roleDirection, roleOnObjectType, roleSatisfies, onlyOfOwnRole };
+export const builders = { hasRole, sameRole, roleAllInRoom, roleDirection, roleOnObjectType, roleSatisfies, onlyOfOwnRole };

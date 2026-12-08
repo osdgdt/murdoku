@@ -526,7 +526,12 @@ function readOwnClues(ctx, state, rec) {
     let outside;
     if (clue.type === "aloneInRoom" && clue.params?.zoneId) {
       outside = (cell) => zoneAt(ctx.puzzle, cell) === clue.params.zoneId;
-    } else if (clue.type === "inRowOrCol" && narrowClue(clue).type === "inRowOrCol" && Number.isInteger(clue.params?.index)) {
+    } else if (
+      clue.type === "inRowOrCol" &&
+      narrowClue(clue).type === "inRowOrCol" &&
+      clue.params?.parity !== "range" &&
+      Number.isInteger(clue.params?.index)
+    ) {
       const axis = clue.params.axis === "row" ? "row" : "col";
       // only a line of the shared numbering is taken whole: «column 1» of a skyscraper is one in each floor, so it says nothing
       // about the others' cells in the other floors (nor does «row 1»: every floor numbers its own, nor «row 1» in a train)

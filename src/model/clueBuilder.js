@@ -84,6 +84,7 @@ const WHERE = {
   seesCount: ["owner", "state"],
   seesTarget: ["owner", "state"],
   hasRole: ["owner", "roleAbout"],
+  sameRole: ["owner", "roleAbout"],
   roleDirection: ["owner", "roleAbout"],
   onlyOfOwnRole: ["owner", "roleAbout"],
   orClue: ["combine", "combine"],

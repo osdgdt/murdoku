@@ -77,6 +77,29 @@ export const ROLES_CLUES = {
           ? t("Non ha nessun ruolo.")
           : t("Non è un {role}.", { role: roleName(puzzle, params.roleId) }),
   },
+  // «Ha lo stesso ruolo di Julia», «Ha un ruolo diverso da quello di Gino» (the two teams of the hockey final).
+  sameRole: {
+    label: t("Ha lo stesso ruolo di un'altra persona (o uno diverso)"),
+    params: [
+      {
+        name: "relation",
+        kind: "enum",
+        values: ["same", "notSame"],
+        labels: { same: t("Lo stesso ruolo di"), notSame: t("Un ruolo diverso da") },
+        default: "same",
+        label: t("Relazione"),
+      },
+      { name: "targetId", kind: "character", label: t("Persona") },
+    ],
+    describe: (params, puzzle) =>
+      params.relation === "notSame"
+        ? t("Ha un ruolo diverso da quello di {target}.", { target: targetLabel(puzzle, params.targetId) })
+        : t("Ha lo stesso ruolo di {target}.", { target: targetLabel(puzzle, params.targetId) }),
+    negatedDescribe: (params, puzzle) =>
+      params.relation === "notSame"
+        ? t("Non ha un ruolo diverso da quello di {target}.", { target: targetLabel(puzzle, params.targetId) })
+        : t("Non ha lo stesso ruolo di {target}.", { target: targetLabel(puzzle, params.targetId) }),
+  },
   roleDirection: {
     label: t("È a nord/sud/est/ovest di tutte le persone con un ruolo"),
     params: [

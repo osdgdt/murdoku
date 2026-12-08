@@ -125,6 +125,9 @@ export const OBJECT_TYPES = {
   safe: { label: t("Cassaforte"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.safe) },
   cash_register: { label: t("Registratore di cassa"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.cash_register) },
 
+  coal: { label: t("Carbone"), article: "del", group: "nature", icon: paperSvg(OBJECT_ART.coal) },
+  time_machine: { label: t("Macchina del tempo"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.time_machine) },
+
   // The car (see model/cars.js): ONE object on TWO neighbouring cells, a front half and a back half, each one a place a person can
   // be in. `car` says which half; the editor places them together (the palette shows only the front one, as «Auto»).
   car_front: {

@@ -1,6 +1,7 @@
 """Un caso trascritto a mano dalle foto, in forma compatta → bozza → solver → record (se tutto torna).
 
     python -m reader.transcribe caso.json            # salva la bozza, controlla; se il solver conferma, scrive il record
+    python -m reader.transcribe caso.json --lento    # ricerca del solver fino a un'ora (griglie grandi)
     python -m reader.transcribe caso.json --prova    # controlla soltanto, senza scrivere niente
     python -m reader.transcribe --catalogo           # i tipi di indizio, oggetto e bordo che si possono scrivere
 
@@ -165,7 +166,9 @@ def main(argv: list[str]) -> int:
         print(catalog())
         return 0
     only_check = "--prova" in argv
-    paths = [a for a in argv if a != "--prova"]
+    if "--lento" in argv:  # griglie grandi con indizi deboli: un'ora di ricerca invece di quattro minuti
+        D.CHECK_TIME_MS = 3_600_000
+    paths = [a for a in argv if a not in ("--prova", "--lento")]
     if len(paths) != 1:
         print(__doc__)
         return 2

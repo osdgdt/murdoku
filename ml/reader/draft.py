@@ -727,7 +727,7 @@ def check(draft: dict) -> dict:
         return result
     result["unsupported"] = sorted(set(result["unsupported"]) | {c for a in analysis for c in a["unsupported"]})
     try:
-        report = validate_case(puzzle, printed or None, time_ms=CHECK_TIME_MS)
+        report = validate_case(puzzle, printed or None, time_ms=CHECK_TIME_MS, timeout=CHECK_TIME_MS / 1000 + 60)
     except Exception as error:  # Node assente, ponte rotto: si dice, non si inventa
         result["problems"].append(f"solver non raggiungibile: {error}")
         result["verdict"] = "non_valido"

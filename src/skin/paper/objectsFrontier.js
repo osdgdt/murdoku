@@ -63,6 +63,16 @@ export const FRONTIER_OBJECT_ART = {
     L(`<rect x="14" y="20" width="36" height="20" rx="4"/>`, "#b8955c", 1.2) +
     `<rect x="20" y="9" width="24" height="12" rx="2" fill="#f3ead6" stroke="#6b4a2f" stroke-width="2"/>` +
     `<path d="M20 28H22M28 28H30M36 28H38M44 28H46M20 34H22M28 34H30M36 34H38M44 34H46" stroke="#3a2a22" stroke-width="3" stroke-linecap="round"/>`,
+  coal:
+    L(`<path d="M6 50L14 36 24 40 30 26 40 34 46 28 58 50Z"/>`, "#2f3136") +
+    L(`<path d="M16 48L22 40 28 48ZM32 46L38 36 46 46Z"/>`, "#4a4e55", 1) +
+    `<path d="M30 28L34 34M46 30L49 36" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/>`,
+  time_machine:
+    L(`<circle cx="32" cy="30" r="22"/>`, "#b8955c") +
+    `<circle cx="32" cy="30" r="16" fill="#5b46a8"/>` +
+    `<path d="M32 20V30L40 34" stroke="#f4e9c8" stroke-width="3" stroke-linecap="round" fill="none"/>` +
+    `<path d="M22 22C28 14 40 14 44 24" stroke="#a9e0ee" stroke-width="2" fill="none" stroke-dasharray="4 4"/>` +
+    L(`<rect x="12" y="50" width="40" height="7" rx="2"/>`, "#6b4a2f", 1),
   mammoth:
     L(`<rect x="14" y="40" width="9" height="16" rx="3"/><rect x="37" y="40" width="9" height="16" rx="3"/>`, "#5e3d28", 1) +
     L(`<path d="M6 36C6 18 22 8 36 14C48 12 58 22 56 36C50 46 20 50 6 36Z"/>`, "#80553a") +

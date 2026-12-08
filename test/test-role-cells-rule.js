@@ -35,6 +35,8 @@ export const tests = [
         "counter",
         "safe",
         "cash_register",
+        "coal",
+        "time_machine",
       ]) {
         assert(OBJECT_TYPES[id]?.icon, id);
         assert(!isObjectTypeOccupiable(id), `${id} non è occupabile`);

@@ -167,6 +167,8 @@ export default {
   "Bancone": "Counter",
   "Cassaforte": "Safe",
   "Registratore di cassa": "Cash register",
+  "Carbone": "Coal",
+  "Macchina del tempo": "Time machine",
   "Nobili, villici e cavalieri": "Nobles, villagers and knights",
   Nobile: "Noble",
   Villico: "Villager",

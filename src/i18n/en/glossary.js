@@ -336,4 +336,6 @@ export default {
     "With “that is in another room” only the targets in a room other than the character's count: here the rock is in the Bathroom, and Alice is in its own column but outside the Bathroom.",
   "Si guarda la stanza (o le stanze) con una casella subito da quella parte di una casella della sua: «occupata» se lì c'è qualcuno, «vuota» se non c'è nessuno.":
     'Look at the room (or rooms) with a cell right on that side of a cell of theirs: "occupied" if somebody is there, "empty" if nobody is.',
+  "Il personaggio e l'altra persona stanno uno in una stanza del primo gruppo e l'altro in una stanza del secondo. Non si sa chi dei due sta dove.":
+    "The character and the other person are one in a room of the first group and the other in a room of the second. Which of the two is where is not said.",
 };

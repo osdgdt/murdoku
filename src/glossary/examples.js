@@ -738,6 +738,19 @@ export const ENTRIES = [
     falseCast: { a: [0, 1] },
   },
   {
+    id: "splitRooms",
+    type: "splitRooms",
+    family: "rooms",
+    owner: "a",
+    params: { targetId: "@c:b", zoneId: ["@z:A"], otherZoneId: ["@z:B", "@z:D"] },
+    explain: () =>
+      t(
+        "Il personaggio e l'altra persona stanno uno in una stanza del primo gruppo e l'altro in una stanza del secondo. Non si sa chi dei due sta dove."
+      ),
+    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [0, 1] }, b: { at: [4, 3] }, c: { at: [2, 4] } } },
+    falseCast: { a: [3, 0] },
+  },
+  {
     id: "neighbourRoom",
     type: "neighbourRoom",
     family: "rooms",

@@ -75,6 +75,7 @@ const WHERE = {
   lineAtOffset: ["owner", "around"],
   someoneAtOffset: ["owner", "around"],
   // con chi è
+  splitRooms: ["owner", "company"],
   inOwnRoom: ["owner", "company"],
   onlyOneWithProperty: ["owner", "company"],
   countAndSelf: ["owner", "company"],

@@ -16,6 +16,14 @@ import {
 } from "./shared.js";
 import { DIRECTIONS } from "../../util/geometry.js";
 
+function splitRoomsParts(params, puzzle) {
+  return {
+    who: targetLabel(puzzle, params.targetId),
+    a: targetLabel(puzzle, params.zoneId),
+    b: targetLabel(puzzle, params.otherZoneId),
+  };
+}
+
 function neighbourRoomParts(params) {
   return {
     dir: SUPERLATIVE_DIRECTION_LABELS[params.direction] || params.direction,
@@ -286,6 +294,19 @@ export const ROOMS_CLUES = {
     ],
     describe: (params) => t("La stanza direttamente {dir} della sua {state}.", neighbourRoomParts(params)),
     negatedDescribe: (params) => t("Non è vero che la stanza direttamente {dir} della sua {state}.", neighbourRoomParts(params)),
+  },
+  // «Lei e Kim erano una all'aperto e una al chiuso»: di due persone, una sta in un gruppo di stanze e l'altra nell'altro (non si sa
+  // quale delle due dove).
+  splitRooms: {
+    label: t("Lui/lei e un'altra persona: uno in certe stanze, l'altro in altre"),
+    params: [
+      { name: "targetId", kind: "character", label: t("L'altra persona") },
+      { name: "zoneId", kind: "zone", set: true, label: t("Le stanze di uno") },
+      { name: "otherZoneId", kind: "zone", set: true, label: t("Le stanze dell'altro") },
+    ],
+    describe: (params, puzzle) => t("Fra sé e {who}, uno è in {a} e l'altro in {b}.", splitRoomsParts(params, puzzle)),
+    negatedDescribe: (params, puzzle) =>
+      t("Non è vero che, fra sé e {who}, uno è in {a} e l'altro in {b}.", splitRoomsParts(params, puzzle)),
   },
   // «È accanto a un'auto vuota»: la sua casella tocca una metà di un'auto e nessuna delle due metà ha qualcuno sopra.
   nextToEmptyCar: {

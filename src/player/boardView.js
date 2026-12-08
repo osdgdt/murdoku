@@ -5,6 +5,7 @@ import { renderBoard } from "../util/boardRender.js";
 import { characterIcon } from "../model/icons.js";
 import { characterColor } from "../model/puzzle.js";
 import { key, occupiedBy } from "./board.js";
+import { shadeTakenLines, watchBoardHover } from "./boardAids.js";
 import { cellAriaLabel } from "./announcements.js";
 import { t } from "../i18n/i18n.js";
 
@@ -28,9 +29,10 @@ function makeMark(character, highlightId) {
 // board — e.g. while their toolbar chip is selected — so you can spot every
 // cell you've already suspected them in at a glance.
 //
-// A cell that holds an object (a rug, a chair, a stool) gets the COMPACT
-// layout instead: the object is drawn smaller on top and the notes sit in a
-// band below it, so a note never lands on the drawing.
+// In a cell that holds an object (a rug, a chair, a stool) the drawing shrinks
+// into a corner and the notes keep their usual size and places. With 10 to 16
+// characters it gets the COMPACT layout instead: the object on top and the
+// notes in a band below it.
 // Columns of the note box: 3 for up to 9 characters, 4 for 10 to 16.
 export const noteColumns = (characterCount) => (characterCount > 9 ? 4 : 3);
 
@@ -131,8 +133,9 @@ function paintCell(cellNode, puzzle, state, row, col, selectedId, baseLabel) {
   }
   const candidateSet = state.candidates.get(key(row, col));
   if (candidateSet && candidateSet.size > 0) {
-    const compact = !!cellNode.querySelector(".obj-icon");
-    if (compact) cellNode.classList.add("notes-compact");
+    const onObject = !!cellNode.querySelector(".obj-icon");
+    const compact = onObject && noteColumns(puzzle.characters.length) === 4;
+    if (onObject) cellNode.classList.add(compact ? "notes-compact" : "notes-corner");
     renderCandidateGrid(cellNode, puzzle, candidateSet, selectedId, compact);
   }
 }
@@ -154,7 +157,7 @@ function clearCell(cellNode) {
   for (const child of [...cellNode.children])
     if (child.classList.contains("char-token") || child.classList.contains("candidate-grid") || child.classList.contains("reserve-tag"))
       child.remove();
-  cellNode.classList.remove("x-mark", "notes-compact", "reserved");
+  cellNode.classList.remove("x-mark", "notes-compact", "notes-corner", "reserved");
   cellNode.style.removeProperty("--reserve-color");
 }
 
@@ -235,9 +238,12 @@ export function renderPlayerBoard(container, puzzle, state, onCellTap, onCellHol
     board.labels.set(id, node);
     board.labelSignatures.set(id, labelSignature(state.lineNotes.get(id), selectedId, state.reservedLines.get(id)));
   }
+  watchBoardHover(container);
+  shadeTakenLines(board, state);
 }
 
 function updateBoard(container, board, puzzle, state, selectedId) {
+  shadeTakenLines(board, state);
   // marks the page added on top of the last draw: a fresh draw would not have them (the page applies them again after this)
   const dirty = new Set();
   for (const node of container.querySelectorAll(TRANSIENT)) {

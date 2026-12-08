@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="styles/editor.css" />
   <link rel="stylesheet" href="styles/player.css" />
   <link rel="stylesheet" href="styles/skin-paper.css" />
+  <link rel="stylesheet" href="styles/board.css" />
   <link rel="stylesheet" href="styles/contrast.css" />
   <script>
     try {
@@ -69,9 +70,12 @@
         <button id="pan-btn" type="button" class="hidden" aria-pressed="false" title="Sposta la griglia col dito invece di segnare le caselle">✋ Muovi</button>
         <button id="submit-btn" class="primary">✓ Verifica soluzione</button>
       </div>
-      <p id="shortcuts-hint" class="muted">Scorciatoie: 1-9 e 0 scelgono un personaggio ([ ] scorrono) · X segna · E gomma · U annulla.</p>
       <p class="muted"><a href="tutorial.html" target="_blank" rel="noopener">🎓 Come si gioca</a> · <a href="glossary.html" target="_blank" rel="noopener">📖 Glossario degli indizi</a></p>
-      <p id="notes-hint" class="muted">Clicca una casella per segnare/togliere una nota. Tieni premuto il mouse e trascinalo per segnarne più di una. Tieni premuto fermo su una casella per piazzarci il personaggio selezionato: le sue note esistenti verranno cancellate.</p>
+      <details class="play-help">
+        <summary title="Come si usa la mappa">❔ Comandi</summary>
+        <p id="shortcuts-hint" class="muted">Scorciatoie: 1-9 e 0 scelgono un personaggio ([ ] scorrono) · X segna · E gomma · U annulla.</p>
+        <p id="notes-hint" class="muted">Clicca una casella per segnare/togliere una nota. Tieni premuto il mouse e trascinalo per segnarne più di una. Tieni premuto fermo su una casella per piazzarci il personaggio selezionato: le sue note esistenti verranno cancellate.</p>
+      </details>
       <div id="hint-panel"></div>
       <div id="result-panel"></div>
     </div>

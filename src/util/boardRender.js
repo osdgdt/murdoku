@@ -1,13 +1,14 @@
 import { el, clear } from "./dom.js";
-import { objectIcon, isEdgeObjectType, sideLabel } from "../model/icons.js";
+import { objectIcon, isEdgeObjectType, isObjectTypeOccupiable, sideLabel } from "../model/icons.js";
 import { floorStyle } from "../model/textures.js";
 import { wallBetween as modelWallBetween, edgeCells, sealOf } from "../model/grid.js";
 import { roomColor } from "../skin/paper/rooms.js";
 import { sealIcon, sealLabel } from "../skin/paper/seals.js";
-import { zoneTitle } from "../model/terrain.js";
+import { zoneTitle, isWaterZone } from "../model/terrain.js";
 import { zoneDisplayName } from "../model/placeNames.js";
 import { hasSectors, sectorAxis, sectorIndexAlong, isFloorPadding, localRow } from "../model/sectors.js";
 import { wayIdOf, wayNumbers } from "../model/floors.js";
+import { placeRoomNames } from "./roomNames.js";
 import { carFacing } from "../model/cars.js";
 import { t } from "../i18n/i18n.js";
 import { setGestureCallbacks, isPressActive, startPress, enterCell, beginTouchPress } from "./boardGestures.js";
@@ -340,29 +341,10 @@ export function renderBoard(
     }
   }
 
-  // The room's name is written ON the room, once: a small tab in the top-left of
-  // its first cell, as wide as the name (one cell at most). The cell under it is
-  // flagged so notes keep clear of it. (Anchor: first cell in reading order with
-  // no object and no door/window on its north side, so the tab never covers a
-  // drawing.)
-  const roomName = new Map(); // "r,c" -> zone
-  const freeForName = (r, c) => {
-    const cd = grid.cells[r][c];
-    if (cd.blocked || cd.objectId) return false;
-    return !edgeSidesByCell.get(`${r},${c}`)?.has("N");
-  };
-  for (const zone of grid.zones) {
-    let anchor = null;
-    for (let r = 0; r < grid.size.rows && !anchor; r++) {
-      for (let c = 0; c < grid.size.cols; c++) {
-        if (grid.cells[r][c].zoneId === zone.id && !grid.cells[r][c].blocked && freeForName(r, c)) {
-          anchor = `${r},${c}`;
-          break;
-        }
-      }
-    }
-    if (anchor) roomName.set(anchor, zone);
-  }
+  // The room's name is written ON the room, once, over its longest row of free cells (no object, no door/window on the north
+  // side, no wall between them), so that it can be read whole; with no free cell at all, over the first cells of the room. Every
+  // cell under it is flagged so notes keep clear of it.
+  const { roomName, underName } = placeRoomNames(grid, edgeSidesByCell, (r, c) => wallBetween(r, c, r, c - 1));
 
   // role="grid" requires row -> cell ownership. The rows are `display: contents`
   // wrappers, so they exist only for assistive technology: the visual CSS
@@ -479,7 +461,8 @@ export function renderBoard(
       if (cellData.blocked) classes += " blocked";
       if (stacked && isFloorPadding(grid, r, c)) classes += " floor-void"; // beyond the width of a narrower floor: not a cell at all
       if (zone) classes += (floorOf(zone).own ? " zoned floored " : " zoned ") + floorOf(zone).cls;
-      if (roomName.has(`${r},${c}`)) classes += " has-room-name";
+      if (zone && isWaterZone(zone)) classes += " terrain-water";
+      if (underName.has(`${r},${c}`)) classes += " has-room-name";
       for (const side of edgeSidesByCell.get(`${r},${c}`) || []) classes += ` has-edge-${side}`;
       if (wallBetween(r, c, r - 1, c)) classes += " wall-t";
       if (wallBetween(r, c, r, c + 1)) classes += " wall-r";
@@ -592,7 +575,9 @@ export function renderBoard(
         const rug = cellData.rugId ? grid.objects.find((o) => o.id === cellData.rugId) : null;
         const rugDef = rug && objectIcon(rug.typeId);
         if (def) {
-          const iconWrap = el("span", { class: "obj-icon" + (rugDef ? " on-rug" : "") });
+          // soft when one can stand on it, solid when it fills the cell (styles/board.css)
+          const kind = !isObjectTypeOccupiable(obj.typeId) ? " blocking" : def.seat ? " walkable seat" : " walkable";
+          const iconWrap = el("span", { class: "obj-icon" + kind + (rugDef ? " on-rug" : "") });
           // furniture on a rug: the rug fills the drawing and the piece sits on it
           iconWrap.innerHTML = rugDef ? `<span class="obj-under">${rugDef.icon}</span><span class="obj-over">${def.icon}</span>` : def.icon;
           // the halves of a car fill their cell and turn to where the car faces (the drawing looks north)
@@ -632,8 +617,10 @@ export function renderBoard(
       const nameZone = roomName.get(`${r},${c}`);
       if (nameZone) {
         // a noble area wears a crown
-        const shown = zoneTitle(nameZone);
-        cellNode.appendChild(el("span", { class: "room-name", title: shown, "aria-hidden": "true" }, shown));
+        const shown = zoneTitle(nameZone.zone);
+        const tab = el("span", { class: "room-name", title: shown, "aria-hidden": "true" }, shown);
+        tab.style.setProperty("--span", String(nameZone.span));
+        cellNode.appendChild(tab);
       }
 
       for (const { obj: edge, side } of edgesByCell.get(`${r},${c}`) || []) {

@@ -850,4 +850,6 @@ export default {
   "Togliere la raccolta da questo browser? I progressi dei suoi casi si perdono.":
     "Remove the collection from this browser? The progress on its cases is lost.",
   "🗑 Rimuovi": "🗑 Remove",
+  "❔ Comandi": "❔ Controls",
+  "Come si usa la mappa": "How to use the map",
 };

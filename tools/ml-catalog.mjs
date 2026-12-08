@@ -48,7 +48,10 @@ const PROPERTY_PARAM = {
 
 // le stanze da scegliere in più (un insieme di stanze, «è l'unica persona in A, B o C») si fanno con una lista a scelta multipla
 // («si trova nella stanza» vale per una stanza o per più: ha preso il posto di «in un insieme di stanze», che era una lista)
-const isRoomSet = (p, def) => (p.kind === "characterOrObjectMulti" && p.onlyZones) || (def === CLUE_TYPES.inRoom && p.name === "zoneId");
+const isRoomSet = (p, def) =>
+  (p.kind === "characterOrObjectMulti" && p.onlyZones) ||
+  (p.kind === "zone" && p.set) ||
+  (def === CLUE_TYPES.inRoom && p.name === "zoneId");
 // un insieme di persone (le sole che possono stare nella stessa stanza di qualcuno) si fa come un insieme di stanze
 const isPersonSet = (p) => p.kind === "characterOrObjectMulti" && p.onlyCharacters;
 

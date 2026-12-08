@@ -32,6 +32,28 @@ export const ROLE_ENTRIES = [
     },
   },
   {
+    id: "sameRole",
+    type: "sameRole",
+    family: "roles",
+    owner: "a",
+    params: { relation: "same", targetId: "@c:b" },
+    board: false,
+    explain: () =>
+      t(
+        "Il personaggio e l'altra persona hanno lo stesso ruolo (la stessa squadra, per esempio), oppure uno diverso. Quale ruolo, va dedotto."
+      ),
+    world: {
+      map: TWO_ROOMS,
+      rooms: ROOM_NAMES,
+      roles: {
+        defs: { knight: ["Cavaliere", "none"], villager: ["Villico", "none"] },
+        everyone: true,
+        who: { a: "knight", b: "knight", c: "villager" },
+      },
+      cast: { b: { at: [1, 3] }, c: { at: [3, 2] } },
+    },
+  },
+  {
     id: "roleDirection",
     type: "roleDirection",
     family: "roles",

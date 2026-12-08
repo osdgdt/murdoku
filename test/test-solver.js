@@ -7,6 +7,7 @@ import { solvePuzzle } from "../src/solver/solver.js";
 import { checkUniqueness, validateSolution } from "../src/solver/validator.js";
 import { dependenciesOf } from "../src/solver/predicates/dependencies.js";
 import { propagate } from "../src/solver/propagation.js";
+import { suggestClues } from "../src/solver/suggestions.js";
 import { assert, assertEqual } from "./assert.js";
 
 // The unified form of the old "not…" clue types: the positive type + `negate`.
@@ -2623,6 +2624,26 @@ export const tests = [
       const predicate = buildPredicate(clue, puzzle);
       assertEqual(predicate(mapOf([[a.id, { row: 1, col: 0 }]]), true), true, "riga 2 (indice 1) corrisponde a row:1");
       assertEqual(predicate(mapOf([[a.id, { row: 0, col: 0 }]]), true), false, "riga sbagliata");
+    },
+  },
+  {
+    name: "predicate inRowOrCol da… a…: estremi compresi, in qualunque ordine, e mai proposto fra i suggerimenti",
+    fn: () => {
+      const puzzle = createPuzzle("Intervallo");
+      puzzle.grid = resizeGrid(puzzle.grid, 4, 4);
+      const a = addCharacter(puzzle, "A", "person1", false);
+      for (const [from, to] of [
+        [2, 3],
+        [3, 2],
+      ]) {
+        const clue = addClue(puzzle, a.id, "inRowOrCol", { axis: "col", parity: "range", from, to });
+        const predicate = buildPredicate(clue, puzzle);
+        const verdicts = [0, 1, 2, 3].map((col) => predicate(new Map([[a.id, { row: 0, col }]])));
+        assertEqual(verdicts.join(), "false,true,true,false", `${from}-${to}`);
+        assertEqual(describeClue(clue, puzzle), `Si trova in una delle colonne da ${from} a ${to}.`);
+      }
+      const { clues } = suggestClues(puzzle, new Map([[a.id, { row: 1, col: 1 }]]));
+      assert(!clues.some((c) => c.params.parity === "range"), "gli intervalli non si suggeriscono");
     },
   },
   {

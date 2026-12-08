@@ -48,6 +48,7 @@ const LOCAL_TYPES = new Set([
   "closerTo",
   "zoneAdjacentTo",
   "splitRooms",
+  "sameRole",
   "sameRoomSizeAs",
   "sameRoomTogether",
   "sameFloor",

@@ -57,6 +57,7 @@ export const NEWER_TYPE_IDS = new Set([
   "edgeLine",
   "nextToEmptyRoom",
   "neighbourRoom",
+  "sameRole",
   "nextToEmptyCar",
   "onlyOfOwnRole",
   "directionOfOnlyOne",

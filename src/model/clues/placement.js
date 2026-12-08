@@ -394,29 +394,40 @@ export const PLACEMENT_CLUES = {
     describe: (params, puzzle) => lineAtOffsetSentence(params, puzzle, false),
     negatedDescribe: (params, puzzle) => lineAtOffsetSentence(params, puzzle, true),
   },
-  // «Si trova nella riga 3», «Si trova in una colonna pari».
+  // «Si trova nella riga 3», «Si trova in una colonna pari», «Si trova in una delle colonne da 1 a 6».
   inRowOrCol: {
-    label: t("Si trova nella riga/colonna (numero, pari o dispari)"),
+    label: t("Si trova nella riga/colonna (numero, da… a…, pari o dispari)"),
     params: [
       { name: "axis", kind: "enum", values: ["row", "col"], labels: { row: t("Riga"), col: t("Colonna") }, label: t("Riga o colonna") },
       {
         name: "parity",
         kind: "enum",
-        values: ["index", "odd", "even"],
-        labels: { index: t("un numero preciso"), odd: t("Dispari"), even: t("Pari") },
+        values: ["index", "range", "odd", "even"],
+        // a range is chosen by hand: suggesting every pair of numbers would flood the suggestions
+        unsuggested: ["range"],
+        laterValues: ["range"], // (the random cases of the tests leave it out, like `unsuggested`)
+        labels: { index: t("un numero preciso"), range: t("da… a…"), odd: t("Dispari"), even: t("Pari") },
         default: "index",
         label: t("Quale"),
       },
       { name: "index", kind: "number", min: 1, label: t("Numero (1 = la prima)"), showIf: { parity: ["index", undefined] } },
+      { name: "from", kind: "number", min: 1, label: t("Dalla numero"), showIf: { parity: "range" } },
+      { name: "to", kind: "number", min: 1, label: t("Alla numero (compresa)"), showIf: { parity: "range" } },
     ],
     describe: (params) =>
-      params.parity === "odd" || params.parity === "even"
-        ? t("Si trova in una {axis} {parity} (contando da 1, come le etichette {labels}).", {
-            axis: axisNoun(params.axis),
-            parity: params.parity === "odd" ? t("dispari") : t("pari"),
-            labels: params.axis === "row" ? "R1, R2..." : "C1, C2...",
+      params.parity === "range"
+        ? t("Si trova in una delle {axes} da {from} a {to}.", {
+            axes: params.axis === "row" ? t("righe") : t("colonne"),
+            from: params.from,
+            to: params.to,
           })
-        : t("Si trova nella {axis} {index}.", { axis: axisNoun(params.axis), index: params.index }),
+        : params.parity === "odd" || params.parity === "even"
+          ? t("Si trova in una {axis} {parity} (contando da 1, come le etichette {labels}).", {
+              axis: axisNoun(params.axis),
+              parity: params.parity === "odd" ? t("dispari") : t("pari"),
+              labels: params.axis === "row" ? "R1, R2..." : "C1, C2...",
+            })
+          : t("Si trova nella {axis} {index}.", { axis: axisNoun(params.axis), index: params.index }),
   },
   rowOrColAdjacentTo: {
     label: t("Si trova in una riga/colonna adiacente a"),

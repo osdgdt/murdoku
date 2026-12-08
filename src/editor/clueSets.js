@@ -194,7 +194,8 @@ export function applyImport(puzzle, set, mapping) {
     if (generic !== (raw.owner === null || raw.owner === undefined)) return skipped.push({ ...label, reason: "scope" });
     const { failed, resolved } = unresolved(raw.params);
     if (failed) return skipped.push({ ...label, reason: "unmapped" });
-    if (resolved.index !== undefined && Number.isFinite(resolved.index) && resolved.index > (resolved.axis === "row" ? rows : cols)) {
+    const lines = resolved.axis === "row" ? rows : cols;
+    if ([resolved.index, resolved.from, resolved.to].some((n) => Number.isFinite(n) && n > lines)) {
       return skipped.push({ ...label, reason: "outOfGrid" });
     }
     if (missingParams({ type: raw.type, params: resolved }).length > 0) return skipped.push({ ...label, reason: "incomplete" });

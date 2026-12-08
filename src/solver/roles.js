@@ -1,6 +1,6 @@
 import { hasRoles, roleAllowsCell, withRoles, hasRoleCells } from "../model/roles.js";
 import { isOccupiable } from "../model/grid.js";
-import { buildPredicates } from "./predicates/index.js";
+import { buildPredicates, buildPredicate } from "./predicates/index.js";
 import { solveOverAssignments } from "./assignments.js";
 
 // Searching a case with hidden roles. The roles are a second unknown beside the places, but they do not change how
@@ -20,7 +20,7 @@ function roleChoices(puzzle) {
 
 // Clues whose truth depends on the roles of PEOPLE OTHER than their owner (or of nobody in particular): any of them in the
 // case makes everybody's role matter.
-const ABOUT_EVERYBODY = new Set(["roleDirection", "roleOnObjectType", "roleAllInRoom", "roleSatisfies", "onlyOfOwnRole"]);
+const ABOUT_EVERYBODY = new Set(["roleDirection", "roleOnObjectType", "roleAllInRoom", "roleSatisfies", "onlyOfOwnRole", "sameRole"]);
 // Clues that read the role of their own owner only.
 const ABOUT_OWNER = new Set(["hasRole", "hasPiece", "seesCount", "seesTarget"]);
 
@@ -153,8 +153,74 @@ function solveRolesAfterPlaces(puzzle, options, solve) {
   return found;
 }
 
+// Roles said by the place. «Everyone in columns 1-6 is a Yeti, everyone in columns 7-12 a Wolf»: when everybody has a role and,
+// for every role, a clue says where ALL its people are, and those places share the board out (every cell in one and only one of
+// them), the cell a person stands on says their role. There is then nothing to try: one search, with the roles read from the
+// placement, and a clue about a role prunes like a clue about a place. Returns the `roleOf` to search with, or null.
+const FIXED_BY_CELL = new Set(["inRowOrCol", "inRoom", "inCorner", "nextToWall", "edgeLine", "onFloor"]);
+
+export function rolesByPlace(puzzle) {
+  const { everyone, defs, counts = {} } = puzzle.roles;
+  if (!everyone || Object.keys(counts).length > 0 || defs.some((d) => d.rule !== "none") || hasRoleCells(puzzle.grid)) return null;
+  const somebody = puzzle.characters[0]?.id;
+  const places = [];
+  for (const def of defs) {
+    const rule = puzzle.clues.find(
+      (c) =>
+        c.type === "roleSatisfies" &&
+        !c.negate &&
+        c.params?.quantifier === "all" &&
+        c.params?.roleId === def.id &&
+        FIXED_BY_CELL.has(c.params?.customClue?.type)
+    );
+    if (!rule || !somebody) return null;
+    const { type, params, negate } = rule.params.customClue;
+    places.push([def.id, buildPredicate({ id: "place", characterId: somebody, type, params, negate }, puzzle)]);
+  }
+  const roleAt = new Map(); // "row,col" -> roleId
+  for (let row = 0; row < puzzle.grid.size.rows; row++) {
+    for (let col = 0; col < puzzle.grid.size.cols; col++) {
+      if (!isOccupiable(puzzle.grid, row, col)) continue;
+      const there = new Map([[somebody, { row, col }]]);
+      const found = places.filter(([, holds]) => holds(there, false) === true);
+      if (found.length !== 1) return null;
+      roleAt.set(`${row},${col}`, found[0][0]);
+    }
+  }
+  // the predicates ask for a role without saying of which placement: `watch` notes the one each of them is judging
+  let current = null;
+  const at = (id) => current?.get(id);
+  return {
+    has: (id) => !!at(id),
+    get: (id) => (at(id) ? roleAt.get(`${at(id).row},${at(id).col}`) : undefined),
+    watch: (rules) =>
+      rules.map(({ clue, predicate }) => ({
+        clue,
+        predicate: (placementMap, isComplete) => {
+          const before = current;
+          current = placementMap;
+          try {
+            return predicate(placementMap, isComplete);
+          } finally {
+            current = before;
+          }
+        },
+      })),
+  };
+}
+
 export function solveWithRoles(puzzle, options, solve) {
   if (!hasRoles(puzzle)) return solve(puzzle, options);
+  const byPlace = rolesByPlace(puzzle);
+  if (byPlace) {
+    const roleAfter = (solution) => {
+      const map = new Map(solution.map((p) => [p.characterId, { row: p.row, col: p.col }]));
+      let roles;
+      byPlace.watch([{ predicate: () => (roles = solution.map((p) => ({ ...p, role: byPlace.get(p.characterId) }))) }])[0].predicate(map);
+      return roles;
+    };
+    return solve(withRoles(puzzle, byPlace), options).map(roleAfter);
+  }
   const late = solveRolesAfterPlaces(puzzle, options, solve);
   if (late) return late;
   return solveOverAssignments({

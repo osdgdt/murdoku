@@ -674,6 +674,15 @@ export const ENTRIES = [
     world: { map: OPEN, labels: true },
   },
   {
+    id: "rowOrColRange",
+    type: "inRowOrCol",
+    family: "lines",
+    owner: "a",
+    params: { axis: "col", parity: "range", from: 2, to: 4 },
+    explain: () => t("La riga o la colonna del personaggio sta fra i due numeri indicati, estremi compresi."),
+    world: { map: OPEN, labels: true },
+  },
+  {
     id: "rowOrColParity",
     type: "inRowOrCol",
     family: "lines",

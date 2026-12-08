@@ -148,5 +148,6 @@ export function buildPredicates(puzzle) {
       predicate: roleRulePredicate(puzzle),
     });
   }
-  return rules;
+  // roles read from the placement (solver/roles.js `rolesByPlace`) must be told which placement is being judged
+  return puzzle.roleOf?.watch ? puzzle.roleOf.watch(rules) : rules;
 }

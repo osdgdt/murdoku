@@ -47,11 +47,11 @@ export const tests = [
     },
   },
   {
-    name: "skin: i colori pastello salvati negli editor si trasformano nei fogli di carta corrispondenti, case-insensitive",
+    name: "skin: i colori pastello salvati negli editor diventano i pavimenti chiari corrispondenti, case-insensitive",
     fn: () => {
-      assertEqual(roomColor("#f4c2c2"), "#d9715e");
-      assertEqual(roomColor("#F4C2C2"), "#d9715e");
-      assertEqual(roomColor("#c2e0f4"), "#8fa9c9");
+      assertEqual(roomColor("#f4c2c2"), "#f7cbc3");
+      assertEqual(roomColor("#F4C2C2"), "#f7cbc3");
+      assertEqual(roomColor("#c2e0f4"), "#c9ddf6");
     },
   },
   {
@@ -62,8 +62,8 @@ export const tests = [
       const n = parseInt(out.slice(1), 16);
       const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
       assert(g > r && g > b, "la tinta verde deve restare verde");
-      assertEqual(roomColor("red; background:url(x)"), "#c9c0b0");
-      assertEqual(roomColor(undefined), "#c9c0b0");
+      assertEqual(roomColor("red; background:url(x)"), "#e4e0d7");
+      assertEqual(roomColor(undefined), "#e4e0d7");
     },
   },
 ];

@@ -12,8 +12,8 @@ export const tests = [
     fn: () => {
       const model = miniMapModel(preview, 3, 3);
       assertEqual(model.cells.length, 9);
-      assertEqual(model.cells[0].fill, "#d9715e", "la prima stanza rosa diventa terracotta come sul tavolo");
-      assertEqual(model.cells[2].fill, "#8fa9c9");
+      assertEqual(model.cells[0].fill, "#f7cbc3", "la prima stanza ha il rosa chiaro del tavolo");
+      assertEqual(model.cells[2].fill, "#c9ddf6");
       assertEqual(model.cells[7].fill, "#e6dfd0", "senza stanza");
       assertEqual(model.cells[8].fill, "#6b6358", "bloccata");
       // walls: between (0,1)-(0,2) and (0,0)-(1,0)? (0,0)=0 and (1,0)=0: no wall; (0,1)=0 and (1,1)=2: wall

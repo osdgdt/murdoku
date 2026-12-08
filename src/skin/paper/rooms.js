@@ -1,16 +1,17 @@
 // Room colors for the paper-cut skin. The editor stores a pastel per room; on
-// the board each one is shown as the matching sheet of coloured paper.
+// the board each one is shown as a light floor, as in a printed puzzle book, so
+// that objects, notes and people stand out on it (styles/board.css).
 // Unknown colors (hand-edited files, older cases) are derived: same hue,
-// brought to the paper palette's saturation and lightness.
+// brought to the palette's saturation and lightness.
 const PAPER_ROOMS = {
-  "#f4c2c2": "#d9715e", // pink    -> terracotta
-  "#c2e0f4": "#8fa9c9", // blue    -> dusty blue
-  "#c9f4c2": "#8ec08a", // green   -> sage
-  "#f4ecc2": "#e8b84a", // yellow  -> mustard
-  "#e0c2f4": "#b9a3d3", // lilac   -> lavender
-  "#f4d3c2": "#e89a5a", // peach   -> orange
-  "#c2f4e8": "#7fb7a8", // mint    -> teal
-  "#e8e8e8": "#c9c0b0", // grey    -> warm grey
+  "#f4c2c2": "#f7cbc3", // pink
+  "#c2e0f4": "#c9ddf6", // blue
+  "#c9f4c2": "#d2ebbd", // green
+  "#f4ecc2": "#f9e79f", // yellow
+  "#e0c2f4": "#e2d0f3", // lilac
+  "#f4d3c2": "#fbd5a8", // peach
+  "#c2f4e8": "#bde9dd", // mint
+  "#e8e8e8": "#e4e0d7", // grey
 };
 
 function hexToHsl(hex) {
@@ -43,7 +44,7 @@ function hslToHex(h, s, l) {
 export function roomColor(stored) {
   const key = String(stored || "").toLowerCase();
   if (PAPER_ROOMS[key]) return PAPER_ROOMS[key];
-  if (!/^#[0-9a-f]{6}$/.test(key)) return "#c9c0b0";
+  if (!/^#[0-9a-f]{6}$/.test(key)) return "#e4e0d7";
   const [h, s] = hexToHsl(key);
-  return hslToHex(h, Math.min(0.55, Math.max(0.3, s * 0.6 + 0.25)), 0.64);
+  return hslToHex(h, Math.min(0.72, Math.max(0.35, s * 0.7 + 0.2)), 0.85);
 }

@@ -1,0 +1,133 @@
+/* The map reads like a printed puzzle book: light floors, dark walls, thin grid lines, in the light AND in the dark theme
+   (the rest of the page keeps its theme). Loaded after skin-paper.css and before contrast.css: the high-contrast theme keeps
+   its own board. Most rules deliberately have the same specificity as the skin's, so that the rings on a cell (hover, hint,
+   the cells of a clue), which are more specific, still win. */
+
+:root:not([data-theme="contrast"]) .board-grid {
+  --ink: #2b2420;
+  --ink-soft: #3d322a;
+  --ink-faint: #7a6b5d;
+  --grid-ink: #2b2420;
+  --panel: #fffaf0;
+  --panel-alt: #efe7d6;
+  --cell-bg: #fbf7ee;
+  --cell-border: #b9ad97;
+  --hole: #8f8473;
+  --room-darken: transparent;
+  --floor-wash: transparent;
+  color: var(--ink);
+  background: #d8cfbc;
+}
+
+/* The cells touch each other, so that the two sides of a wall make one solid line; the thin grid is their own border. */
+/* (the margin holds the half of a window or door that sticks out of the outer cells) */
+.board-grid { gap: 0; --cell-gap: 0px; padding: calc(6px + var(--cell-size, 56px) * 0.12); }
+.board-cell { border: 1px solid var(--thin-line, rgba(74, 56, 38, 0.28)); border-radius: 0; box-sizing: border-box; }
+.board-grid .board-label { margin: 1px; }
+
+/* One plain colour for every room: no hatching, no floor pattern (the editor still shows the floor one picks there). */
+:root:not([data-theme]) .board-cell.zoned,
+:root[data-theme] .board-cell.zoned {
+  background-color: var(--room);
+}
+.board-cell.zoned { box-shadow: none; }
+.board-cell.zoned.terrain-water { --room: #a9d3ee; }
+.board-grid .board-cell.zoned { background-image: none; }
+.editor-layout .board-grid .board-cell.zoned {
+  /* (a light wash over the floor: its sizes and places move one layer down with it) */
+  background-image: linear-gradient(rgba(255, 250, 240, 0.35), rgba(255, 250, 240, 0.35)), var(--zone-texture, none);
+  background-size: auto, var(--zone-texture-size, auto);
+  background-position: 0 0, var(--zone-texture-pos, 0 0);
+}
+
+.board-cell.wall-t { border-top: 3px solid var(--grid-ink); }
+.board-cell.wall-r { border-right: 3px solid var(--grid-ink); }
+.board-cell.wall-b { border-bottom: 3px solid var(--grid-ink); }
+.board-cell.wall-l { border-left: 3px solid var(--grid-ink); }
+
+/* What one can stand on (a chair, a rug...) is part of the floor: soft. What fills the cell (a table, a plant...) is an
+   obstacle: full colour on a darker plate. */
+.board-cell .obj-icon.walkable { opacity: 0.85; }
+.board-cell .obj-icon.walkable svg { filter: drop-shadow(0 0 1px rgba(43, 28, 16, 0.75)); }
+/* Seats are what clues speak of most: full strength, darker and with a firm outline. */
+.board-cell .obj-icon.seat { opacity: 1; }
+.board-cell .obj-icon.seat svg {
+  filter: saturate(1.35) brightness(0.8) drop-shadow(0 0 1px #2b1c10) drop-shadow(0 0 1px #2b1c10);
+}
+.board-cell .obj-icon.blocking {
+  box-sizing: border-box;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(74, 56, 38, 0.2);
+  box-shadow: inset 0 0 0 2px rgba(74, 56, 38, 0.55);
+}
+.board-cell .obj-icon.car-part.blocking { padding: 0; }
+
+/* Doors and windows: longer, thicker and outlined, so that they are not mistaken for a piece of the wall. */
+.board-cell .edge-obj { --edge-w: calc(var(--cell-size, 56px) * 0.94); }
+.board-cell .edge-obj svg {
+  transform: scaleY(1.45);
+  filter: saturate(1.7) drop-shadow(0 0 1px #14100c) drop-shadow(0 0 1px #14100c);
+}
+
+/* The room's name, whole: over all the cells of its run (--span, see util/roomNames.js), on two lines if need be. */
+.board-cell .room-name {
+  z-index: 3;
+  width: max-content;
+  max-width: calc(var(--cell-size, 56px) * var(--span, 1) - 4px);
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.1;
+  font-size: clamp(9px, calc(var(--cell-size, 56px) * 0.17), 14px);
+  background: rgba(255, 253, 247, 0.9);
+  box-shadow: 0 0 0 1px rgba(43, 36, 32, 0.35);
+}
+
+/* Notes: as large as the cell allows. In a cell with an object the drawing steps aside into a corner. */
+.candidate-grid:not(.compact):not(.notes-4) { --note-size: max(12px, calc(var(--cell-size, 56px) * 0.31)); }
+.board-cell.notes-corner .obj-icon {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  z-index: 1;
+  width: calc(var(--cell-size, 56px) * 0.38);
+  height: calc(var(--cell-size, 56px) * 0.38);
+}
+.board-cell.notes-corner .obj-icon.blocking { padding: 1px; }
+
+/* ---- The game screen on a computer: the map as large as the window allows, all of it in view ------------------------------ */
+.play-help summary { cursor: pointer; font-weight: 800; width: max-content; }
+.play-help p { max-width: 46rem; }
+
+@media (min-width: 861px) {
+  #game #board.board-grid {
+    --cell-size: clamp(40px, min(calc((100vw - 500px) / var(--cols, 6)), calc((100vh - 150px) / var(--rows, 6))), 84px);
+  }
+}
+
+/* Wide enough for three columns: what one presses on the left, the map in the middle, the clues on the right. */
+@media (min-width: 1200px) {
+  #game:not(.hidden) { display: grid; grid-template-columns: 270px minmax(0, 1fr); align-items: start; }
+  #game > .shared-panel { grid-column: 1 / -1; }
+  #game > .game-toolstrip { padding: 1.25rem 0 1rem 1.25rem; }
+  #game #board.board-grid {
+    --cell-size: clamp(40px, min(calc((100vw - 270px - 520px) / var(--cols, 6)), calc((100vh - 190px) / var(--rows, 6))), 92px);
+  }
+}
+
+/* ---- Helps while playing (player/boardAids.js) --------------------------------------------------------------------------- */
+.board-grid .board-cell.line-taken { background-image: linear-gradient(rgba(70, 52, 34, 0.2), rgba(70, 52, 34, 0.2)); }
+.board-grid .board-cell.line-hover { background-image: linear-gradient(rgba(255, 186, 20, 0.34), rgba(255, 186, 20, 0.34)); }
+.cell-info {
+  grid-column: 1 / -1;
+  width: 0;
+  min-width: 100%;
+  min-height: 1.4em;
+  margin-top: 6px;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+:root:not([data-theme="contrast"]) .board-grid .board-label { color: var(--ink-soft); }

@@ -15,6 +15,8 @@ import { wireThemeToggle } from "../util/theme.js";
 import { createGameScreen } from "./gameScreen.js";
 import { formatElapsed } from "../util/time.js";
 import { renderLibrarySection, isLibraryPuzzleId } from "./libraryPanel.js";
+import { renderCollectionSection } from "./collectionPanel.js";
+import { isCollectionPuzzleId } from "../storage/collectionStore.js";
 import * as recentActivity from "../storage/recentActivityStore.js";
 import { t, intlLocale } from "../i18n/i18n.js";
 
@@ -151,7 +153,7 @@ function showPicker() {
   }
   // Library cases that were already opened are saved like any other puzzle,
   // but are listed in the library section instead of being duplicated here.
-  const puzzles = sortPuzzleEntries(store.list().filter((p) => !isLibraryPuzzleId(p.id)));
+  const puzzles = sortPuzzleEntries(store.list().filter((p) => !isLibraryPuzzleId(p.id) && !isCollectionPuzzleId(p.id)));
   renderLibrarySection(pickerEl).then(() => {
     // The section is appended asynchronously (it fetches the index); keep it
     // above the player's own cases.
@@ -159,6 +161,7 @@ function showPicker() {
     if (section) pickerEl.insertBefore(section, pickerEl.firstChild);
   });
   pickerEl.appendChild(renderCodeEntry());
+  pickerEl.appendChild(renderCollectionSection(showPicker));
   if (puzzles.length === 0) return;
   pickerEl.appendChild(
     el("div", { class: "saved-list-header" }, [

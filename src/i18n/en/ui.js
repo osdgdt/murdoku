@@ -843,4 +843,11 @@ export default {
   "Luoghi speciali": "Special places",
   "Chi è in mare, su una nave o a terra; i luoghi da identificare; i sigilli.":
     "Who is at sea, on a ship or ashore; the places to identify; the seals.",
+  "Questo file non è una raccolta di casi.": "This file is not a collection of cases.",
+  "La raccolta contiene un caso non valido: ": "The collection holds a case that is not valid: ",
+  "La mia raccolta": "My collection",
+  "⬆ Importa raccolta": "⬆ Import collection",
+  "Togliere la raccolta da questo browser? I progressi dei suoi casi si perdono.":
+    "Remove the collection from this browser? The progress on its cases is lost.",
+  "🗑 Rimuovi": "🗑 Remove",
 };

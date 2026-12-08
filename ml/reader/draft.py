@@ -264,6 +264,7 @@ def save_draft(draft: dict) -> None:
 # i pezzi degli scacchi che un ruolo può essere (gli stessi di `CHESS_PIECES` in src/model/roles.js) e le direzioni del pedone
 ROLE_PIECES = ("pawn", "knight", "bishop", "rook", "queen", "king")
 PIECE_FACINGS = ("north", "south")
+ROLE_RULES = ("none", "inNoble", "notInNoble", "onePerSector", "onRoleCell")  # come in src/model/roles.js
 CHESS_ROLES = (  # il preset «Pezzi degli scacchi» dell'editor (nome, pezzo, direzione)
     ("Pedone", "pawn", "north"), ("Cavallo (scacchi)", "knight", None), ("Alfiere", "bishop", None),
     ("Torre", "rook", None), ("Regina", "queen", None), ("Re", "king", None),
@@ -409,10 +410,11 @@ def parse_cards(draft: dict) -> list[dict]:
     rooms = [r["name"] for r in draft["rooms"]]
     out = []
     for card in draft["cards"]:
-        parsed = parse_sentence(card.get("sentence", ""), names, rooms)
+        # `manual`: gli indizi della scheda sono SOLO quelli composti a mano; la frase resta scritta ma non viene interpretata
+        parsed = parse_sentence("" if card.get("manual") else card.get("sentence", ""), names, rooms)
         extra = [e for e in card.get("extra") or [] if isinstance(e, dict) and e.get("type")]
         covered = set(card.get("covered") or [])
-        if extra or card.get("noClues"):
+        if extra or card.get("noClues") or card.get("manual"):
             covered.add("")  # una scheda con un indizio composto a mano, o dichiarata «senza indizi», non è «vuota»
         clues = parsed.clues + [{"type": e["type"], "params": e.get("params") or {}, "negate": bool(e.get("negate")), "manual": True} for e in extra]
         out.append({"clues": clues, "unknown": [u for u in parsed.unknown if u not in covered], "unsupported": parsed.unsupported, "victim": parsed.victim})
@@ -442,6 +444,13 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
         {"id": zone_ids[i], "name": room["name"] or f"Stanza {i + 1}", "color": ROOM_COLORS[i % len(ROOM_COLORS)], "textureId": "hatch"}
         for i, room in enumerate(draft["rooms"])
     ]
+    for zone, room in zip(zones, draft["rooms"]):  # area nobile (corona) e terreno speciale (mare, nave)
+        if room.get("noble"):
+            zone["kind"] = "noble"
+        if room.get("terrain") in ("water", "ship"):
+            zone["terrain"] = room["terrain"]
+        if room.get("nameHidden"):  # il «???» dei pirati: quale stanza sia si deduce (indizio inPlaceNamed)
+            zone["nameHidden"] = True
     objects, grid_cells = [], []
     floors = floor_types()
     for r in range(rows):
@@ -478,6 +487,8 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
             grid_cell = {"zoneId": zone_ids[room] if usable and 0 <= room < len(zone_ids) else None, "objectId": obj_id, "blocked": not usable}
             if rug_id:
                 grid_cell["rugId"] = rug_id
+            if usable and cell.get("seal"):  # i sigilli egizi (anubis, ra)
+                grid_cell["seal"] = cell["seal"]
             line.append(grid_cell)
         grid_cells.append(line)
 
@@ -540,7 +551,8 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
         if role_name.lower() in role_ids:
             problems.append(f"due ruoli hanno lo stesso nome «{role_name}»")
             continue
-        role = {"id": f"role_{i}", "name": role_name, "rule": "none"}
+        rule = item.get("rule") if item.get("rule") in ROLE_RULES else "none"
+        role = {"id": f"role_{i}", "name": role_name, "rule": rule}
         piece = item.get("piece") or None
         if piece is not None and piece not in ROLE_PIECES:
             problems.append(f"il ruolo «{role_name}» ha un pezzo che non esiste: {piece}")
@@ -551,6 +563,17 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
                 role["facing"] = item.get("facing") if item.get("facing") in PIECE_FACINGS else "north"
         role_ids[role_name.lower()] = role["id"]
         role_list.append(role)
+
+    # le caselle riservate a un ruolo (le mansioni della preistoria): `roleCell` = nome del ruolo
+    for r in range(rows):
+        for c in range(cols):
+            wanted = str(draft["cells"][r][c].get("roleCell") or "").strip()
+            if not wanted:
+                continue
+            if wanted.lower() in role_ids:
+                grid_cells[r][c]["roleCell"] = role_ids[wanted.lower()]
+            else:
+                problems.append(f"in R{r + 1} C{c + 1}: il ruolo «{wanted}» non è nella lista dei ruoli")
 
     def resolve_role(value, card_index: int | None):
         if isinstance(value, list):
@@ -652,6 +675,16 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
         "grid": {"size": {"rows": rows, "cols": cols}, "cells": grid_cells, "zones": zones, "objects": objects},
         "characters": characters, "clues": clues, "solution": {"placements": []}, "manualHints": [],
     }
+
+    # più mappe in una (vagoni del treno, piani del grattacielo): nella bozza `first`/`last` partono da 1, come il resto
+    sectors = draft.get("sectors") if isinstance(draft.get("sectors"), dict) else None
+    if sectors and sectors.get("list"):
+        puzzle["grid"]["sectorAxis"] = "row" if sectors.get("axis") == "row" else "col"
+        puzzle["grid"]["sectors"] = [
+            {"id": f"sector_{i}", "name": item.get("name") or f"Mappa {i + 1}", "first": int(item["first"]) - 1, "last": int(item["last"]) - 1,
+             **({"width": int(item["width"])} if item.get("width") else {})}
+            for i, item in enumerate(sectors["list"])
+        ]
 
     if role_list:
         counts = {}

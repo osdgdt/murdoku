@@ -11,7 +11,17 @@ import {
   withCompare,
   isSeatPhrase,
   onPhrase,
+  SHORT_DIRECTION_LABELS,
+  SUPERLATIVE_DIRECTION_LABELS,
 } from "./shared.js";
+import { DIRECTIONS } from "../../util/geometry.js";
+
+function neighbourRoomParts(params) {
+  return {
+    dir: SUPERLATIVE_DIRECTION_LABELS[params.direction] || params.direction,
+    state: params.state === "empty" ? t("è vuota") : t("è occupata"),
+  };
+}
 
 // «Nella sua stanza ci sono esattamente due uomini che sono accanto a uno scaffale»: how many people (the owner included) of the
 // owner's room have a property, optionally only men or only women.
@@ -258,6 +268,24 @@ export const ROOMS_CLUES = {
     params: [],
     describe: () => t("È accanto a una stanza vuota."),
     negatedDescribe: () => t("Non è accanto a nessuna stanza vuota."),
+  },
+  // «La stanza direttamente a sud della sua era occupata»: le stanze con una casella subito a sud (nord, est, ovest) di una casella
+  // della sua. Con più stanze da quella parte, «occupata» = almeno una ha qualcuno, «vuota» = nessuna.
+  neighbourRoom: {
+    label: t("La stanza direttamente a nord/sud/est/ovest della sua è occupata (o vuota)"),
+    params: [
+      { name: "direction", kind: "enum", values: DIRECTIONS, labels: SHORT_DIRECTION_LABELS, label: t("Da che parte") },
+      {
+        name: "state",
+        kind: "enum",
+        values: ["occupied", "empty"],
+        labels: { occupied: t("è occupata"), empty: t("è vuota") },
+        default: "occupied",
+        label: t("Com'è"),
+      },
+    ],
+    describe: (params) => t("La stanza direttamente {dir} della sua {state}.", neighbourRoomParts(params)),
+    negatedDescribe: (params) => t("Non è vero che la stanza direttamente {dir} della sua {state}.", neighbourRoomParts(params)),
   },
   // «È accanto a un'auto vuota»: la sua casella tocca una metà di un'auto e nessuna delle due metà ha qualcuno sopra.
   nextToEmptyCar: {

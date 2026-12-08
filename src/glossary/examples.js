@@ -738,6 +738,19 @@ export const ENTRIES = [
     falseCast: { a: [0, 1] },
   },
   {
+    id: "neighbourRoom",
+    type: "neighbourRoom",
+    family: "rooms",
+    owner: "a",
+    params: { direction: "south", state: "occupied" },
+    explain: () =>
+      t(
+        "Si guarda la stanza (o le stanze) con una casella subito da quella parte di una casella della sua: «occupata» se lì c'è qualcuno, «vuota» se non c'è nessuno."
+      ),
+    world: { map: FOUR_ROOMS, rooms: ROOM_NAMES, cast: { a: { at: [1, 2] }, b: { at: [4, 1] }, c: { at: [2, 4] } } },
+    falseCast: { a: [3, 0] },
+  },
+  {
     id: "nextToEmptyCar",
     type: "nextToEmptyCar",
     family: "rooms",

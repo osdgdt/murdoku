@@ -181,6 +181,35 @@ export const builders = {
     };
   },
 
+  neighbourRoom: ({ puzzle, ownerId, params }) => {
+    const [dr, dc] = { north: [-1, 0], south: [1, 0], west: [0, -1], east: [0, 1] }[params.direction] || [0, 0];
+    // for each room, the rooms that have a cell right on that side of one of its cells (never across floors)
+    const beyond = new Map();
+    for (const zone of puzzle.grid.zones) {
+      const found = new Set();
+      for (const cell of positionsInZone(puzzle, zone.id)) {
+        const next = { row: cell.row + dr, col: cell.col + dc };
+        const other = zoneAt(puzzle, next);
+        if (other !== null && other !== zone.id && sameFloor(puzzle.grid, cell, next)) found.add(other);
+      }
+      beyond.set(zone.id, found);
+    }
+    const wantsEmpty = params.state === "empty";
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const rooms = beyond.get(zoneAt(puzzle, a));
+      if (!rooms || rooms.size === 0) return false; // no room on that side: neither occupied nor empty
+      let unplaced = 0;
+      for (const c of puzzle.characters) {
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) unplaced++;
+        else if (rooms.has(zoneAt(puzzle, pos))) return !wantsEmpty;
+      }
+      return isComplete || unplaced === 0 ? wantsEmpty : undefined;
+    };
+  },
+
   nextToEmptyCar: ({ puzzle, ownerId }) => {
     // the cars of the map: the cells of the two halves of each (a half without partner counts as a car of its own)
     const cars = new Map();

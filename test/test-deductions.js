@@ -202,10 +202,18 @@ export const tests = [
   {
     name: "deduzioni dal solver umano: un'ipotesi diventa una sotto-dimostrazione che parte dall'ipotesi e finisce in contraddizione",
     fn: () => {
-      const puzzle = uniqueCase(5); // the first of the random cases that the human solver solves by a hypothesis
-      const made = deductionsFromSolver(puzzle);
-      const hypotheses = [];
-      walkDeductions(made.deductions.steps, (s) => s.proof && hypotheses.push(s));
+      // the first of the random cases that the human solver solves by a hypothesis (which seed it is moves whenever an object
+      // that one can stand on is added: it joins the clues to draw from)
+      let puzzle;
+      let made;
+      let hypotheses = [];
+      for (let seed = 1; seed <= 80 && hypotheses.length === 0; seed++) {
+        puzzle = uniqueCase(seed);
+        if (!puzzle) continue;
+        made = deductionsFromSolver(puzzle);
+        hypotheses = [];
+        walkDeductions(made.deductions?.steps ?? [], (s) => s.proof && hypotheses.push(s));
+      }
       assert(hypotheses.length > 0, "nessuna ipotesi");
       for (const h of hypotheses) {
         assertEqual(h.rule, "hypothesis");

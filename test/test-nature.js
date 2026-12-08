@@ -42,7 +42,7 @@ export const tests = [
       assert(isObjectTypeMount("horse") && !isObjectTypeMount("mud") && !isObjectTypeMount("chair"));
       for (const id of ["boar", "cow", "tiger", "tree", "vase", "fire", "bones"])
         assert(!isObjectTypeOccupiable(id), `${id} ingombra la casella`);
-      assertEqual(objectTypeIdsOf(objectCategoryTargetId("animal")).sort().join(), "boar,cow,horse,pig,shark,tiger");
+      assertEqual(objectTypeIdsOf(objectCategoryTargetId("animal")).sort().join(), "boar,cow,horse,mammoth,pig,shark,tiger");
       assert(isObjectTypeTarget(objectCategoryTargetId("animal")) && isObjectCategoryTarget(objectCategoryTargetId("animal")));
       assert(!isObjectCategoryTarget(objectTypeTargetId("horse")));
       assertEqual(objectTypeIdsOf(objectTypeTargetId("chair")).join(), "chair");

@@ -22,8 +22,9 @@ import { roleTargetId } from "./roleTargets.js";
 
 // Where the people of a role may stand, as far as noble areas go: "none" = anywhere, "inNoble" = only in
 // a noble area, "notInNoble" = never in one, "onePerSector" = anywhere but exactly one person in each map of the case
-// (the Wild West train: one outlaw per wagon).
-export const ROLE_RULES = ["none", "inNoble", "notInNoble", "onePerSector"];
+// (the Wild West train: one outlaw per wagon), "onRoleCell" = only on a cell reserved for that role (the Preistoria tasks:
+// who has a task is on one of its squares).
+export const ROLE_RULES = ["none", "inNoble", "notInNoble", "onePerSector", "onRoleCell"];
 export const MAX_ROLES = 8;
 export const MAX_ROLE_NAME = 30;
 
@@ -58,6 +59,7 @@ export const ROLE_RULE_LABELS = {
   inNoble: t("Solo nelle aree nobili"),
   notInNoble: t("Mai nelle aree nobili"),
   onePerSector: t("Uno solo per vagone o piano"),
+  onRoleCell: t("Solo sulle caselle del suo ruolo"),
 };
 
 // Ready-made sets of roles of the book's chapters. A role is [name, rule] or [name, rule, piece] (and, for a pawn, [..., facing]).
@@ -295,6 +297,7 @@ export function roleAllowsCell(puzzle, roleId, row, col) {
   if (typeof cell.roleCell === "string" && cell.roleCell !== roleId) return false;
   const def = roleId ? roleDef(puzzle, roleId) : null;
   if (!def || def.rule === "none" || def.rule === "onePerSector") return true;
+  if (def.rule === "onRoleCell") return cell.roleCell === roleId;
   const zone = cell.zoneId ? puzzle.grid.zones.find((z) => z.id === cell.zoneId) : null;
   return def.rule === "inNoble" ? isNobleZone(zone) : !isNobleZone(zone);
 }

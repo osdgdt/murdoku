@@ -108,6 +108,33 @@ export const OBJECT_TYPES = {
   rock: { label: t("Masso"), article: "un", group: "sea", icon: paperSvg(OBJECT_ART.rock) },
   rope: { label: t("Corda arrotolata"), article: "una", group: "sea", icon: paperSvg(OBJECT_ART.rope) },
 
+  // The frontier and the ice age: all of them fill their cell. The mammoth is an animal; a big one takes several cells.
+  sack: { label: t("Sacco"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.sack) },
+  dynamite: { label: t("Dinamite"), article: "della", group: "nature", icon: paperSvg(OBJECT_ART.dynamite) },
+  cactus: { label: t("Cactus"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.cactus) },
+  bush: { label: t("Cespuglio"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.bush) },
+  mammoth: { label: t("Mammut"), article: "un", category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.mammoth) },
+
+  loom: { label: t("Telaio"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.loom) },
+
+  water_wheel: { label: t("Ruota idraulica"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.water_wheel) },
+
+  hay_bale: { label: t("Balla di fieno"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.hay_bale) },
+  piano: { label: t("Pianoforte"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.piano) },
+  counter: { label: t("Bancone"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.counter) },
+  safe: { label: t("Cassaforte"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.safe) },
+  cash_register: { label: t("Registratore di cassa"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.cash_register) },
+
+  coal: { label: t("Carbone"), article: "del", group: "nature", icon: paperSvg(OBJECT_ART.coal) },
+  time_machine: { label: t("Macchina del tempo"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.time_machine) },
+
+  blood_pool: { label: t("Pozza di sangue"), article: "una", occupiable: true, group: "sea", icon: paperSvg(OBJECT_ART.blood_pool) },
+
+  barrier: { label: t("Barriera"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.barrier) },
+  house: { label: t("Casa"), article: "una", occupiable: true, group: "nature", icon: paperSvg(OBJECT_ART.house) },
+  catapult: { label: t("Catapulta"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.catapult) },
+  debris: { label: t("Detriti"), article: "dei", group: "nature", icon: paperSvg(OBJECT_ART.debris) },
+
   // The car (see model/cars.js): ONE object on TWO neighbouring cells, a front half and a back half, each one a place a person can
   // be in. `car` says which half; the editor places them together (the palette shows only the front one, as «Auto»).
   car_front: {

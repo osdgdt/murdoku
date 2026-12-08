@@ -7,6 +7,7 @@ import { SHADOW_FILTER_ID } from "./defs.js";
 import { MEDIEVAL_OBJECT_ART, MEDIEVAL_EDGE_ART } from "./objectsMedieval.js";
 import { NATURE_OBJECT_ART } from "./objectsNature.js";
 import { SEA_OBJECT_ART } from "./objectsSea.js";
+import { FRONTIER_OBJECT_ART } from "./objectsFrontier.js";
 import { BUILDING_OBJECT_ART } from "./objectsBuilding.js";
 import { CAR_OBJECT_ART } from "./objectsCar.js";
 
@@ -71,6 +72,7 @@ export const OBJECT_ART = {
   ...NATURE_OBJECT_ART,
   // the sea and the islands, and the crate (objectsSea.js)
   ...SEA_OBJECT_ART,
+  ...FRONTIER_OBJECT_ART,
   ...BUILDING_OBJECT_ART,
   ...CAR_OBJECT_ART,
 };

@@ -47,8 +47,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     .filter((f) => f.endsWith(".record.json"))
     .sort()) {
     const record = JSON.parse(readFileSync(join(folder, file), "utf8"));
+    // a record that is not verified may not even have a case (a page the reader could not read)
+    if (record.extraction?.status !== "verificato") {
+      console.log(`${file}: ESCLUSO — stato «${record.extraction?.status}»`);
+      continue;
+    }
     const { puzzle, problems } = collectionCase(record);
-    if (record.extraction?.status !== "verificato") problems.unshift(`stato «${record.extraction?.status}»`);
     if (problems.length > 0) console.log(`${file}: ESCLUSO — ${problems.join(" | ")}`);
     else cases.push(puzzle);
   }

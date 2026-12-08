@@ -78,6 +78,25 @@ export const FRONTIER_OBJECT_ART = {
     L(`<path d="M12 34C6 24 18 16 28 20C36 8 54 16 50 28C62 34 56 48 44 46C40 58 20 56 20 46C10 48 6 40 12 34Z"/>`, "#a8251d", 1) +
     `<circle cx="54" cy="50" r="4" fill="#a8251d"/><circle cx="10" cy="14" r="3" fill="#a8251d"/>` +
     `<path d="M22 30C26 24 34 24 36 26" stroke="rgba(255,255,255,.45)" stroke-width="2.4" stroke-linecap="round" fill="none"/>`,
+  barrier:
+    L(`<rect x="4" y="24" width="56" height="9" rx="3"/><rect x="4" y="40" width="56" height="9" rx="3"/>`, "#c08a50", 1.2) +
+    L(`<rect x="10" y="16" width="8" height="40" rx="2"/><rect x="46" y="16" width="8" height="40" rx="2"/>`, "#8a5a32", 1.4) +
+    `<path d="M22 26L28 31M34 26L40 31M22 42L28 47M34 42L40 47" stroke="#b8382c" stroke-width="3"/>`,
+  house:
+    // a house seen from the front, with room to be inside it
+    L(`<rect x="12" y="30" width="40" height="26" rx="2"/>`, "#d7a768") +
+    L(`<path d="M6 32L32 8 58 32Z"/>`, "#a8452f", 1.4) +
+    `<rect x="27" y="40" width="11" height="16" fill="#6b4a2f"/><rect x="16" y="37" width="8" height="8" fill="#a9e0ee"/><rect x="41" y="37" width="8" height="8" fill="#a9e0ee"/>`,
+  catapult:
+    L(`<rect x="8" y="40" width="48" height="9" rx="3"/>`, "#8a5a32") +
+    L(`<circle cx="16" cy="50" r="8"/><circle cx="48" cy="50" r="8"/>`, "#6b4a2f", 1) +
+    L(`<path d="M20 42L46 12 51 16 27 44Z"/>`, "#c08a50", 1.4) +
+    L(`<circle cx="49" cy="11" r="8"/>`, "#8f979c", 1) +
+    `<path d="M32 40L36 26L40 40" stroke="#6b4a2f" stroke-width="4" fill="none"/>`,
+  debris:
+    L(`<path d="M6 52L14 38 24 44 20 54ZM24 52L32 30 44 40 40 54ZM42 52L50 40 58 52Z"/>`, "#8f979c") +
+    L(`<rect x="12" y="26" width="28" height="6" rx="2" transform="rotate(24 26 29)"/>`, "#8a5a32", 1) +
+    `<circle cx="50" cy="28" r="3.5" fill="#aab2b6"/><circle cx="12" cy="20" r="2.5" fill="#aab2b6"/>`,
   mammoth:
     L(`<rect x="14" y="40" width="9" height="16" rx="3"/><rect x="37" y="40" width="9" height="16" rx="3"/>`, "#5e3d28", 1) +
     L(`<path d="M6 36C6 18 22 8 36 14C48 12 58 22 56 36C50 46 20 50 6 36Z"/>`, "#80553a") +

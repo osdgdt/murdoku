@@ -130,6 +130,11 @@ export const OBJECT_TYPES = {
 
   blood_pool: { label: t("Pozza di sangue"), article: "una", occupiable: true, group: "sea", icon: paperSvg(OBJECT_ART.blood_pool) },
 
+  barrier: { label: t("Barriera"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.barrier) },
+  house: { label: t("Casa"), article: "una", occupiable: true, group: "nature", icon: paperSvg(OBJECT_ART.house) },
+  catapult: { label: t("Catapulta"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.catapult) },
+  debris: { label: t("Detriti"), article: "dei", group: "nature", icon: paperSvg(OBJECT_ART.debris) },
+
   // The car (see model/cars.js): ONE object on TWO neighbouring cells, a front half and a back half, each one a place a person can
   // be in. `car` says which half; the editor places them together (the palette shows only the front one, as «Auto»).
   car_front: {

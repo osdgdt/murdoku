@@ -210,6 +210,21 @@ export const builders = {
     };
   },
 
+  splitRooms: ({ puzzle, ownerId, params }) => {
+    const first = new Set(idsOf(params.zoneId));
+    const second = new Set(idsOf(params.otherZoneId));
+    return (pm) => {
+      const a = posOfCharacter(pm, ownerId);
+      const b = posOfCharacter(pm, params.targetId);
+      // one of the two outside both groups: it can no longer hold, whatever the other does
+      for (const pos of [a, b]) if (pos && !first.has(zoneAt(puzzle, pos)) && !second.has(zoneAt(puzzle, pos))) return false;
+      if (!a || !b) return undefined;
+      const za = zoneAt(puzzle, a);
+      const zb = zoneAt(puzzle, b);
+      return (first.has(za) && second.has(zb)) || (second.has(za) && first.has(zb));
+    };
+  },
+
   nextToEmptyCar: ({ puzzle, ownerId }) => {
     // the cars of the map: the cells of the two halves of each (a half without partner counts as a car of its own)
     const cars = new Map();

@@ -128,6 +128,8 @@ export const OBJECT_TYPES = {
   coal: { label: t("Carbone"), article: "del", group: "nature", icon: paperSvg(OBJECT_ART.coal) },
   time_machine: { label: t("Macchina del tempo"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.time_machine) },
 
+  blood_pool: { label: t("Pozza di sangue"), article: "una", occupiable: true, group: "sea", icon: paperSvg(OBJECT_ART.blood_pool) },
+
   // The car (see model/cars.js): ONE object on TWO neighbouring cells, a front half and a back half, each one a place a person can
   // be in. `car` says which half; the editor places them together (the palette shows only the front one, as «Auto»).
   car_front: {

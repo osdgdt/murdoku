@@ -73,6 +73,11 @@ export const FRONTIER_OBJECT_ART = {
     `<path d="M32 20V30L40 34" stroke="#f4e9c8" stroke-width="3" stroke-linecap="round" fill="none"/>` +
     `<path d="M22 22C28 14 40 14 44 24" stroke="#a9e0ee" stroke-width="2" fill="none" stroke-dasharray="4 4"/>` +
     L(`<rect x="12" y="50" width="40" height="7" rx="2"/>`, "#6b4a2f", 1),
+  blood_pool:
+    // low and flat: a person can stand in it
+    L(`<path d="M12 34C6 24 18 16 28 20C36 8 54 16 50 28C62 34 56 48 44 46C40 58 20 56 20 46C10 48 6 40 12 34Z"/>`, "#a8251d", 1) +
+    `<circle cx="54" cy="50" r="4" fill="#a8251d"/><circle cx="10" cy="14" r="3" fill="#a8251d"/>` +
+    `<path d="M22 30C26 24 34 24 36 26" stroke="rgba(255,255,255,.45)" stroke-width="2.4" stroke-linecap="round" fill="none"/>`,
   mammoth:
     L(`<rect x="14" y="40" width="9" height="16" rx="3"/><rect x="37" y="40" width="9" height="16" rx="3"/>`, "#5e3d28", 1) +
     L(`<path d="M6 36C6 18 22 8 36 14C48 12 58 22 56 36C50 46 20 50 6 36Z"/>`, "#80553a") +

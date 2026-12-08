@@ -169,6 +169,7 @@ export default {
   "Registratore di cassa": "Cash register",
   Carbone: "Coal",
   "Macchina del tempo": "Time machine",
+  "Pozza di sangue": "Pool of blood",
   "Nobili, villici e cavalieri": "Nobles, villagers and knights",
   Nobile: "Noble",
   Villico: "Villager",

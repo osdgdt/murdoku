@@ -790,7 +790,7 @@ export default {
   "Fra sé e {who}, uno è in {a} e l'altro in {b}.": "Between themselves and {who}, one is in {a} and the other in {b}.",
   "Non è vero che, fra sé e {who}, uno è in {a} e l'altro in {b}.":
     "It is not true that, between themselves and {who}, one is in {a} and the other in {b}.",
-  "Quanti": "How many",
+  Quanti: "How many",
   "È in un'auto, e accanto a quell'auto ci sono esattamente N persone": "Is in a car, and exactly N people are next to that car",
   "esattamente una persona": "exactly one person",
   "esattamente {count} persone": "exactly {count} people",

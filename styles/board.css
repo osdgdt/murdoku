@@ -131,3 +131,18 @@
 }
 
 :root:not([data-theme="contrast"]) .board-grid .board-label { color: var(--ink-soft); }
+
+/* An object on the crossing of four cells (the Egyptian cats): small, centred on the corner they share. */
+.board-cell .corner-obj {
+  position: absolute;
+  width: calc(var(--cell-size, 56px) * 0.44);
+  height: calc(var(--cell-size, 56px) * 0.44);
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  pointer-events: none;
+}
+.board-cell .corner-obj svg { display: block; width: 100%; height: 100%; }
+.board-cell .corner-br { top: 100%; left: 100%; }
+.board-cell .corner-bl { top: 100%; left: 0; }
+.board-cell .corner-tr { top: 0; left: 100%; }
+.board-cell .corner-tl { top: 0; left: 0; }

@@ -519,13 +519,27 @@ export const PLACEMENT_CLUES = {
         labels: { any: t("Un sigillo qualsiasi"), anubis: t("Sigillo di Anubi"), ra: t("Sigillo di Ra") },
         label: t("Sigillo"),
       },
+      {
+        name: "where",
+        kind: "enum",
+        values: ["on", "next"],
+        labels: { on: t("Ci sta sopra"), next: t("Ci sta accanto") },
+        label: t("Dove"),
+        default: "on",
+      },
     ],
     describe: (params) =>
-      params.sealKind === "anubis"
-        ? t("È sul sigillo di Anubi.")
-        : params.sealKind === "ra"
-          ? t("È sul sigillo di Ra.")
-          : t("È su una casella sigillo."),
+      params.where === "next"
+        ? params.sealKind === "anubis"
+          ? t("È accanto al sigillo di Anubi.")
+          : params.sealKind === "ra"
+            ? t("È accanto al sigillo di Ra.")
+            : t("È accanto a una casella sigillo.")
+        : params.sealKind === "anubis"
+          ? t("È sul sigillo di Anubi.")
+          : params.sealKind === "ra"
+            ? t("È sul sigillo di Ra.")
+            : t("È su una casella sigillo."),
   },
   facing: {
     label: t("È di fronte a"),

@@ -218,12 +218,9 @@ export const tests = [
     fn: () => {
       const def = CLUE_TYPES.onSeal;
       const { puzzle, people } = scene({ anubis: [0, 0], ra: null });
-      assertEqual(
-        enumerateParams(def, puzzle, people[1].id)
-          .map((p) => p.sealKind)
-          .join(),
-        "any,anubis"
-      );
+      const offered = enumerateParams(def, puzzle, people[1].id);
+      assertEqual([...new Set(offered.map((p) => p.sealKind))].join(), "any,anubis");
+      assertEqual([...new Set(offered.map((p) => p.where))].join(), "on,next");
       assertEqual(enumerateParams(def, scene({ anubis: null, ra: null }).puzzle, people[1].id).length, 0);
     },
   },

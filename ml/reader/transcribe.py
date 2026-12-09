@@ -13,6 +13,7 @@ Righe e colonne partono da 1 e si scrivono "R2C3". Il formato:
                                                                                   una stanza «???»: "nameHidden": true (col nome vero), indizio inPlaceNamed {"placeName": "…"}
      "objects": {"barrel": ["R1C1", "R2C3"], "carpet": ["R3C3"]},                 un tappeto sotto un altro oggetto: in "rugs"
      "rugs": {"carpet": ["R4C4"]},
+     "corners": {"cat": ["R2C1"]},                                                oggetti sull'incrocio di quattro caselle: si scrive quella in alto a sinistra
      "doors": ["R1C3 E"], "windows": ["R1C1 N"],                                  casella e lato N/E/S/W
      "cards": [{"name": "Anna", "gender": "female", "sentence": "parola per parola",
                 "clues": [{"type": "…", "params": {…}, "negate": false}]},        senza "clues" la frase la legge la grammatica
@@ -103,6 +104,15 @@ def build(case: dict) -> dict:
             place, side = str(item).split()
             r, c = cell_of(place)
             draft["edges"].append({"type": kind, "row": r - 1, "col": c - 1, "side": side.upper()})
+
+    for type_id, places in (case.get("corners") or {}).items():
+        if type_id not in known:
+            raise ValueError(f"oggetto sconosciuto: {type_id}")
+        for place in places:
+            r, c = cell_of(place)
+            if not (1 <= r < rows and 1 <= c < cols):
+                raise ValueError(f"{place}: non è la casella in alto a sinistra di un incrocio nella griglia {rows}×{cols}")
+            draft.setdefault("corners", []).append({"type": type_id, "row": r - 1, "col": c - 1})
 
     letter_of: dict[str, str] = {}
     for card in sorted(case["cards"], key=lambda c: (bool(c.get("victim")), c["name"].lower())):

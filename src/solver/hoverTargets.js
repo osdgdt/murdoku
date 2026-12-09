@@ -21,7 +21,9 @@ function resolvePropertyTargets(params, puzzle, placementMap) {
     case "adjacentTo":
       return resolveTargetPositions(placementMap, puzzle, params.targetId) || [];
     case "sittingOn":
-      return puzzle.grid.objects.filter((o) => idsOf(params.objectTypeId).includes(o.typeId)).map((o) => ({ row: o.row, col: o.col }));
+      return puzzle.grid.objects
+        .filter((o) => !o.corner && idsOf(params.objectTypeId).includes(o.typeId))
+        .map((o) => ({ row: o.row, col: o.col }));
     // "seduto/a (su una sedia, uno sgabello, o simili)" — vale per qualunque
     // seduta, non un tipo specifico (vedi PERSON_PROPERTY_LABELS.seated in
     // clues/shared.js; un tappeto non è una seduta) — quindi l'unione di tutte
@@ -106,7 +108,9 @@ function resolveClueHoverCellsUnsafe(original, puzzle, placementMap) {
       // kind è "enum" (renderizzato come <select>), ma il valore referenzia
       // comunque oggetti reali sulla mappa — es. onObjectType, fuori dalla
       // famiglia "proprietà" (quella versione è gestita da resolvePropertyTargets).
-      cells.push(...puzzle.grid.objects.filter((o) => idsOf(value).includes(o.typeId)).map((o) => ({ row: o.row, col: o.col })));
+      cells.push(
+        ...puzzle.grid.objects.filter((o) => !o.corner && idsOf(value).includes(o.typeId)).map((o) => ({ row: o.row, col: o.col }))
+      );
     }
     // altri kind (enum non-objectTypeId, number) non referenziano celle.
   }

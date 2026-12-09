@@ -1,6 +1,6 @@
 // Clue types about WHERE a character stands relative to cells, objects, rows/columns and other characters.
 // Each builder: ({ clue, puzzle, ownerId, params }) -> predicate (pm, isComplete) -> true|false|undefined.
-import { sealOf, isWallEdge } from "../../model/grid.js";
+import { sealOf, sealedCells, isWallEdge } from "../../model/grid.js";
 import { sameFloor, floorBox, localRow } from "../../model/sectors.js";
 import {
   DIRECTIONS,
@@ -40,6 +40,8 @@ function onSide(puzzle, a, target, side) {
   const allowed = SIDES_OF[side] || (DIRECTIONS.includes(side) ? [side] : null);
   if (!allowed) return true;
   if (target.edge !== true && !sameFloor(puzzle.grid, a, target)) return false;
+  // around a crossing every cell is on two sides of it («north» and «west»)
+  if (target.corner === true) return target.sides.some((s) => allowed.includes(s));
   return allowed.includes(sideOf(a, target));
 }
 
@@ -217,9 +219,9 @@ export const builders = {
     return (pm) => {
       const a = posOfCharacter(pm, ownerId);
       if (!a) return undefined;
-      const seal = sealOf(puzzle.grid, a.row, a.col);
-      if (!seal) return false;
-      return !params.sealKind || params.sealKind === "any" || params.sealKind === seal;
+      const wanted = (seal) => !!seal && (!params.sealKind || params.sealKind === "any" || params.sealKind === seal);
+      if (params.where === "next") return sealedCells(puzzle.grid).some((s) => wanted(s.seal) && isNextTo(puzzle, a, s));
+      return wanted(sealOf(puzzle.grid, a.row, a.col));
     };
   },
 

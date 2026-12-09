@@ -25,7 +25,8 @@ export function resizeGrid(grid, rows, cols) {
     }
     cells.push(row);
   }
-  const objects = grid.objects.filter((o) => o.row < rows && o.col < cols);
+  // an object on a crossing needs the cell to its right and the one below too
+  const objects = grid.objects.filter((o) => o.row < rows - (o.corner ? 1 : 0) && o.col < cols - (o.corner ? 1 : 0));
   // drop object refs on cells that fell out of range
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -229,6 +230,19 @@ export function edgeCells(grid, obj) {
   // the border between two floors is an outer wall of each: nothing lies between them
   if (inBounds(grid, other.row, other.col) && sameFloor(grid, obj, other)) cells.push(other);
   return cells;
+}
+
+// An object on the CROSSING of four cells (the Egyptian cats): { row, col, corner: true }, (row, col) the top left of the four.
+// No cell refers to it, so the four stay free for people and other objects. These are those cells, inside the grid and on the
+// floor of the first one. Not filtered by blocked/usable.
+export function cornerCells(grid, obj) {
+  const { row, col } = obj;
+  return [
+    { row, col },
+    { row, col: col + 1 },
+    { row: row + 1, col },
+    { row: row + 1, col: col + 1 },
+  ].filter((c) => inBounds(grid, c.row, c.col) && sameFloor(grid, obj, c));
 }
 
 const zoneKeyAt = (grid, r, c) => {

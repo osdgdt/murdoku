@@ -535,6 +535,19 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
             seen.add((r, c, side))
             objects.append({"id": f"edge_{r}_{c}_{side}", "typeId": kind, "row": r, "col": c, "side": side})
 
+    # oggetti sull'INCROCIO di quattro caselle (i gatti egizi): `corners`, riga e colonna da 0 della casella in alto a sinistra;
+    # nessuna casella li referenzia con `objectId`
+    taken: set[tuple[int, int]] = set()
+    for item in draft.get("corners") or []:
+        kind, r, c = item.get("type"), item.get("row"), item.get("col")
+        if kind not in object_types() or kind in EDGE_TYPE_IDS or not isinstance(r, int) or not isinstance(c, int) or not (0 <= r < rows - 1 and 0 <= c < cols - 1):
+            problems.append(f"un oggetto su un incrocio non è valido: {item}")
+        elif (r, c) in taken:
+            problems.append(f"due oggetti sullo stesso incrocio in R{r + 1} C{c + 1}")
+        else:
+            taken.add((r, c))
+            objects.append({"id": f"corner_{r}_{c}", "typeId": kind, "row": r, "col": c, "corner": True})
+
     ids = [f"char_{card['letter']}" for card in cards]
     by_name = {n.lower(): ids[i] for i, n in enumerate(names)}
     zone_by_name = {z["name"].lower(): z["id"] for z in zones}

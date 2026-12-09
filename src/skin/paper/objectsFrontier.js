@@ -97,6 +97,86 @@ export const FRONTIER_OBJECT_ART = {
     L(`<path d="M6 52L14 38 24 44 20 54ZM24 52L32 30 44 40 40 54ZM42 52L50 40 58 52Z"/>`, "#8f979c") +
     L(`<rect x="12" y="26" width="28" height="6" rx="2" transform="rotate(24 26 29)"/>`, "#8a5a32", 1) +
     `<circle cx="50" cy="28" r="3.5" fill="#aab2b6"/><circle cx="12" cy="20" r="2.5" fill="#aab2b6"/>`,
+  monkey:
+    // sitting, low enough to share the cell with a person
+    L(`<ellipse cx="30" cy="42" rx="14" ry="13"/>`, "#8a5a32") +
+    L(`<circle cx="30" cy="22" r="12"/><circle cx="17" cy="21" r="5"/><circle cx="43" cy="21" r="5"/>`, "#8a5a32", 1.4) +
+    `<ellipse cx="30" cy="26" rx="8" ry="7" fill="#e6c9a0"/><circle cx="26" cy="21" r="1.8" fill="#231610"/><circle cx="34" cy="21" r="1.8" fill="#231610"/>` +
+    `<path d="M44 46C58 48 58 30 49 33" stroke="#8a5a32" stroke-width="4" stroke-linecap="round" fill="none"/>`,
+  shell:
+    L(`<path d="M32 52C12 50 6 34 10 24C18 10 46 10 54 24C58 34 52 50 32 52Z"/>`, "#f0b9a0") +
+    `<path d="M32 50L14 24M32 50L23 15M32 50V13M32 50L41 15M32 50L50 24" stroke="#b87560" stroke-width="2.4" stroke-linecap="round"/>`,
+  cat:
+    L(`<path d="M20 54C16 40 20 30 30 28L34 28C46 32 46 46 42 54Z"/>`, "#d98b3a") +
+    L(`<path d="M20 22L21 7 29 13 35 13 43 7 44 22C42 32 22 32 20 22Z"/>`, "#d98b3a", 1.4) +
+    `<circle cx="27" cy="20" r="1.8" fill="#231610"/><circle cx="37" cy="20" r="1.8" fill="#231610"/>` +
+    `<path d="M42 52C54 52 56 40 50 34" stroke="#d98b3a" stroke-width="4.5" stroke-linecap="round" fill="none"/>`,
+  crocodile:
+    L(`<path d="M4 38C14 26 34 24 46 32L60 30V38L46 42C34 50 16 48 4 38Z"/>`, "#4f8f4a") +
+    L(`<rect x="16" y="44" width="6" height="9" rx="2"/><rect x="34" y="44" width="6" height="9" rx="2"/>`, "#3f7a45", 1) +
+    `<path d="M16 30L20 24 24 29 28 23 32 29" stroke="#3f7a45" stroke-width="3" fill="none"/>` +
+    `<circle cx="47" cy="31" r="2.2" fill="#231610"/><path d="M48 38H60" stroke="#f3ead6" stroke-width="2" stroke-dasharray="2 2"/>`,
+  basket:
+    L(`<path d="M10 28H54L46 54H18Z"/>`, "#c08a50") +
+    L(`<ellipse cx="32" cy="28" rx="23" ry="7"/>`, "#e6c27a", 1) +
+    `<path d="M16 36H48M19 45H45M24 30L28 52M40 30L36 52" stroke="#8a5a32" stroke-width="2.4"/>`,
+  papyrus:
+    L(
+      `<rect x="8" y="16" width="48" height="12" rx="6"/><rect x="12" y="30" width="44" height="12" rx="6"/><rect x="8" y="44" width="46" height="12" rx="6"/>`,
+      "#eeda9c"
+    ) +
+    `<circle cx="14" cy="22" r="3.4" fill="#b8955c"/><circle cx="50" cy="36" r="3.4" fill="#b8955c"/><circle cx="14" cy="50" r="3.4" fill="#b8955c"/>`,
+  lava:
+    L(`<path d="M6 44C8 30 18 34 22 24C28 14 42 16 44 28C56 28 62 40 56 50C40 60 14 56 6 44Z"/>`, "#d9481c", 1) +
+    `<path d="M18 42C24 36 30 46 36 38C42 32 48 42 52 40" stroke="#ffc23d" stroke-width="4" stroke-linecap="round" fill="none"/>` +
+    `<circle cx="30" cy="26" r="3" fill="#ffc23d"/><circle cx="14" cy="14" r="3" fill="#d9481c"/>`,
+  bear:
+    L(`<ellipse cx="32" cy="42" rx="19" ry="15"/>`, "#6e4a2e") +
+    L(`<circle cx="32" cy="23" r="13"/><circle cx="21" cy="13" r="6"/><circle cx="43" cy="13" r="6"/>`, "#6e4a2e", 1.4) +
+    `<ellipse cx="32" cy="28" rx="7" ry="6" fill="#c9a67a"/><circle cx="32" cy="25" r="2.4" fill="#231610"/><circle cx="26" cy="20" r="1.8" fill="#231610"/><circle cx="38" cy="20" r="1.8" fill="#231610"/>`,
+  boat:
+    L(`<path d="M4 30H60C56 48 44 52 32 52C20 52 8 48 4 30Z"/>`, "#a06a3a") +
+    `<path d="M10 36H54M16 44H48" stroke="#6b4a2f" stroke-width="2.4"/><path d="M4 30H60" stroke="#d9c79a" stroke-width="4" stroke-linecap="round"/>`,
+  column:
+    L(`<rect x="22" y="14" width="20" height="36"/>`, "#e3d3a8", 1) +
+    L(`<rect x="14" y="6" width="36" height="9" rx="2"/><rect x="14" y="49" width="36" height="9" rx="2"/>`, "#c9b184", 1.4) +
+    `<path d="M27 16V48M32 16V48M37 16V48" stroke="#a8925f" stroke-width="2"/>`,
+  flowers:
+    `<path d="M20 54V32M32 54V20M44 54V34" stroke="#3f7a45" stroke-width="3" stroke-linecap="round"/>` +
+    L(`<circle cx="20" cy="28" r="8"/><circle cx="44" cy="30" r="8"/>`, "#e0527a", 1.4) +
+    L(`<circle cx="32" cy="17" r="9"/>`, "#f2c14e", 1.4) +
+    `<circle cx="20" cy="28" r="2.6" fill="#fff3c4"/><circle cx="44" cy="30" r="2.6" fill="#fff3c4"/><circle cx="32" cy="17" r="3" fill="#a8561d"/>`,
+  lilies:
+    L(`<path d="M24 20C38 10 52 22 46 34L32 30 40 44C24 48 8 32 24 20Z"/>`, "#4f8f4a", 1) +
+    L(`<circle cx="44" cy="46" r="10"/>`, "#5da257", 1) +
+    `<path d="M17 52C17 43 25 43 25 52M21 52V44" stroke="#f0a9c4" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  basin:
+    L(`<path d="M8 28H56C54 46 44 52 32 52C20 52 10 46 8 28Z"/>`, "#b8763a") +
+    L(`<ellipse cx="32" cy="28" rx="24" ry="7"/>`, "#d59a58", 1) +
+    `<ellipse cx="32" cy="28" rx="18" ry="4.4" fill="#6fb0d4"/>`,
+  pillar:
+    L(`<rect x="18" y="8" width="28" height="48" rx="3"/>`, "#c9a86a") +
+    `<rect x="24" y="14" width="16" height="36" fill="#e3c88c"/><path d="M28 22H36M32 18V30M27 38H37M27 44H37" stroke="#8a5a32" stroke-width="2.4"/>`,
+  obelisk:
+    L(`<path d="M24 52L27 14 32 5 37 14 40 52Z"/>`, "#d9b66a") +
+    L(`<rect x="17" y="50" width="30" height="8" rx="2"/>`, "#b8955c", 1) +
+    `<path d="M29 22H35M29 30H35M29 38H35" stroke="#8a5a32" stroke-width="2.4"/>`,
+  grain:
+    L(`<path d="M6 52C14 30 24 20 32 20C40 20 50 30 58 52Z"/>`, "#e0b44a") +
+    `<path d="M20 44L23 40M30 34L33 30M40 44L43 40M30 46L33 42M24 32L27 28M40 34L43 30" stroke="#8a5a1d" stroke-width="2.6" stroke-linecap="round"/>`,
+  stone_block:
+    L(`<path d="M8 22L22 12H56V42L42 52H8Z"/>`, "#b9aa8c") +
+    L(`<rect x="8" y="22" width="34" height="30"/>`, "#d3c4a4", 1) +
+    `<path d="M42 22L56 12" stroke="#8f8164" stroke-width="2.4"/>`,
+  camel:
+    L(
+      `<rect x="14" y="40" width="5" height="18" rx="2"/><rect x="24" y="40" width="5" height="18" rx="2"/><rect x="36" y="40" width="5" height="18" rx="2"/><rect x="44" y="40" width="5" height="18" rx="2"/>`,
+      "#b07d3c",
+      1
+    ) +
+    L(`<path d="M10 40C10 30 18 30 22 28C24 16 34 16 38 28C42 30 50 28 50 36C50 46 14 48 10 40Z"/>`, "#cf9a52") +
+    L(`<path d="M44 34C50 28 48 14 54 10L62 14 60 20 55 20C55 30 54 38 48 40Z"/>`, "#cf9a52", 1.4) +
+    `<circle cx="56" cy="14" r="1.6" fill="#231610"/>`,
   mammoth:
     L(`<rect x="14" y="40" width="9" height="16" rx="3"/><rect x="37" y="40" width="9" height="16" rx="3"/>`, "#5e3d28", 1) +
     L(`<path d="M6 36C6 18 22 8 36 14C48 12 58 22 56 36C50 46 20 50 6 36Z"/>`, "#80553a") +

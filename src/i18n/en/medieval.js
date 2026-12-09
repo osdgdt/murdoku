@@ -180,6 +180,7 @@ export default {
   Coccodrillo: "Crocodile",
   Cesta: "Basket",
   Papiri: "Papyrus scrolls",
+  "Cammello": "Camel",
   "Blocco di pietra": "Stone block",
   Cereali: "Grain",
   Obelisco: "Obelisk",

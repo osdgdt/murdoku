@@ -164,6 +164,8 @@ export const OBJECT_TYPES = {
 
   stone_block: { label: t("Blocco di pietra"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.stone_block) },
 
+  camel: { label: t("Cammello"), article: "un", occupiable: true, mount: true, category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.camel) },
+
   // The car (see model/cars.js): ONE object on TWO neighbouring cells, a front half and a back half, each one a place a person can
   // be in. `car` says which half; the editor places them together (the palette shows only the front one, as «Auto»).
   car_front: {

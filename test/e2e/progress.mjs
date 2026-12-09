@@ -1,6 +1,6 @@
 // `npm run e2e:progress`: what a person sees while the solver works — a progress bar that fills while the search
 // runs (never going back), the elapsed time, "about N %", and a Cancel button that stops it — in the editor (uniqueness
-// check, redundant clues) and in the player (answer check), on the hard 9x9 case of the benchmark (a few seconds of
+// check, redundant clues) and in the player (answer check), on a hard 9x9 case (ten seconds or so of
 // real search), plus the English wording ("Cancel", not "Undo").
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -8,7 +8,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 const root = path.resolve(import.meta.dirname, "../..");
-const HARD_CASE = "test/bench/cases/tragedia-piastra-pendolina.murdoku.json";
+const HARD_CASE = "test/fixtures/hard-9x9.murdoku.json";
 const TYPES = {
   ".html": "text/html",
   ".js": "text/javascript",

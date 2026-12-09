@@ -1,0 +1,889 @@
+{
+  "schemaVersion": 17,
+  "id": "puzzle_mxfniv1x3d6y8d8s",
+  "title": "Caso di prova difficile 9x9",
+  "author": "",
+  "difficulty": "",
+  "completed": false,
+  "bestTimeSeconds": null,
+  "briefing": "",
+  "resolutionNote": "",
+  "tense": "present",
+  "createdAt": 1796791931061,
+  "updatedAt": 1796791931064,
+  "grid": {
+    "size": {
+      "rows": 9,
+      "cols": 9
+    },
+    "cells": [
+      [
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": "obj_mxfniv1ybvuq4olr",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": "obj_mxfniv1yqoi4gpp3",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": "obj_mxfniv1y1gug4o6r",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": "obj_mxfniv1y52wz09cu",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yjsg33lue",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yjsg33lue",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yjsg33lue",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": "obj_mxfniv1yz6k23j38",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y6x8luoeu",
+          "objectId": "obj_mxfniv1y2r3n0vk0",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y6x8luoeu",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": "obj_mxfniv1ycdhjzwpg",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1ypgxnwhkb",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": "obj_mxfniv1y1wxqajm5",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y6x8luoeu",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y6x8luoeu",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": "obj_mxfniv1ymoytj9on",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": "obj_mxfniv1ynev8mob9",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y6x8luoeu",
+          "objectId": "obj_mxfniv1y99ues38t",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y6x8luoeu",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": "obj_mxfniv1y6g2tryxm",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y6x8luoeu",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y6x8luoeu",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y6x8luoeu",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        }
+      ],
+      [
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": "obj_mxfniv1yjqgpenko",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1yqtkdqs92",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": "obj_mxfniv1yr4nlux4d",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": "obj_mxfniv1ys5xitmb5",
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": null,
+          "blocked": false
+        },
+        {
+          "zoneId": "zone_mxfniv1y4xx7dkac",
+          "objectId": "obj_mxfniv1yof0tqrfh",
+          "blocked": false
+        }
+      ]
+    ],
+    "zones": [
+      {
+        "id": "zone_mxfniv1yqtkdqs92",
+        "name": "Z0",
+        "color": "#cccccc",
+        "textureId": "wood"
+      },
+      {
+        "id": "zone_mxfniv1ypgxnwhkb",
+        "name": "Z1",
+        "color": "#cccccc",
+        "textureId": "wood"
+      },
+      {
+        "id": "zone_mxfniv1yjsg33lue",
+        "name": "Z2",
+        "color": "#cccccc",
+        "textureId": "wood"
+      },
+      {
+        "id": "zone_mxfniv1y6x8luoeu",
+        "name": "Z3",
+        "color": "#cccccc",
+        "textureId": "wood"
+      },
+      {
+        "id": "zone_mxfniv1y4xx7dkac",
+        "name": "Z4",
+        "color": "#cccccc",
+        "textureId": "wood"
+      }
+    ],
+    "objects": [
+      {
+        "id": "obj_mxfniv1ys5xitmb5",
+        "typeId": "chair",
+        "row": 8,
+        "col": 6
+      },
+      {
+        "id": "obj_mxfniv1yqoi4gpp3",
+        "typeId": "plant",
+        "row": 0,
+        "col": 2
+      },
+      {
+        "id": "obj_mxfniv1y1gug4o6r",
+        "typeId": "table",
+        "row": 0,
+        "col": 7
+      },
+      {
+        "id": "obj_mxfniv1yz6k23j38",
+        "typeId": "lamp",
+        "row": 4,
+        "col": 3
+      },
+      {
+        "id": "obj_mxfniv1y2r3n0vk0",
+        "typeId": "rug",
+        "row": 4,
+        "col": 4
+      },
+      {
+        "id": "obj_mxfniv1y6g2tryxm",
+        "typeId": "shelf",
+        "row": 7,
+        "col": 2
+      },
+      {
+        "id": "obj_mxfniv1yjqgpenko",
+        "typeId": "chair",
+        "row": 8,
+        "col": 2
+      },
+      {
+        "id": "obj_mxfniv1y99ues38t",
+        "typeId": "plant",
+        "row": 6,
+        "col": 3
+      },
+      {
+        "id": "obj_mxfniv1y52wz09cu",
+        "typeId": "rug",
+        "row": 3,
+        "col": 0
+      },
+      {
+        "id": "obj_mxfniv1ycdhjzwpg",
+        "typeId": "shelf",
+        "row": 4,
+        "col": 6
+      },
+      {
+        "id": "obj_mxfniv1ybvuq4olr",
+        "typeId": "chair",
+        "row": 0,
+        "col": 0
+      },
+      {
+        "id": "obj_mxfniv1yr4nlux4d",
+        "typeId": "plant",
+        "row": 8,
+        "col": 5
+      },
+      {
+        "id": "obj_mxfniv1yof0tqrfh",
+        "typeId": "table",
+        "row": 8,
+        "col": 8
+      },
+      {
+        "id": "obj_mxfniv1y1wxqajm5",
+        "typeId": "lamp",
+        "row": 5,
+        "col": 1
+      },
+      {
+        "id": "obj_mxfniv1ymoytj9on",
+        "typeId": "rug",
+        "row": 5,
+        "col": 5
+      },
+      {
+        "id": "obj_mxfniv1ynev8mob9",
+        "typeId": "shelf",
+        "row": 5,
+        "col": 7
+      }
+    ]
+  },
+  "characters": [
+    {
+      "id": "char_mxfniv1yjv794wu1",
+      "name": "P0",
+      "isVictim": false,
+      "bio": "",
+      "color": "#608aea",
+      "gender": "female"
+    },
+    {
+      "id": "char_mxfniv1ygyf9k1l9",
+      "name": "P1",
+      "isVictim": false,
+      "bio": "",
+      "color": "#ea558a",
+      "gender": "male"
+    },
+    {
+      "id": "char_mxfniv1yunnw2fml",
+      "name": "P2",
+      "isVictim": false,
+      "bio": "",
+      "color": "#158060",
+      "gender": "female"
+    },
+    {
+      "id": "char_mxfniv1ydu3b9jle",
+      "name": "P3",
+      "isVictim": false,
+      "bio": "",
+      "color": "#9f5595",
+      "gender": "male"
+    },
+    {
+      "id": "char_mxfniv1y9qplhryd",
+      "name": "P4",
+      "isVictim": false,
+      "bio": "",
+      "color": "#bf8020",
+      "gender": "female"
+    },
+    {
+      "id": "char_mxfniv1yrgvowee3",
+      "name": "P5",
+      "isVictim": false,
+      "bio": "",
+      "color": "#4a6aca",
+      "gender": "male"
+    },
+    {
+      "id": "char_mxfniv1yj8ed6kwn",
+      "name": "P6",
+      "isVictim": false,
+      "bio": "",
+      "color": "#9f80b5",
+      "gender": "female"
+    },
+    {
+      "id": "char_mxfniv1yi1p8tqw0",
+      "name": "P7",
+      "isVictim": false,
+      "bio": "",
+      "color": "#6a9560",
+      "gender": "male"
+    },
+    {
+      "id": "char_mxfniv1yn0x7xbpm",
+      "name": "P8",
+      "isVictim": true,
+      "bio": "",
+      "color": "#2b9f95",
+      "gender": "female"
+    }
+  ],
+  "clues": [
+    {
+      "id": "c0",
+      "type": "closerTo",
+      "characterId": "char_mxfniv1yjv794wu1",
+      "params": {
+        "targetAId": "objtype:lamp",
+        "targetBId": "zone_mxfniv1yqtkdqs92"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c1",
+      "type": "extremeInDirection",
+      "characterId": "char_mxfniv1yjv794wu1",
+      "params": {
+        "direction": "east",
+        "scope": "map",
+        "property": "adjacentTo",
+        "targetId": "obj_mxfniv1ycdhjzwpg"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c2",
+      "type": "between",
+      "characterId": "char_mxfniv1ygyf9k1l9",
+      "params": {
+        "targetAId": "obj_mxfniv1yqoi4gpp3",
+        "targetBId": "char_mxfniv1yn0x7xbpm"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c3",
+      "type": "extremeInDirection",
+      "characterId": "char_mxfniv1ygyf9k1l9",
+      "params": {
+        "direction": "north",
+        "scope": "map",
+        "property": "adjacentTo",
+        "targetId": "obj_mxfniv1y1gug4o6r"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c4",
+      "type": "directionDistance",
+      "characterId": "char_mxfniv1yunnw2fml",
+      "params": {
+        "direction": "west",
+        "distance": 6,
+        "targetId": "obj_mxfniv1y99ues38t"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c5",
+      "type": "directionDistance",
+      "characterId": "char_mxfniv1yunnw2fml",
+      "params": {
+        "direction": "south",
+        "distance": 5,
+        "targetId": "obj_mxfniv1y6g2tryxm"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c6",
+      "type": "closerTo",
+      "characterId": "char_mxfniv1ydu3b9jle",
+      "params": {
+        "targetAId": "zone_mxfniv1y6x8luoeu",
+        "targetBId": "obj_mxfniv1ybvuq4olr"
+      },
+      "negate": false,
+      "generic": false
+    },
+    {
+      "id": "c7",
+      "type": "directionDistance",
+      "characterId": "char_mxfniv1ydu3b9jle",
+      "params": {
+        "direction": "north",
+        "distance": 8,
+        "targetId": "char_mxfniv1yn0x7xbpm"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c8",
+      "type": "directionDistance",
+      "characterId": "char_mxfniv1y9qplhryd",
+      "params": {
+        "direction": "east",
+        "distance": 5,
+        "targetId": "obj_mxfniv1y1gug4o6r"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c9",
+      "type": "directionDistance",
+      "characterId": "char_mxfniv1y9qplhryd",
+      "params": {
+        "direction": "north",
+        "distance": 4,
+        "targetId": "obj_mxfniv1y1gug4o6r"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c10",
+      "type": "between",
+      "characterId": "char_mxfniv1yrgvowee3",
+      "params": {
+        "targetAId": "obj_mxfniv1ymoytj9on",
+        "targetBId": "obj_mxfniv1y1wxqajm5"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c11",
+      "type": "rowOrColAdjacentTo",
+      "characterId": "char_mxfniv1yrgvowee3",
+      "params": {
+        "axis": "col",
+        "targetId": "obj_mxfniv1ybvuq4olr"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c12",
+      "type": "directionDistance",
+      "characterId": "char_mxfniv1yj8ed6kwn",
+      "params": {
+        "direction": "north",
+        "distance": 5,
+        "targetId": "char_mxfniv1ydu3b9jle"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c13",
+      "type": "directionDistance",
+      "characterId": "char_mxfniv1yj8ed6kwn",
+      "params": {
+        "direction": "west",
+        "distance": 5,
+        "targetId": "char_mxfniv1yi1p8tqw0"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c14",
+      "type": "directionDistance",
+      "characterId": "char_mxfniv1yi1p8tqw0",
+      "params": {
+        "direction": "west",
+        "distance": 1,
+        "targetId": "obj_mxfniv1yqoi4gpp3"
+      },
+      "negate": true,
+      "generic": false
+    },
+    {
+      "id": "c15",
+      "type": "closerTo",
+      "characterId": "char_mxfniv1yi1p8tqw0",
+      "params": {
+        "targetAId": "obj_mxfniv1y2r3n0vk0",
+        "targetBId": "zone_mxfniv1y6x8luoeu"
+      },
+      "negate": true,
+      "generic": false
+    }
+  ],
+  "solution": {
+    "placements": [
+      {
+        "characterId": "char_mxfniv1yjv794wu1",
+        "row": 0,
+        "col": 2
+      },
+      {
+        "characterId": "char_mxfniv1ygyf9k1l9",
+        "row": 1,
+        "col": 8
+      },
+      {
+        "characterId": "char_mxfniv1yunnw2fml",
+        "row": 2,
+        "col": 1
+      },
+      {
+        "characterId": "char_mxfniv1ydu3b9jle",
+        "row": 3,
+        "col": 3
+      },
+      {
+        "characterId": "char_mxfniv1y9qplhryd",
+        "row": 4,
+        "col": 5
+      },
+      {
+        "characterId": "char_mxfniv1yrgvowee3",
+        "row": 5,
+        "col": 0
+      },
+      {
+        "characterId": "char_mxfniv1yj8ed6kwn",
+        "row": 6,
+        "col": 6
+      },
+      {
+        "characterId": "char_mxfniv1yi1p8tqw0",
+        "row": 7,
+        "col": 7
+      },
+      {
+        "characterId": "char_mxfniv1yn0x7xbpm",
+        "row": 8,
+        "col": 4
+      }
+    ]
+  },
+  "manualHints": []
+}

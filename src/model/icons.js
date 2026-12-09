@@ -135,6 +135,35 @@ export const OBJECT_TYPES = {
   catapult: { label: t("Catapulta"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.catapult) },
   debris: { label: t("Detriti"), article: "dei", group: "nature", icon: paperSvg(OBJECT_ART.debris) },
 
+  monkey: { label: t("Scimmia"), article: "una", occupiable: true, category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.monkey) },
+  shell: { label: t("Conchiglia"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.shell) },
+  cat: { label: t("Gatto"), article: "un", category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.cat) },
+  crocodile: { label: t("Coccodrillo"), article: "un", category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.crocodile) },
+  basket: { label: t("Cesta"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.basket) },
+  papyrus: { label: t("Papiri"), article: "dei", group: "nature", icon: paperSvg(OBJECT_ART.papyrus) },
+
+  lava: { label: t("Lava"), article: "della", group: "nature", icon: paperSvg(OBJECT_ART.lava) },
+
+  bear: { label: t("Orso"), article: "un", category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.bear) },
+
+  boat: { label: t("Barca"), article: "una", occupiable: true, group: "nature", icon: paperSvg(OBJECT_ART.boat) },
+
+  column: { label: t("Colonna"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.column) },
+
+  flowers: { label: t("Fiori"), article: "dei", group: "nature", icon: paperSvg(OBJECT_ART.flowers) },
+
+  lilies: { label: t("Ninfee"), article: "delle", group: "nature", icon: paperSvg(OBJECT_ART.lilies) },
+
+  basin: { label: t("Bacinella"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.basin) },
+
+  pillar: { label: t("Pilastro"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.pillar) },
+
+  obelisk: { label: t("Obelisco"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.obelisk) },
+
+  grain: { label: t("Cereali"), article: "dei", group: "nature", icon: paperSvg(OBJECT_ART.grain) },
+
+  stone_block: { label: t("Blocco di pietra"), article: "un", group: "nature", icon: paperSvg(OBJECT_ART.stone_block) },
+
   // The car (see model/cars.js): ONE object on TWO neighbouring cells, a front half and a back half, each one a place a person can
   // be in. `car` says which half; the editor places them together (the palette shows only the front one, as «Auto»).
   car_front: {

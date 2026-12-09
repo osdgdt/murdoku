@@ -207,6 +207,12 @@ export default {
   "È sul sigillo di Anubi.": "Is on the seal of Anubis.",
   "È sul sigillo di Ra.": "Is on the seal of Ra.",
   "È su una casella sigillo.": "Is on a seal cell.",
+  "Ci sta sopra": "Stands on it",
+  "Ci sta accanto": "Stands next to it",
+  Dove: "Where",
+  "È accanto al sigillo di Anubi.": "Is next to the seal of Anubis.",
+  "È accanto al sigillo di Ra.": "Is next to the seal of Ra.",
+  "È accanto a una casella sigillo.": "Is next to a seal cell.",
   "Sigilli: Anubi vuole la solitudine, Ra la compagnia": "Seals: Anubis wants solitude, Ra wants company",
   "Chi sta sul sigillo di Anubi è solo nella sua stanza; chi sta sul sigillo di Ra non è solo.":
     "Whoever stands on the seal of Anubis is alone in their room; whoever stands on the seal of Ra is not alone.",

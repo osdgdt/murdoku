@@ -217,7 +217,7 @@ try {
     { timeout: 60000 }
   );
   const label = await lanesPage.innerText("#validation-panel .progress-label");
-  check("redundant clues: the label counts the clues checked", new RegExp(`\d+/${CLUE_COUNT}`).test(label), label);
+  check("redundant clues: the label counts the clues checked", new RegExp(`\\d+/${CLUE_COUNT}`).test(label), label);
   const redundantBar = values(await sample(lanesPage, "#validation-panel", 4, 700));
   check("redundant clues: the bar never goes back", redundantBar.length >= 2 && rises(redundantBar), JSON.stringify(redundantBar));
   await lanesPage.click("#validation-panel .progress-cancel");

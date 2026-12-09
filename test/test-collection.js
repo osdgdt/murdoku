@@ -3,6 +3,7 @@ import { importCollection, getCollection, removeCollection } from "../src/storag
 import * as store from "../src/storage/puzzleStore.js";
 import { createEffectiveSolution } from "../src/player/effectiveSolution.js";
 import { uniqueCase } from "./helpers/unique-case.js";
+import { getSource, saveSource, removeSource, syncPrivateCollection } from "../src/storage/privateSource.js";
 import { assert, assertEqual } from "./assert.js";
 
 function aCase(id) {
@@ -60,6 +61,57 @@ export const tests = [
       assertEqual(searches.length, 0);
       await createEffectiveSolution({ ...proven, id: "altro" }, deps).get();
       assertEqual(searches.length, 1);
+    },
+  },
+  {
+    name: "raccolta privata: la sorgente (repository, file, chiave) si controlla, e scarica solo da GitHub con la chiave nell'intestazione",
+    fn: async () => {
+      localStorage.clear();
+      for (const bad of [
+        { repo: "senza-barra", path: "a.json", token: "k" },
+        { repo: "a/b", path: "../a.json", token: "k" },
+        { repo: "a/b", path: "a.txt", token: "k" },
+        { repo: "a/b", path: "a.json", token: "" },
+      ]) {
+        let refused = false;
+        try {
+          saveSource(bad);
+        } catch {
+          refused = true;
+        }
+        assert(refused, `rifiutata: ${JSON.stringify(bad)}`);
+      }
+      assertEqual(getSource(), null);
+      assertEqual((await syncPrivateCollection()).status, "none");
+      saveSource({ repo: "me/privato", path: "Murdoku2-raccolta.json", token: "chiave-segreta" });
+      const calls = [];
+      const body = file([aCase("coll_001")]);
+      const ok = async (url, init) => (
+        calls.push({ url, init }),
+        { ok: true, status: 200, headers: new Map([["ETag", '"v1"']]), text: async () => body }
+      );
+      const first = await syncPrivateCollection({ fetchImpl: ok, now: 1000 });
+      assertEqual(first.status, "imported");
+      assertEqual(first.count, 1);
+      assertEqual(calls[0].url, "https://api.github.com/repos/me/privato/contents/Murdoku2-raccolta.json");
+      assertEqual(calls[0].init.headers.Authorization, "Bearer chiave-segreta");
+      assert(!calls[0].url.includes("chiave-segreta"), "la chiave non sta nell'indirizzo");
+      assertEqual((await syncPrivateCollection({ fetchImpl: ok, now: 2000 })).status, "recent"); // guardata da poco
+      const notModified = async (url, init) => (calls.push({ url, init }), { ok: false, status: 304, headers: new Map() });
+      assertEqual((await syncPrivateCollection({ fetchImpl: notModified, now: 10 * 60 * 1000 })).status, "unchanged");
+      assertEqual(calls[calls.length - 1].init.headers["If-None-Match"], '"v1"');
+      for (const status of [401, 404, 500]) {
+        let message = "";
+        try {
+          await syncPrivateCollection({ force: true, fetchImpl: async () => ({ ok: false, status, headers: new Map() }) });
+        } catch (err) {
+          message = err.message;
+        }
+        assert(message.length > 0, `un errore a parole per ${status}`);
+      }
+      removeSource();
+      assertEqual(getSource(), null);
+      removeCollection();
     },
   },
 ];

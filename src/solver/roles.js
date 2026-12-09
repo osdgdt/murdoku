@@ -1,7 +1,6 @@
 import { hasRoles, roleAllowsCell, withRoles, hasRoleCells } from "../model/roles.js";
 import { isOccupiable } from "../model/grid.js";
 import { buildPredicates, buildPredicate } from "./predicates/index.js";
-import { solveOverAssignments } from "./assignments.js";
 
 // Searching a case with hidden roles. The roles are a second unknown beside the places, but they do not change how
 // the places are searched: for every way of giving a role to each person that respects the declared numbers (and that
@@ -223,11 +222,11 @@ export function solveWithRoles(puzzle, options, solve) {
   }
   const late = solveRolesAfterPlaces(puzzle, options, solve);
   if (late) return late;
-  return solveOverAssignments({
-    options,
-    solve,
-    assignments: () => roleAssignments(puzzle),
-    attach: (roleOf) => withRoles(puzzle, roleOf),
-    annotate: (solution, roleOf) => solution.map((p) => ({ ...p, role: roleOf.get(p.characterId) ?? null })),
-  });
+  // the roles chosen while placing (solver.js): one search, so a dead branch is cut once for every role it does not depend on
+  const live = new Map();
+  const choices = roleChoices(puzzle);
+  const matters = peopleWhoseRoleMatters(puzzle);
+  // a person whose role nobody reads gets one role only: "no role" when that is allowed, else the first
+  const choicesFor = (id) => (matters !== null && !matters.has(id) ? [puzzle.roles.everyone ? choices[0] : null] : choices);
+  return solve(withRoles(puzzle, live), { ...options, roleSearch: { live, choicesFor, counts: puzzle.roles.counts || {} } });
 }

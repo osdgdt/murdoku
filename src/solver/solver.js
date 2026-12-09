@@ -98,8 +98,8 @@ import { propagate, FORWARD_CHECK_MAX_ROUNDS, FORWARD_CHECK_MAX_EVALUATIONS, FOR
 // A node weighs this many clue evaluations when work is added up (measured: ~1 us per node and ~0.33 us per evaluation).
 export const WORK_NODE_WEIGHT = 3;
 
-// A case with hidden roles (model/roles.js) is searched once for every assignment of roles worth trying (solver/roles.js);
-// each of those searches is the plain one below, with the assignment in `puzzle.roleOf`. The same for the places whose
+// A case with hidden roles (model/roles.js) is searched with the roles chosen along the way (`roleSearch`, from
+// solver/roles.js): placing a person also gives them one of the roles that may stand on that cell, in `puzzle.roleOf`. The same for the places whose
 // name is to be deduced (model/placeNames.js, solver/names.js: `puzzle.nameOf`). Everything else is untouched.
 export function solvePuzzle(puzzle, options = {}) {
   if (hasHiddenNames(puzzle) && !puzzle.nameOf) return solveWithNames(puzzle, options, solvePuzzle);
@@ -125,6 +125,8 @@ function solvePlacements(
     onProgress = null,
     progressIntervalMs = 100,
     interchangeable = null,
+    // { live, choicesFor(characterId), counts }: `live` is the puzzle.roleOf Map this search fills and empties
+    roleSearch = null,
   } = {}
 ) {
   const characters = puzzle.characters;
@@ -215,7 +217,11 @@ function solvePlacements(
   const allCells = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (isOccupiable(puzzle.grid, r, c)) allCells.push({ row: r, col: c });
   const unaryWork = { n: 0 };
-  const given = domains ?? unaryDomains(puzzle, characters, predicates, allCells, unaryWork);
+  // with roles, a cell stays when SOME role may be there; `rolesAt` remembers which (character -> cell index -> roles)
+  const rolesAt = roleSearch ? new Map() : null;
+  const given = roleSearch
+    ? roleDomains(characters, predicates, domains, allCells, roleSearch, cols, rolesAt, unaryWork)
+    : (domains ?? unaryDomains(puzzle, characters, predicates, allCells, unaryWork));
   evaluations += unaryWork.n;
   const candidates = new Map();
   for (const character of characters) {
@@ -302,11 +308,8 @@ function solvePlacements(
     return false;
   }
 
-  function tryPlace(character, r, c) {
-    placementMap.set(character.id, { row: r, col: c });
-    usedRows.add(rowKey(r, c));
-    usedCols.add(colKey(r, c));
-    if (pillarKey) usedPillars.add(pillarKey(r, c));
+  // Looks further if what was just placed (a cell, and with roles a role) breaks nothing.
+  function explore(character) {
     if (!(incremental ? violatesAfterPlacing(character.id) : violatesAny())) {
       // Forward-check: does everyone still unplaced after this placement
       // still have at least one viable candidate cell? A CAPPED propagate()
@@ -331,16 +334,58 @@ function solvePlacements(
       }
       if (stillPromising) backtrack();
     }
+  }
+
+  const roleCounts = Object.entries(roleSearch?.counts ?? {}).filter(([, n]) => Number.isInteger(n));
+  const roleUsed = new Map();
+  // the people still to place must be enough to fill the numbers still missing
+  const numbersReachable = () => {
+    let missing = 0;
+    for (const [role, n] of roleCounts) missing += Math.max(0, n - (roleUsed.get(role) ?? 0));
+    return missing <= order.length - placementMap.size;
+  };
+
+  function tryPlace(character, r, c) {
+    placementMap.set(character.id, { row: r, col: c });
+    usedRows.add(rowKey(r, c));
+    usedCols.add(colKey(r, c));
+    if (pillarKey) usedPillars.add(pillarKey(r, c));
+    if (!roleSearch) explore(character);
+    else {
+      for (const role of rolesAt.get(character.id).get(r * cols + c) ?? []) {
+        const used = roleUsed.get(role) ?? 0;
+        if (role !== null && used >= (roleSearch.counts[role] ?? Infinity)) continue;
+        roleUsed.set(role, used + 1);
+        roleSearch.live.set(character.id, role);
+        if (numbersReachable()) explore(character);
+        roleSearch.live.delete(character.id);
+        roleUsed.set(role, used);
+        if (solutions.length >= maxSolutions || stopped()) break;
+      }
+    }
     usedRows.delete(rowKey(r, c));
     usedCols.delete(colKey(r, c));
     if (pillarKey) usedPillars.delete(pillarKey(r, c));
     placementMap.delete(character.id);
   }
 
+  // Solutions are counted over the PLACES: the same places reached with other roles are one solution.
+  const seenPlaces = new Set();
+  const solutionRoles = [];
+  function addSolution() {
+    if (roleSearch) {
+      const key = order.map((c) => cellIndex(placementMap.get(c.id))).join();
+      if (seenPlaces.has(key)) return;
+      seenPlaces.add(key);
+      solutionRoles.push(new Map(roleSearch.live));
+    }
+    solutions.push(new Map(placementMap));
+  }
+
   function backtrack() {
     if (solutions.length >= maxSolutions || stopped()) return;
     if (placementMap.size === order.length) {
-      if (!violatesAny()) solutions.push(new Map(placementMap));
+      if (!violatesAny()) addSolution();
       return;
     }
     // The most constrained character goes next; one with no free cell left ends the branch.
@@ -391,7 +436,39 @@ function solvePlacements(
     stats.timedOut = timedOut;
   }
 
-  return solutions.map((sol) => order.map((c) => ({ characterId: c.id, row: sol.get(c.id).row, col: sol.get(c.id).col })));
+  return solutions.map((sol, i) =>
+    order.map((c) => ({
+      characterId: c.id,
+      row: sol.get(c.id).row,
+      col: sol.get(c.id).col,
+      ...(roleSearch ? { role: solutionRoles[i].get(c.id) ?? null } : {}),
+    }))
+  );
+}
+
+// unaryDomains for a case with roles: every cell with the roles that break nothing there, judged for that person alone.
+function roleDomains(characters, predicates, domains, cells, { live, choicesFor }, cols, rolesAt, work) {
+  const out = new Map();
+  const alone = characters.length === 1;
+  for (const character of characters) {
+    const list = [];
+    const byCell = new Map();
+    for (const cell of domains?.get(character.id) ?? cells) {
+      const map = new Map([[character.id, cell]]);
+      const roles = choicesFor(character.id).filter((role) => {
+        live.set(character.id, role);
+        const ok = predicates.every(({ predicate }) => (work.n++, predicate(map, alone) !== false));
+        live.delete(character.id);
+        return ok;
+      });
+      if (roles.length === 0) continue;
+      list.push(cell);
+      byCell.set(cell.row * cols + cell.col, roles);
+    }
+    out.set(character.id, list);
+    rolesAt.set(character.id, byCell);
+  }
+  return out;
 }
 
 // The cells each character can take judged ALONE: a cell goes if some clue is already false

@@ -209,7 +209,6 @@ export default {
   "È su una casella sigillo.": "Is on a seal cell.",
   "Ci sta sopra": "Stands on it",
   "Ci sta accanto": "Stands next to it",
-  Dove: "Where",
   "È accanto al sigillo di Anubi.": "Is next to the seal of Anubis.",
   "È accanto al sigillo di Ra.": "Is next to the seal of Ra.",
   "È accanto a una casella sigillo.": "Is next to a seal cell.",

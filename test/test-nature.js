@@ -44,7 +44,7 @@ export const tests = [
         assert(!isObjectTypeOccupiable(id), `${id} ingombra la casella`);
       assertEqual(
         objectTypeIdsOf(objectCategoryTargetId("animal")).sort().join(),
-        "bear,boar,cat,cow,crocodile,horse,mammoth,monkey,pig,shark,tiger"
+        "bear,boar,camel,cat,cow,crocodile,horse,mammoth,monkey,pig,shark,tiger"
       );
       assert(isObjectTypeTarget(objectCategoryTargetId("animal")) && isObjectCategoryTarget(objectCategoryTargetId("animal")));
       assert(!isObjectCategoryTarget(objectTypeTargetId("horse")));

@@ -169,9 +169,14 @@ export const FRONTIER_OBJECT_ART = {
     L(`<rect x="8" y="22" width="34" height="30"/>`, "#d3c4a4", 1) +
     `<path d="M42 22L56 12" stroke="#8f8164" stroke-width="2.4"/>`,
   camel:
-    L(`<rect x="14" y="40" width="5" height="18" rx="2"/><rect x="24" y="40" width="5" height="18" rx="2"/><rect x="36" y="40" width="5" height="18" rx="2"/><rect x="44" y="40" width="5" height="18" rx="2"/>`, "#b07d3c", 1) +
+    L(
+      `<rect x="14" y="40" width="5" height="18" rx="2"/><rect x="24" y="40" width="5" height="18" rx="2"/><rect x="36" y="40" width="5" height="18" rx="2"/><rect x="44" y="40" width="5" height="18" rx="2"/>`,
+      "#b07d3c",
+      1
+    ) +
     L(`<path d="M10 40C10 30 18 30 22 28C24 16 34 16 38 28C42 30 50 28 50 36C50 46 14 48 10 40Z"/>`, "#cf9a52") +
-    L(`<path d="M44 34C50 28 48 14 54 10L62 14 60 20 55 20C55 30 54 38 48 40Z"/>`, "#cf9a52", 1.4) + `<circle cx="56" cy="14" r="1.6" fill="#231610"/>`,
+    L(`<path d="M44 34C50 28 48 14 54 10L62 14 60 20 55 20C55 30 54 38 48 40Z"/>`, "#cf9a52", 1.4) +
+    `<circle cx="56" cy="14" r="1.6" fill="#231610"/>`,
   mammoth:
     L(`<rect x="14" y="40" width="9" height="16" rx="3"/><rect x="37" y="40" width="9" height="16" rx="3"/>`, "#5e3d28", 1) +
     L(`<path d="M6 36C6 18 22 8 36 14C48 12 58 22 56 36C50 46 20 50 6 36Z"/>`, "#80553a") +

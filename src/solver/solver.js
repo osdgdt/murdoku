@@ -1,5 +1,6 @@
 import { buildPredicates } from "./predicates/index.js";
 import { dependenciesOf } from "./predicates/dependencies.js";
+import { buildLinks } from "./links.js";
 import { isOccupiable } from "../model/grid.js";
 import { lineKeyFns, capacityOf } from "../model/sectors.js";
 import { hasRoles } from "../model/roles.js";
@@ -127,6 +128,7 @@ function solvePlacements(
     interchangeable = null,
     // { live, choicesFor(characterId), counts }: `live` is the puzzle.roleOf Map this search fills and empties
     roleSearch = null,
+    maintain = true,
   } = {}
 ) {
   const characters = puzzle.characters;
@@ -318,7 +320,18 @@ function solvePlacements(
       // prune, so an inconclusive check degrades gracefully to plain
       // backtracking for that one node instead of risking unsoundness.
       let stillPromising = true;
-      if (forwardCheck && placementMap.size < order.length && order.length - placementMap.size >= forwardCheckMinRemaining) {
+      let trail = null;
+      if (maintain && order.length - placementMap.size >= 2) {
+        const narrowed = narrow(character);
+        trail = narrowed.trail;
+        stillPromising = narrowed.ok && settleLinks(trail) && settleLines(trail);
+      }
+      if (
+        stillPromising &&
+        forwardCheck &&
+        placementMap.size < order.length &&
+        order.length - placementMap.size >= forwardCheckMinRemaining
+      ) {
         const checked = propagate(puzzle, placementMap, {
           predicates,
           dependencies: incremental ? entryDependencies : null,
@@ -333,6 +346,7 @@ function solvePlacements(
         stillPromising = !checked.contradiction;
       }
       if (stillPromising) backtrack();
+      if (trail) restore(trail);
     }
   }
 
@@ -343,6 +357,187 @@ function solvePlacements(
     let missing = 0;
     for (const [role, n] of roleCounts) missing += Math.max(0, n - (roleUsed.get(role) ?? 0));
     return missing <= order.length - placementMap.size;
+  };
+
+  // ---- the live domains -----------------------------------------------------------------------------------------------
+  // After each placement the cells of the people still to place are narrowed, and stay narrowed down that branch: a cell goes
+  // when a clue is already false with its person tried there (sound, since false never turns true again). Which clues to
+  // try is only a matter of speed:
+  //  - a clue about a few named people narrows the others of them as soon as one is placed;
+  //  - a clue that watches everybody narrows everybody when its own person is placed, and afterwards (like the general rules)
+  //    the cells of the room just entered, the only ones whose verdict about rooms can have changed.
+  const globalEntries = predicates.map((entry, i) => ({ ...entry, deps: entryDependencies[i] })).filter((e) => e.deps.all);
+  const namedOf = new Map(characters.map((c) => [c.id, []])); // id -> [{ predicate, others }]
+  for (const [index, entry] of predicates.entries()) {
+    const deps = entryDependencies[index];
+    if (deps.all) continue;
+    const ids = [...deps.ids];
+    for (const id of ids) namedOf.get(id)?.push({ predicate: entry.predicate, others: ids.filter((other) => other !== id) });
+  }
+  const zoneOf = ({ row, col }) => puzzle.grid.cells[row][col].zoneId;
+  const characterById = new Map(characters.map((c) => [c.id, c]));
+
+  function narrow(placed) {
+    const zone = zoneOf(placementMap.get(placed.id));
+    const trail = [];
+    const complete = placementMap.size + 1 === order.length;
+    // false: somebody is left with no cell
+    const filter = (character, predicate, onlyZone) => {
+      const list = candidates.get(character.id);
+      const kept = [];
+      for (const cell of list) {
+        if (!isFree(cell)) continue;
+        if (onlyZone === undefined || zoneOf(cell) === onlyZone) {
+          placementMap.set(character.id, cell);
+          evaluations++;
+          const verdict = predicate(placementMap, complete);
+          placementMap.delete(character.id);
+          if (verdict === false) continue;
+        }
+        kept.push(cell);
+      }
+      if (kept.length !== list.length) {
+        trail.push([character.id, list]);
+        candidates.set(character.id, kept);
+      }
+      return kept.length > 0;
+    };
+    let ok = true;
+    for (const { predicate, others } of namedOf.get(placed.id)) {
+      for (const id of others) {
+        const character = characterById.get(id);
+        if (!character || placementMap.has(id)) continue;
+        ok = filter(character, predicate);
+        if (!ok) break;
+      }
+      if (!ok) break;
+    }
+    for (let i = 0; ok && i < globalEntries.length; i++) {
+      const { clue, predicate } = globalEntries[i];
+      const own = clue?.characterId === placed.id;
+      if (!own && clue?.characterId && !placementMap.has(clue.characterId)) continue;
+      for (const character of order) {
+        if (placementMap.has(character.id)) continue;
+        ok = filter(character, predicate, own ? undefined : zone);
+        if (!ok) break;
+      }
+    }
+    return { ok, trail };
+  }
+  // Everybody needs a row and a column of their own. So: who has one row only takes it from the others; when there are just as
+  // many rows left as people, a row only one person can reach is theirs; and fewer rows than people is a dead end. Same for
+  // columns. Each line is a bit, so this costs almost nothing next to judging the clues (left out on maps with over 31 lines).
+  const lineBits = (keyOf) => {
+    const index = new Map();
+    for (let row = 0; row < puzzle.grid.size.rows; row++) {
+      for (let col = 0; col < puzzle.grid.size.cols; col++) {
+        const key = keyOf(row, col);
+        if (!index.has(key)) index.set(key, index.size);
+      }
+    }
+    return index.size > 31 ? null : (cell) => 1 << index.get(keyOf(cell.row, cell.col));
+  };
+  const axes = [lineBits(rowKey), lineBits(colKey)].filter(Boolean);
+  const single = (mask) => (mask & (mask - 1)) === 0;
+  function settleLines(trail) {
+    const waiting = order.filter((c) => !placementMap.has(c.id));
+    const k = waiting.length;
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const bitOf of axes) {
+        const masks = waiting.map((c) => {
+          let mask = 0;
+          for (const cell of candidates.get(c.id)) if (isFree(cell)) mask |= bitOf(cell);
+          return mask;
+        });
+        const before = masks.slice();
+        let again = true;
+        while (again) {
+          again = false;
+          let once = 0;
+          let twice = 0;
+          for (let i = 0; i < k; i++) {
+            if (masks[i] === 0) return false;
+            twice |= once & masks[i];
+            once |= masks[i];
+            if (!single(masks[i])) continue;
+            for (let j = 0; j < k; j++) {
+              if (j === i || (masks[j] & masks[i]) === 0) continue;
+              masks[j] &= ~masks[i];
+              if (masks[j] === 0) return false;
+              again = true;
+            }
+          }
+          let lines = 0;
+          for (let rest = once; rest; rest &= rest - 1) lines++;
+          if (lines < k) return false;
+          if (lines !== k) continue;
+          for (let only = once & ~twice; only; only &= only - 1) {
+            const bit = only & -only;
+            const i = masks.findIndex((mask) => mask & bit);
+            if (masks[i] !== bit) {
+              masks[i] = bit;
+              again = true;
+            }
+          }
+        }
+        for (let i = 0; i < k; i++) {
+          if (masks[i] === before[i]) continue;
+          const list = candidates.get(waiting[i].id);
+          trail.push([waiting[i].id, list]);
+          candidates.set(
+            waiting[i].id,
+            list.filter((cell) => isFree(cell) && bitOf(cell) & masks[i])
+          );
+          changed = true;
+        }
+      }
+    }
+    return true;
+  }
+  // The links between cells (links.js): a cell stays only while somebody can still stand where it asks.
+  const links = maintain
+    ? buildLinks(
+        puzzle,
+        predicates.map((entry, i) => ({ ...entry, deps: entryDependencies[i] }))
+      )
+    : [];
+  function supported(link, cell) {
+    const row = rowKey(cell.row, cell.col);
+    const col = colKey(cell.row, cell.col);
+    for (const partner of link.partners) {
+      const at = placementMap.get(partner);
+      if (at) {
+        if (link.fits(cell, partner, at)) return true;
+        continue;
+      }
+      for (const other of candidates.get(partner)) {
+        if (rowKey(other.row, other.col) === row || colKey(other.row, other.col) === col || !isFree(other)) continue;
+        if (link.fits(cell, partner, other)) return true;
+      }
+    }
+    return false;
+  }
+  // false: a dead end; `trail` gets what was narrowed
+  function settleLinks(trail) {
+    for (const link of links) {
+      const at = placementMap.get(link.id);
+      if (at) {
+        if (link.needed && !supported(link, at)) return false;
+        continue;
+      }
+      const list = candidates.get(link.id);
+      const kept = list.filter((cell) => isFree(cell) && supported(link, cell));
+      if (kept.length === 0) return false;
+      if (kept.length === list.length) continue;
+      trail.push([link.id, list]);
+      candidates.set(link.id, kept);
+    }
+    return true;
+  }
+  const restore = (trail) => {
+    for (let i = trail.length - 1; i >= 0; i--) candidates.set(trail[i][0], trail[i][1]);
   };
 
   function tryPlace(character, r, c) {

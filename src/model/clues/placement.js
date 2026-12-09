@@ -179,6 +179,14 @@ function onObjectSentence(params) {
 }
 
 export const PLACEMENT_CLUES = {
+  // «È accanto a esattamente due oggetti o animali uguali»: among the things next to the person, some kind (the plant, the horse…)
+  // has exactly that many.
+  nextToSameKind: {
+    label: t("È accanto a più oggetti o animali uguali"),
+    params: [...withCompare({ name: "count", kind: "number", min: 2, default: 2, label: t("Quanti") })],
+    describe: (params) => t("È accanto a esattamente {n} oggetti o animali uguali.", { n: params.count ?? 2 }),
+    negatedDescribe: (params) => t("Non è accanto a esattamente {n} oggetti o animali uguali.", { n: params.count ?? 2 }),
+  },
   // «È accanto a un letto», e se serve da che lato: «…, direttamente a nord o a sud» (stessa colonna), «…a est o a ovest» (stessa riga)
   // o un lato solo («…, direttamente a ovest»: la persona è a ovest del bersaglio, cioè alla sua sinistra sulla mappa).
   adjacent: {

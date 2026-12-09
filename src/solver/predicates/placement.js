@@ -46,6 +46,25 @@ function onSide(puzzle, a, target, side) {
 }
 
 export const builders = {
+  // «Accanto a esattamente N oggetti o animali uguali»: some kind of object (the plant, the horse…) has exactly N of its pieces next
+  // to the person. The objects never move, so this is settled as soon as the person is placed.
+  nextToSameKind: ({ puzzle, ownerId, params }) => {
+    const wanted = Number.isFinite(params.count) ? params.count : 2;
+    const byKind = new Map();
+    for (const obj of puzzle.grid.objects) {
+      if (!byKind.has(obj.typeId)) byKind.set(obj.typeId, []);
+      byKind.get(obj.typeId).push(objectPositions(puzzle, obj));
+    }
+    return (pm) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      for (const pieces of byKind.values()) {
+        if (pieces.filter((cells) => cells.some((t) => isNextTo(puzzle, a, t))).length === wanted) return true;
+      }
+      return false;
+    };
+  },
+
   adjacent: ({ clue, puzzle, ownerId, params }) => {
     return (pm) => {
       const a = posOfCharacter(pm, ownerId);

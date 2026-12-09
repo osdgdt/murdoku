@@ -780,6 +780,9 @@ export default {
   "La stanza direttamente {dir} della sua {state}.": "The room directly {dir} of theirs {state}.",
   "Non è vero che la stanza direttamente {dir} della sua {state}.": "It is not true that the room directly {dir} of theirs {state}.",
   "è occupata": "is occupied",
+  "È accanto a più oggetti o animali uguali": "Is next to several identical objects or animals",
+  "È accanto a esattamente {n} oggetti o animali uguali.": "Is next to exactly {n} identical objects or animals.",
+  "Non è accanto a esattamente {n} oggetti o animali uguali.": "Is not next to exactly {n} identical objects or animals.",
   "Lui/lei e un'altra persona: uno in certe stanze, l'altro in altre": "Them and another person: one in some rooms, the other in others",
   "L'altra persona": "The other person",
   "Le stanze di uno": "The rooms of one",
@@ -787,4 +790,10 @@ export default {
   "Fra sé e {who}, uno è in {a} e l'altro in {b}.": "Between themselves and {who}, one is in {a} and the other in {b}.",
   "Non è vero che, fra sé e {who}, uno è in {a} e l'altro in {b}.":
     "It is not true that, between themselves and {who}, one is in {a} and the other in {b}.",
+  Quanti: "How many",
+  "È in un'auto, e accanto a quell'auto ci sono esattamente N persone": "Is in a car, and exactly N people are next to that car",
+  "esattamente una persona": "exactly one person",
+  "esattamente {count} persone": "exactly {count} people",
+  "Non è vero che è in un'auto con accanto: {what}.": "It is not true that they are in a car with next to it: {what}.",
+  "È in un'auto. Accanto a quell'auto: {what}.": "Is in a car. Next to that car: {what}.",
 };

@@ -1,6 +1,6 @@
 // Puzzle-wide scene facts not owned by any character (clue.characterId === null).
 // Each builder: ({ clue, puzzle, ownerId, params }) -> predicate (pm, isComplete) -> true|false|undefined.
-import { isEdgeObjectType } from "../../model/icons.js";
+import { isEdgeObjectType, carPartOf } from "../../model/icons.js";
 import { idsOf } from "../../model/targetSets.js";
 import { localRow } from "../../model/sectors.js";
 import {
@@ -115,6 +115,42 @@ export const builders = {
       const missing = places.length - covered.size;
       if (missing > unplaced) return false; // not enough people left to fill the rest
       return unplaced === 0 ? true : undefined;
+    };
+  },
+
+  // «In un'auto, accanto a cui ci sono esattamente N persone (con una proprietà)»: the car the owner is on, both halves; the people
+  // on the car itself and the owner do not count. Fewer than wanted can still be made up by whoever is not placed yet.
+  carNeighbours: ({ puzzle, ownerId, params }) => {
+    const wanted = Number.isFinite(params.count) ? params.count : 1;
+    const cars = new Map();
+    for (const obj of puzzle.grid.objects) {
+      if (!carPartOf(obj.typeId)) continue;
+      const key = obj.carId ?? obj.id;
+      if (!cars.has(key)) cars.set(key, []);
+      cars.get(key).push({ row: obj.row, col: obj.col });
+    }
+    const list = [...cars.values()];
+    return (pm, isComplete) => {
+      const a = posOfCharacter(pm, ownerId);
+      if (!a) return undefined;
+      const mine = list.find((halves) => halves.some((h) => h.row === a.row && h.col === a.col));
+      if (!mine) return false;
+      let lo = 0;
+      let hi = 0;
+      for (const c of puzzle.characters) {
+        if (c.id === ownerId) continue;
+        const pos = posOfCharacter(pm, c.id);
+        if (!pos) {
+          if (!isComplete) hi++;
+          continue;
+        }
+        if (mine.some((h) => h.row === pos.row && h.col === pos.col) || !mine.some((h) => isNextTo(puzzle, pos, h))) continue;
+        const has = params.property ? personHasProperty(puzzle, pm, c, params, isComplete) : true;
+        if (has === false) continue;
+        hi++;
+        if (has === true) lo++;
+      }
+      return countVerdict(lo, hi, wanted, params.countCompare);
     };
   },
 

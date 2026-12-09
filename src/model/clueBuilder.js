@@ -53,6 +53,8 @@ const WHERE = {
   inPlaceNamed: ["owner", "position"],
   // rispetto a un bersaglio
   adjacent: ["owner", "target"],
+  nextToSameKind: ["owner", "around"],
+  carNeighbours: ["owner", "around"],
   diagonal: ["owner", "target"],
   between: ["owner", "target"],
   facing: ["owner", "target"],

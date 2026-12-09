@@ -19,6 +19,8 @@ export function rng(seed) {
 // Clue types added after the seeded cases and the benchmark baseline were fixed: drawing them too would shift every random choice
 // (and so change every case), so they stay out of the random pool and have a test of their own (test-nature.js...).
 export const NEWER_TYPE_IDS = new Set([
+  "nextToSameKind",
+  "carNeighbours",
   "everyObjectTypeNear",
   "onSeal",
   "nextToWall",

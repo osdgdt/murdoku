@@ -143,6 +143,33 @@ function rolePositions(placementMap, puzzle, roleId) {
   return out;
 }
 
+// Where a target that never moves is (an object, every object of a type, a room): looked up once while the same placement map is
+// searched, since a search asks millions of times. Tied to the map like the cache of the nested clues below.
+const STILL_TARGETS = new WeakMap(); // pm -> puzzle -> targetId -> positions (null: not a still target)
+function stillPositions(placementMap, puzzle, targetId) {
+  let byPuzzle = STILL_TARGETS.get(placementMap);
+  if (!byPuzzle) STILL_TARGETS.set(placementMap, (byPuzzle = new WeakMap()));
+  let byId = byPuzzle.get(puzzle);
+  if (!byId) byPuzzle.set(puzzle, (byId = new Map()));
+  let found = byId.get(targetId);
+  if (found === undefined) byId.set(targetId, (found = lookUpStill(puzzle, targetId)));
+  return found;
+}
+
+function lookUpStill(puzzle, targetId) {
+  if (isObjectTypeTarget(targetId)) {
+    const typeIds = objectTypeIdsOf(targetId);
+    return puzzle.grid.objects.filter((o) => typeIds.includes(o.typeId)).flatMap((o) => objectPositions(puzzle, o));
+  }
+  if (puzzle.grid.zones.some((z) => z.id === targetId)) {
+    return positionsInZone(puzzle, targetId).map((p) => ({ ...p, room: true, zoneId: targetId }));
+  }
+  if (puzzle.characters.some((c) => c.id === targetId)) return null;
+  const obj = puzzle.grid.objects.find((o) => o.id === targetId);
+  return obj ? objectPositions(puzzle, obj) : null;
+}
+
+// The positions of a target (null: a person not placed yet). The array may be shared: read it, never change it.
 export function resolveTargetPositions(placementMap, puzzle, targetId) {
   if (Array.isArray(targetId)) {
     const all = [];
@@ -154,17 +181,9 @@ export function resolveTargetPositions(placementMap, puzzle, targetId) {
     return all;
   }
   if (isRoleTarget(targetId)) return rolePositions(placementMap, puzzle, parseRoleTarget(targetId));
-  if (isObjectTypeTarget(targetId)) {
-    const typeIds = objectTypeIdsOf(targetId);
-    return puzzle.grid.objects.filter((o) => typeIds.includes(o.typeId)).flatMap((o) => objectPositions(puzzle, o));
-  }
-  if (puzzle.grid.zones.some((z) => z.id === targetId)) {
-    return positionsInZone(puzzle, targetId).map((p) => ({ ...p, room: true, zoneId: targetId }));
-  }
   const charPos = posOfCharacter(placementMap, targetId);
   if (charPos) return [charPos];
-  const obj = puzzle.grid.objects.find((o) => o.id === targetId);
-  return obj ? objectPositions(puzzle, obj) : null;
+  return stillPositions(placementMap, puzzle, targetId);
 }
 
 export function zoneAt(puzzle, pos) {
@@ -270,17 +289,14 @@ export function victimId(puzzle) {
 // a hypothesis gets its own), not on every check: building is far slower than judging. Tied to the map, so a later solve, after
 // the case or the clue changed, builds it anew; and to the puzzle, because the same places are judged again under other hidden
 // roles (solver/roles.js), where the nested clue must read the new ones.
-const CUSTOM_PREDICATES = new WeakMap(); // pm -> puzzle -> customClue -> characterId -> predicate
+const CUSTOM_PREDICATES = new WeakMap(); // customClue -> { pm, puzzle, byPerson } of the latest search that judged it
 function customPredicate(pm, puzzle, customClue, sub) {
-  if (!pm || typeof pm !== "object") return buildPredicate(sub, puzzle);
-  let byPuzzle = CUSTOM_PREDICATES.get(pm);
-  if (!byPuzzle) CUSTOM_PREDICATES.set(pm, (byPuzzle = new WeakMap()));
-  let byClue = byPuzzle.get(puzzle);
-  if (!byClue) byPuzzle.set(puzzle, (byClue = new WeakMap()));
-  let byPerson = byClue.get(customClue);
-  if (!byPerson) byClue.set(customClue, (byPerson = new Map()));
-  let predicate = byPerson.get(sub.characterId);
-  if (!predicate) byPerson.set(sub.characterId, (predicate = buildPredicate(sub, puzzle)));
+  let kept = CUSTOM_PREDICATES.get(customClue);
+  if (!kept || kept.pm !== pm || kept.puzzle !== puzzle) {
+    CUSTOM_PREDICATES.set(customClue, (kept = { pm, puzzle, byPerson: new Map() }));
+  }
+  let predicate = kept.byPerson.get(sub.characterId);
+  if (!predicate) kept.byPerson.set(sub.characterId, (predicate = buildPredicate(sub, puzzle)));
   return predicate;
 }
 

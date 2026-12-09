@@ -3,13 +3,22 @@
 import { buildPredicate } from "./index.js";
 import { characterHasProperty } from "./helpers.js";
 
+// The two sides of a combined clue, built the first time they are judged and then kept: building is far slower than judging
+// (a search judges them millions of times).
+function sides(puzzle, ownerId, params) {
+  let built = null;
+  const side = (spec) =>
+    buildPredicate({ characterId: ownerId, type: spec?.type, params: spec?.params || {}, negate: spec?.negate }, puzzle);
+  return () => (built ??= [side(params.a), side(params.b)]);
+}
+
 // "A and B": false as soon as either side is known-false, undefined while one is undecided and none is false, true when both hold.
 function andBuilder({ puzzle, ownerId, params }) {
+  const both = sides(puzzle, ownerId, params);
   return (pm, isComplete) => {
-    const subA = { characterId: ownerId, type: params.a?.type, params: params.a?.params || {}, negate: params.a?.negate };
-    const subB = { characterId: ownerId, type: params.b?.type, params: params.b?.params || {}, negate: params.b?.negate };
-    const resA = buildPredicate(subA, puzzle)(pm, isComplete);
-    const resB = buildPredicate(subB, puzzle)(pm, isComplete);
+    const [a, b] = both();
+    const resA = a(pm, isComplete);
+    const resB = b(pm, isComplete);
     if (resA === false || resB === false) return false;
     if (resA === undefined || resB === undefined) return undefined;
     return true;
@@ -49,11 +58,11 @@ export const builders = {
     // BOTH sides are still undecided, false only once both are settled and
     // neither holds. Reuses buildPredicate() (not just the positive half)
     // so a sub-clause can itself be negated.
+    const both = sides(puzzle, ownerId, params);
     return (pm, isComplete) => {
-      const subA = { characterId: ownerId, type: params.a?.type, params: params.a?.params || {}, negate: params.a?.negate };
-      const subB = { characterId: ownerId, type: params.b?.type, params: params.b?.params || {}, negate: params.b?.negate };
-      const resA = buildPredicate(subA, puzzle)(pm, isComplete);
-      const resB = buildPredicate(subB, puzzle)(pm, isComplete);
+      const [a, b] = both();
+      const resA = a(pm, isComplete);
+      const resB = b(pm, isComplete);
       if (resA === true || resB === true) return true;
       if (resA === undefined || resB === undefined) return undefined;
       return false;

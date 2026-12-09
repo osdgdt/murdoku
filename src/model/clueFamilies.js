@@ -30,6 +30,7 @@ export const CLUE_FAMILIES = [
       t("Accanto, in diagonale, tra due, di fronte, più vicino a…, a nord/sud/est/ovest di…, la stessa riga, colonna, stanza o piano."),
     types: [
       "adjacent",
+      "nextToSameKind",
       "diagonal",
       "between",
       "facing",

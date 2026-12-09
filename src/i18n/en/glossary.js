@@ -364,4 +364,6 @@ export default {
   "Glossario di questo caso": "Glossary of this case",
   "Gli indizi di questo caso": "The clues of this case",
   "📖 Glossario di questo caso": "📖 Glossary of this case",
+  "Fra le cose accanto al personaggio (sopra, sotto, a destra o a sinistra), un tipo di oggetto o di animale ce n'è esattamente il numero indicato: due piante, due cavalli… Le cose di tipo diverso non si sommano.":
+    "Among the things next to the character (above, below, right or left), one kind of object or animal has exactly the given number: two plants, two horses… Things of different kinds are not added up.",
 };

@@ -209,6 +209,25 @@ export const ENTRIES = [
     world: { map: TWO_ROOMS, rooms: ROOM_NAMES, objects: [{ type: "plant", at: [2, 2] }] },
   },
   {
+    id: "nextToSameKind",
+    type: "nextToSameKind",
+    family: "near",
+    owner: "a",
+    params: { count: 2 },
+    explain: () =>
+      t(
+        "Fra le cose accanto al personaggio (sopra, sotto, a destra o a sinistra), un tipo di oggetto o di animale ce n'è esattamente il numero indicato: due piante, due cavalli… Le cose di tipo diverso non si sommano."
+      ),
+    world: {
+      map: TWO_ROOMS,
+      rooms: ROOM_NAMES,
+      objects: [
+        { type: "plant", at: [1, 1] },
+        { type: "plant", at: [3, 1] },
+      ],
+    },
+  },
+  {
     id: "diagonal",
     type: "diagonal",
     family: "near",

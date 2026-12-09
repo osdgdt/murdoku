@@ -1,12 +1,12 @@
 import { idsOf } from "../model/targetSets.js";
 import { CLUE_TYPES } from "../model/clueTypes.js";
-import { lineTracker, localRow } from "../model/sectors.js";
+import { lineTracker, localRow, floorBox } from "../model/sectors.js";
 import { isObjectTypeSeat } from "../model/icons.js";
 import { isUsable, isOccupiable, sealedCells } from "../model/grid.js";
 import { resolveTargetPositions, buildPredicates } from "./predicates/index.js";
-import { objectPositions } from "./predicates/helpers.js";
+import { objectPositions, isRoomCorner } from "./predicates/helpers.js";
 import { isSeaZone, isShipZone } from "../model/terrain.js";
-import { withDeclaredRoles, rolePiece, roleFacing } from "../model/roles.js";
+import { withDeclaredRoles, rolePiece, roleFacing, hasRoles, withRoles, roleAllowsCell } from "../model/roles.js";
 import { seenCells } from "../model/sight.js";
 import { currentClue, narrowClue } from "../model/clueUpgrade.js";
 
@@ -294,8 +294,16 @@ export function resolveCharacterTargetCells(puzzle, characterId, placementMap) {
 // board (il chip in toolbar resta hoverabile anche da piazzato) — `confirmed`
 // esclude sempre la posizione attuale di characterId, così non si autoesclude
 // mai dalla propria riga/colonna.
-export function resolveCharacterHoverDomain(puzzle, characterId, currentPlacements) {
-  const ownPredicates = buildPredicates(puzzle).filter(({ clue }) => clue.characterId === characterId);
+// `notes` are the player's own marks: a crossed cell, and a cell reserved for somebody else, are left out too (never the cell
+// where this person already stands).
+export function resolveCharacterHoverDomain(puzzle, characterId, currentPlacements, notes = {}) {
+  // In a case with roles this person may be any of them (or none): a cell stays when SOME role may stand there and keeps every
+  // one of their clues true. What the author declared is never looked at.
+  const roles = !hasRoles(puzzle) ? [undefined] : [...(puzzle.roles.everyone ? [] : [null]), ...puzzle.roles.defs.map((d) => d.id)];
+  const readings = roles.map((role) => {
+    const seen = role === undefined ? puzzle : withRoles(puzzle, new Map([[characterId, role]]));
+    return { role, predicates: buildPredicates(seen).filter(({ clue }) => clue.characterId === characterId) };
+  });
 
   const confirmed = new Map(currentPlacements);
   confirmed.delete(characterId);
@@ -309,16 +317,57 @@ export function resolveCharacterHoverDomain(puzzle, characterId, currentPlacemen
     for (let c = 0; c < cols; c++) {
       if (taken.has(r, c)) continue;
       if (!isOccupiable(puzzle.grid, r, c)) continue;
+      if (isRuledOut(notes, characterId, currentPlacements, r, c)) continue;
       const tentative = new Map(confirmed);
       tentative.set(characterId, { row: r, col: c });
-      let excluded = false;
-      for (const { predicate } of ownPredicates) {
-        if (predicate(tentative, isComplete) === false) {
-          excluded = true;
-          break;
-        }
-      }
-      if (!excluded) cells.push({ row: r, col: c });
+      const possible = readings.some(
+        ({ role, predicates }) =>
+          (role === undefined || roleAllowsCell(puzzle, role, r, c)) &&
+          predicates.every(({ predicate }) => predicate(tentative, isComplete) !== false)
+      );
+      if (possible) cells.push({ row: r, col: c });
+    }
+  }
+  return cells;
+}
+
+function isRuledOut({ xMarks, reservations }, characterId, placements, row, col) {
+  const here = placements.get(characterId);
+  if (here && here.row === row && here.col === col) return false;
+  const key = `${row},${col}`;
+  const owner = reservations?.get(key);
+  return !!xMarks?.has(key) || (!!owner && owner !== characterId);
+}
+
+// What a clue line lights up: the cells its person can still be in (all of their clues together). A clue of nobody (a general one)
+// has no person to narrow down, and shows what it talks about.
+export function resolveClueSpotCells(clue, puzzle, placements, notes) {
+  return clue.characterId
+    ? resolveCharacterHoverDomain(puzzle, clue.characterId, placements, notes)
+    : resolveClueHoverCells(clue, puzzle, placements);
+}
+
+// Every corner of the kind this person's clues ask for («in un angolo» of the map or of a room), also inside an «either … or».
+export function resolveCornerCells(puzzle, characterId) {
+  const scopes = new Set();
+  const walk = (node) => {
+    if (!node || typeof node !== "object") return;
+    if (node.type === "inRoomCorner") scopes.add("room");
+    else if (node.type === "inCorner") scopes.add(node.params?.scope === "room" ? "room" : "map");
+    Object.values(node).forEach(walk);
+  };
+  puzzle.clues.filter((clue) => clue.characterId === characterId).forEach(walk);
+  const cells = [];
+  if (!scopes.size) return cells;
+  const { grid } = puzzle;
+  for (let row = 0; row < grid.size.rows; row++) {
+    const { top, bottom, right } = floorBox(grid, row);
+    for (let col = 0; col < grid.size.cols; col++) {
+      const cell = grid.cells[row][col];
+      if (cell.blocked) continue;
+      const onMap = (row === top || row === bottom) && (col === 0 || col === right);
+      if ((scopes.has("map") && onMap) || (scopes.has("room") && cell.zoneId && isRoomCorner(grid, { row, col }, cell.zoneId)))
+        cells.push({ row, col });
     }
   }
   return cells;

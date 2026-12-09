@@ -342,4 +342,26 @@ export default {
     'Look at the room (or rooms) with a cell right on that side of a cell of theirs: "occupied" if somebody is there, "empty" if nobody is.',
   "Il personaggio e l'altra persona stanno uno in una stanza del primo gruppo e l'altro in una stanza del secondo. Non si sa chi dei due sta dove.":
     "The character and the other person are one in a room of the first group and the other in a room of the second. Which of the two is where is not said.",
+  Ruoli: "Roles",
+  "I ruoli pronti e le loro regole. In partita il pulsante del glossario mostra quelli del caso.":
+    "The ready-made roles and their rules. While playing, the glossary button shows the ones of the case.",
+  "Vede le due caselle in diagonale davanti a sé.": "Sees the two cells diagonally ahead.",
+  "Vede le otto caselle dove salterebbe un cavallo degli scacchi: niente gli blocca la vista.":
+    "Sees the eight cells a chess knight would jump to: nothing blocks its sight.",
+  "Vede le otto caselle intorno a sé.": "Sees the eight cells around.",
+  "Vede lungo le diagonali, fino alla prima persona o al primo mobile su cui non si può stare.":
+    "Sees along the diagonals, up to the first person or the first piece of furniture nobody can stand on.",
+  "Vede lungo la riga e la colonna, fino alla prima persona o al primo mobile su cui non si può stare.":
+    "Sees along the row and the column, up to the first person or the first piece of furniture nobody can stand on.",
+  "Vede lungo righe, colonne e diagonali, fino alla prima persona o al primo mobile su cui non si può stare.":
+    "Sees along rows, columns and diagonals, up to the first person or the first piece of furniture nobody can stand on.",
+  "Le aree nobili sono le stanze con la corona ♛.": "The noble areas are the rooms with the crown ♛.",
+  "Le sue caselle hanno la cornice tratteggiata con la sua iniziale.": "Its cells have a dashed frame with its initial.",
+  "Guarda {way}.": "Looks {way}.",
+  "In questo caso sono: {n}.": "In this case there are: {n}.",
+  "I ruoli di questo caso": "The roles of this case",
+  "Non tutti hanno per forza un ruolo.": "Not everybody necessarily has a role.",
+  "Glossario di questo caso": "Glossary of this case",
+  "Gli indizi di questo caso": "The clues of this case",
+  "📖 Glossario di questo caso": "📖 Glossary of this case",
 };

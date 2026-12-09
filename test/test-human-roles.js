@@ -151,7 +151,7 @@ export const tests = [
       const step = result.steps.find((s) => s.technique === "roleDeduction" && s.characterId === a.id);
       assert(step, "nessun passo sui ruoli per A");
       assert(step.rolesOut.includes(""), "A non può essere senza ruolo: non vedrebbe nessuno");
-      assertEqual(levelOf(step.technique), "medium");
+      assertEqual(levelOf(step.technique), "easy");
       assert(knight && king);
     },
   },

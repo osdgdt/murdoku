@@ -316,33 +316,30 @@
   50% { box-shadow: 0 0 0 7px var(--danger), 0 0 24px 8px var(--danger-soft); }
 }
 
-/* Hover evidenziazione (passaggio del mouse su un personaggio o su una riga
-   di indizio) — un tocco leggero e frequente, non un momento "guarda qui"
-   deliberato come il suggerimento: nessuna animazione a impulsi, nessun
-   attenuamento del resto della griglia. */
-.board-cell.hover-target {
-  z-index: 3;
-  box-shadow: 0 0 0 3px var(--success), 0 0 12px 3px var(--success-soft);
-  transition: box-shadow 0.12s ease;
+/* The cells a person can still be in (mouse on a person or a clue; the selected person; the pinned clue): they keep their full
+   colours, with a ring inside, and every other cell fades. The rings carry `.board-grid` so the room sheet's own
+   `.board-cell.zoned { box-shadow: none }` cannot cancel them. */
+.board-grid.spot-pick:not(.spot-hover) .board-cell:not(.char-target):not(.clue-pin),
+.board-grid.spot-hover .board-cell:not(.hover-target) {
+  opacity: 0.32;
+  filter: saturate(0.35);
 }
-
-/* Bersagli degli indizi del personaggio selezionato (click sul chip): ombra
-   INSET oro, stabile. Inset perché l'hover/hint usano anelli esterni: così
-   convivono senza cambiare z-index. Niente outline (preso da :focus-visible)
-   né pseudo-elementi (budget della cella già pieno). */
-.board-cell.char-target {
-  box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 5px var(--gold-soft);
-}
-/* Indizio fissato con un clic sulla sua riga: anello interno nel colore d'accento,
-   sovrapponibile all'evidenziazione del personaggio (oro) e al passaggio del mouse. */
-.board-cell.clue-pin {
-  box-shadow: inset 0 0 0 4px var(--accent);
-}
-.board-cell.clue-pin.char-target {
-  box-shadow: inset 0 0 0 4px var(--accent), inset 0 0 0 6px var(--gold);
-}
-.board-cell.clue-pin.hover-target {
-  box-shadow: inset 0 0 0 4px var(--accent), 0 0 0 3px var(--success), 0 0 12px 3px var(--success-soft);
+.board-grid .board-cell.char-target { box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 5px rgba(60, 30, 10, 0.55); }
+.board-grid .board-cell.clue-pin { box-shadow: inset 0 0 0 4px var(--accent), inset 0 0 0 6px rgba(255, 250, 240, 0.9); }
+.board-grid .board-cell.hover-target { box-shadow: inset 0 0 0 3px var(--success), inset 0 0 0 5px rgba(255, 250, 240, 0.9); }
+/* «in un angolo»: a set square on every corner of the kind asked for, also on the faded ones. */
+.board-grid .board-cell.corner-pick,
+.board-grid .board-cell.corner-hover { opacity: 1; filter: none; }
+.corner-mark {
+  position: absolute;
+  inset: 4px;
+  z-index: 4;
+  pointer-events: none;
+  --corner: linear-gradient(#1f1208, #1f1208);
+  background: var(--corner) left top / 34% 4px, var(--corner) left top / 4px 34%, var(--corner) right top / 34% 4px,
+    var(--corner) right top / 4px 34%, var(--corner) left bottom / 34% 4px, var(--corner) left bottom / 4px 34%,
+    var(--corner) right bottom / 34% 4px, var(--corner) right bottom / 4px 34%;
+  background-repeat: no-repeat;
 }
 .clue-line { display: block; cursor: pointer; }
 .clue-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }

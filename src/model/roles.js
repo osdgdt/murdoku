@@ -335,6 +335,13 @@ export function withRoles(puzzle, roleOf) {
   return { ...puzzle, roleOf };
 }
 
+// The colour of a role's reserved cells: by its place among the roles of the case, dark enough to read on every room colour.
+const ROLE_COLORS = ["#8b1e3f", "#1d4f91", "#2f6b2f", "#7a3e9d", "#a8540c", "#0f6e70", "#4a3b1f", "#3d3d3d"];
+export function roleColor(roles, roleId) {
+  const index = (roles?.defs || []).findIndex((d) => d.id === roleId);
+  return ROLE_COLORS[(index < 0 ? ROLE_COLORS.length - 1 : index) % ROLE_COLORS.length];
+}
+
 // What the case says about its roles, as sentences for the player and the print: the roles with how many people have
 // each, whether everybody has one, and the noble areas. Empty when the case has no roles.
 export function rolesSummary(puzzle) {

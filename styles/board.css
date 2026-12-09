@@ -146,3 +146,14 @@
 .board-cell .corner-bl { top: 100%; left: 0; }
 .board-cell .corner-tr { top: 0; left: 100%; }
 .board-cell .corner-tl { top: 0; left: 0; }
+
+/* A cell reserved to a role: a dashed frame in the role's colour with its initial in a corner, and a legend under the map. */
+.role-cell-mark { position: absolute; inset: 2px; border: 3px dashed var(--role-color); border-radius: 5px; pointer-events: none; z-index: 1; }
+.role-cell-initial,
+.role-legend-swatch { display: inline-flex; align-items: center; justify-content: center; background: var(--role-color); color: #fff; font-weight: 700; line-height: 1; }
+.role-cell-initial { position: absolute; top: -2px; right: -2px; min-width: 36%; height: 36%; font-size: clamp(9px, 1.9vmin, 15px); border-radius: 0 4px 0 6px; }
+.role-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1rem; margin-top: 0.5rem; font-size: 0.85rem; }
+.role-legend-item { display: inline-flex; align-items: center; gap: 0.4rem; }
+.role-legend-swatch { width: 1.4em; height: 1.4em; border-radius: 4px; }
+.seal-mark { position: absolute; left: 2px; bottom: 2px; width: 40%; height: 40%; pointer-events: none; z-index: 1; }
+.seal-mark svg { display: block; width: 100%; height: 100%; }

@@ -164,27 +164,47 @@ export function createGameScreen({
     renderToolbarChips(toolbarEl, puzzle, state, { selectTool, showCharacterHover, clearHover, setPenMode, undo: () => undoBtn.click() });
   }
 
-  // Ephemeral, non-serialized cell highlighting for hover — mirrors
-  // hintHighlight/applyHintHighlight below, but deliberately lighter-weight:
-  // no full re-render, no dimming of the rest of the board (hover is a
-  // frequent, transient touch, not a deliberate "look here" moment like a
-  // hint). Classes are applied/removed directly on already-rendered nodes.
-  function applyHoverCells(cells) {
+  // The lit cells: where a person can still be, by all of their clues and the player's own marks. The rest of the board dims
+  // (`spot-hover` while the mouse is on a person or a clue, `spot-pick` for the selected person or the pinned clue).
+  const cellNode = (row, col) => boardEl.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+  function light(cells, cls, spot) {
+    let lit = 0;
     for (const { row, col } of cells) {
-      const node = boardEl.querySelector(`[data-row="${row}"][data-col="${col}"]`);
-      if (node) node.classList.add("hover-target");
+      const node = cellNode(row, col);
+      if (!node) continue;
+      node.classList.add(cls);
+      lit++;
+    }
+    if (lit) boardEl.classList.add(spot);
+  }
+  function markCorners(characterId, cls) {
+    if (!H || !characterId) return;
+    for (const { row, col } of H.resolveCornerCells(puzzle, characterId)) {
+      const node = cellNode(row, col);
+      if (!node) continue;
+      node.classList.add(cls);
+      const mark = document.createElement("span");
+      mark.className = `corner-mark ${cls}-mark`;
+      mark.setAttribute("aria-hidden", "true");
+      node.appendChild(mark);
     }
   }
   function clearHover() {
-    boardEl.querySelectorAll(".hover-target").forEach((n) => n.classList.remove("hover-target"));
+    boardEl.classList.remove("spot-hover");
+    boardEl.querySelectorAll(".corner-hover-mark").forEach((n) => n.remove());
+    boardEl.querySelectorAll(".hover-target,.corner-hover").forEach((n) => n.classList.remove("hover-target", "corner-hover"));
   }
   function showCharacterHover(characterId) {
     clearHover();
-    if (H) applyHoverCells(H.resolveCharacterHoverDomain(puzzle, characterId, state.placements));
+    if (!H) return;
+    light(H.resolveCharacterHoverDomain(puzzle, characterId, state.placements, state), "hover-target", "spot-hover");
+    markCorners(characterId, "corner-hover");
   }
   function showClueHover(clue) {
     clearHover();
-    if (H) applyHoverCells(H.resolveClueHoverCells(clue, puzzle, state.placements));
+    if (!H) return;
+    light(H.resolveClueSpotCells(clue, puzzle, state.placements, state), "hover-target", "spot-hover");
+    markCorners(clue.characterId, "corner-hover");
   }
 
   // Dims every other cell while a hint is showing (see player.css) so the
@@ -207,27 +227,22 @@ export function createGameScreen({
     }
   }
 
-  // Stable (re-applied on every render, since renderBoardAndClues rebuilds the
-  // whole board) highlight of everything the SELECTED character's clues refer
-  // to — a whole room, every plant, a row… Derived from state.selectedTool,
-  // never stored. Skipped while a hint is showing so it can't compete with it.
+  // The same for the SELECTED person and the pinned clue, applied again on every render. Not while a hint is showing, so the two
+  // never compete.
   function applySelectedCharacterTargets() {
+    boardEl.classList.remove("spot-hover", "spot-pick");
+    boardEl.querySelectorAll(".corner-mark").forEach((n) => n.remove());
+    boardEl.querySelectorAll(".corner-pick,.corner-hover").forEach((n) => n.classList.remove("corner-pick", "corner-hover"));
     if (!H || hintHighlight || state.selectedTool?.kind !== "character") return;
-    for (const { row, col } of H.resolveCharacterTargetCells(puzzle, state.selectedTool.id, state.placements)) {
-      const node = boardEl.querySelector(`[data-row="${row}"][data-col="${col}"]`);
-      if (node) node.classList.add("char-target");
-    }
+    const { id } = state.selectedTool;
+    light(H.resolveCharacterHoverDomain(puzzle, id, state.placements, state), "char-target", "spot-pick");
+    markCorners(id, "corner-pick");
   }
-
-  // Stable highlight of the clue the player pinned (clicking its line), derived
-  // from `pinnedClueId` on every render; skipped while a hint is showing.
   function applyPinnedClue() {
     const clue = puzzle.clues.find((c) => c.id === pinnedClueId);
     if (!H || !clue || hintHighlight) return;
-    for (const { row, col } of H.resolveClueHoverCells(clue, puzzle, state.placements)) {
-      const node = boardEl.querySelector(`[data-row="${row}"][data-col="${col}"]`);
-      if (node) node.classList.add("clue-pin");
-    }
+    light(H.resolveClueSpotCells(clue, puzzle, state.placements, state), "clue-pin", "spot-pick");
+    markCorners(clue.characterId, "corner-pick");
   }
   function togglePinnedClue(clue) {
     pinnedClueId = pinnedClueId === clue.id ? null : clue.id;
@@ -591,6 +606,13 @@ export function createGameScreen({
     }
   }
 
+  // The button of the case's own glossary, above the clue cards.
+  function addGlossaryButton() {
+    if (cluesEl.previousElementSibling?.classList.contains("case-glossary-button")) return;
+    const open = () => import("./caseGlossary.js").then((m) => m.openCaseGlossary(puzzle));
+    cluesEl.before(el("button", { type: "button", class: "btn case-glossary-button", onClick: open }, t("📖 Glossario di questo caso")));
+  }
+
   function renderBriefing() {
     clear(briefingEl);
     const roleLines = rolesSummary(puzzle);
@@ -687,6 +709,7 @@ export function createGameScreen({
     renderToolbar();
     renderBoardAndClues();
     renderBriefing();
+    addGlossaryButton();
     clear(resultEl);
     startTimer();
     wireControls();

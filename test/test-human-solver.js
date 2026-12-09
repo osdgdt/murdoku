@@ -53,7 +53,7 @@ export const tests = [
         last = index;
       }
       assertEqual(levelOfTechnique("hypothesis"), "expert");
-      assertEqual(techniquesUpTo("easy").length, 3);
+      assertEqual(techniquesUpTo("easy").length, 4);
     },
   },
   {

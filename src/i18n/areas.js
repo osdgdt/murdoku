@@ -1,7 +1,7 @@
 // Which parts of the English dictionary a PAGE needs. The dictionary is split by area (src/i18n/en/*.js, merged
 // by en.js); an English visitor used to load all of it (about 100 KB) on every page, glossary and tutorial texts
-// included. Now a page loads its own areas: the glossary strings only on the glossary and the editor (whose clue
-// wizard shows them), the tutorial's only on the tutorial, and so on. Italian visitors load none (Italian is the
+// included. Now a page loads its own areas: the glossary strings only on the glossary, the editor (whose clue wizard
+// shows them) and the pages one plays on (their window «glossary of this case»), and so on. Italian visitors load none (Italian is the
 // source text). `npm run i18n` checks, page by page, that nothing a page uses is left out (tools/lib/i18n-pages.mjs),
 // so an area cannot be forgotten silently.
 //
@@ -28,17 +28,17 @@ const EXTRA = {
   // (the printed solution: its steps in words name the reasonings)
   "print.html": ["reasoning", "deductions"],
   // (publishing and opening a case by its code)
-  "player.html": ["community", "reasoning"],
+  "player.html": ["community", "reasoning", "glossary", "tutorial"],
   // (the list of the cases published by other players)
   "community.html": ["community"],
   // (the administrators' page: reports and what to do with them)
   "moderation.html": ["community"],
   "tutorial.html": ["tutorial"],
   "privacy.html": ["privacy"],
-  "campaign.html": ["campaign", "reasoning"],
+  "campaign.html": ["campaign", "reasoning", "glossary", "tutorial"],
   "campaign-editor.html": ["campaign"],
   // (the daily challenge is played with the hints, which name the reasoning)
-  "daily.html": ["reasoning"],
+  "daily.html": ["reasoning", "glossary", "tutorial"],
 };
 // pages that are known to need nothing else; any other name (a renamed page, a host that serves the home at "/")
 // gets every area, which is always correct

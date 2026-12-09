@@ -1,6 +1,7 @@
 import { createPuzzle, addCharacter, addClue } from "../src/model/puzzle.js";
 import { addZone, paintCellZone, resizeGrid } from "../src/model/grid.js";
-import { resolveCharacterHoverDomain } from "../src/solver/hoverTargets.js";
+import { addRole, setRoleCell } from "../src/model/roles.js";
+import { resolveCharacterHoverDomain, resolveCornerCells } from "../src/solver/hoverTargets.js";
 import { assert, assertEqual } from "./assert.js";
 
 function basePuzzle(rows = 4, cols = 4) {
@@ -18,6 +19,44 @@ function cellSet(cells) {
 }
 
 export const tests = [
+  {
+    name: "caselle possibili con i ruoli: chi «era un Artigiano» sta solo sulle caselle degli Artigiani",
+    fn: () => {
+      const puzzle = basePuzzle(2, 2);
+      const a = addCharacter(puzzle, "A", "person1");
+      const smith = addRole(puzzle, "Artigiano", "onRoleCell");
+      setRoleCell(puzzle.grid, 0, 1, smith.id);
+      addClue(puzzle, a.id, "hasRole", { roleId: smith.id });
+      puzzle.roles.everyone = false;
+      assertEqual([...cellSet(resolveCharacterHoverDomain(puzzle, a.id, mapOf([])))].join(" "), "0,1");
+    },
+  },
+  {
+    name: "caselle possibili: si tolgono quelle sbarrate e quelle riservate ad altri",
+    fn: () => {
+      const puzzle = basePuzzle(2, 2);
+      const a = addCharacter(puzzle, "A", "person1");
+      const notes = {
+        xMarks: new Set(["0,0"]),
+        reservations: new Map([
+          ["0,1", "altro"],
+          ["1,0", a.id],
+        ]),
+      };
+      const cells = cellSet(resolveCharacterHoverDomain(puzzle, a.id, mapOf([]), notes));
+      assertEqual([...cells].sort().join(" "), "1,0 1,1");
+    },
+  },
+  {
+    name: "angoli: quelli della mappa quando un indizio li chiede, nessuno senza l'indizio",
+    fn: () => {
+      const puzzle = basePuzzle(3, 3);
+      const a = addCharacter(puzzle, "A", "person1");
+      assertEqual(resolveCornerCells(puzzle, a.id).length, 0);
+      addClue(puzzle, a.id, "inCorner", { scope: "map" });
+      assertEqual([...cellSet(resolveCornerCells(puzzle, a.id))].sort().join(" "), "0,0 0,2 2,0 2,2");
+    },
+  },
   {
     name: "resolveCharacterHoverDomain: interseca due indizi propri (inRoom + rowOrColParity), non li unisce",
     fn: () => {

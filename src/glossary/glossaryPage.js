@@ -5,183 +5,19 @@
 import "../i18n/i18n.js";
 import { el, qs, clear } from "../util/dom.js";
 import { wireThemeToggle } from "../util/theme.js";
-import { renderBoard } from "../util/boardRender.js";
-import { characterIcon } from "../model/icons.js";
-import { characterColor } from "../model/puzzle.js";
-import { CLUE_TYPES } from "../model/clueTypes.js";
 import { t } from "../i18n/i18n.js";
 import { buildReasoningExample } from "./reasoning.js";
 import { LEVELS, TECHNIQUES } from "../solver/techniques/catalog.js";
 import { techniqueName, techniqueText, techniqueExample, levelLabel } from "../solver/techniques/names.js";
 import { builderMenu, builderFormOf } from "../model/clueBuilder.js";
-import { FAMILIES, ENTRIES, buildExample, evaluateCells, evaluateGeneral, targetCells, exampleSentence, castName } from "./examples.js";
+import { FAMILIES, ENTRIES, castName } from "./examples.js";
+import { miniBoard, castRow, legendItem, renderCard } from "./cards.js";
+import { ROLE_PRESETS, ROLE_RULE_LABELS } from "../model/roles.js";
+import { roleFacts } from "../model/roleText.js";
 
 wireThemeToggle();
 
 const root = qs("#glossary-root");
-
-function characterToken(character) {
-  const token = el("div", { class: "char-token", title: character.name });
-  token.style.color = characterColor(character);
-  token.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
-  return token;
-}
-
-// One small board. `statusByCell`: Map "r,c" -> "ok" | "rule" | "none" (character
-// clues) or null; `fixed`: who stands where; `targets`: cells to ring.
-function miniBoard(built, { statusByCell, fixed, targets, labels }) {
-  const holder = el("div", { class: "gl-board" });
-  holder.setAttribute("inert", "");
-  const byId = new Map(built.puzzle.characters.map((c) => [c.id, c]));
-  const standing = new Map();
-  for (const [id, pos] of fixed) standing.set(`${pos.row},${pos.col}`, byId.get(id));
-  const ring = new Set(targets.map((c) => `${c.row},${c.col}`));
-  renderBoard(holder, built.grid, {
-    showLabels: !!labels,
-    decorateCell: (cell, row, col) => {
-      const k = `${row},${col}`;
-      const status = statusByCell?.get(k);
-      if (status === "ok") cell.classList.add("gl-ok");
-      if (status === "rule") cell.classList.add("gl-rule");
-      if (ring.has(k)) cell.classList.add("gl-target");
-      const who = standing.get(k);
-      if (who) cell.appendChild(characterToken(who));
-    },
-  });
-  return holder;
-}
-
-// Targets worth ringing: only where an object or a person actually stands
-// (ringing a whole room or row would just add noise).
-function visibleTargets(built, placements) {
-  const objectCells = new Set(built.objects.filter(Boolean).map((o) => `${o.row},${o.col}`));
-  const peopleCells = new Set([...placements.values()].map((p) => `${p.row},${p.col}`));
-  return targetCells(built, placements).filter((c) => objectCells.has(`${c.row},${c.col}`) || peopleCells.has(`${c.row},${c.col}`));
-}
-
-// Who is who: a small sticker and the name of everyone in the example.
-function castRow(built) {
-  return el(
-    "ul",
-    { class: "gl-cast", "aria-hidden": "true" },
-    built.puzzle.characters.map((character) => {
-      const tag = el("span", { class: "gl-cast-token" });
-      tag.style.color = characterColor(character);
-      tag.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
-      return el("li", {}, [tag, el("span", {}, character.name)]);
-    })
-  );
-}
-
-function legendItem(swatchClass, text, swatchContent = "") {
-  return el("li", {}, [el("span", { class: `gl-swatch ${swatchClass}`, "aria-hidden": "true" }, swatchContent), el("span", {}, text)]);
-}
-
-function ownerLegend(built, cells, hasTargets) {
-  const owner = built.puzzle.characters.find((c) => c.id === built.ownerId);
-  const items = [];
-  if (built.clue) items.push(legendItem("ok", t("Qui {name} può stare: l'indizio è vero.", { name: owner.name }), "✓"));
-  else items.push(legendItem("ok", t("Qui {name} può ancora stare.", { name: owner.name }), "✓"));
-  if (cells.some((c) => c.status === "rule"))
-    items.push(legendItem("rule", t("Esclusa: riga o colonna di una persona già collocata."), "×"));
-  if (hasTargets) items.push(legendItem("target", t("Il bersaglio dell'indizio.")));
-  return el("ul", { class: "gl-legend" }, items);
-}
-
-// Drawing ~50 little boards at once is wasteful: each figure is an empty
-// placeholder until it is about to scroll into view (see lazyFigure).
-function lazyFigure(entry, built) {
-  const figure = el("figure", { class: "gl-figure pending" });
-  const fill = () => {
-    figure.classList.remove("pending");
-    renderFigure(figure, entry, built);
-  };
-  if (typeof IntersectionObserver === "undefined") {
-    fill();
-    return figure;
-  }
-  figure.style.minHeight = `${entry.world.map.length * 40 + 24}px`;
-  figure.style.minWidth = `${entry.world.map[0].length * 40 + 24}px`;
-  new IntersectionObserver(
-    (hits, observer) => {
-      if (!hits.some((h) => h.isIntersecting)) return;
-      observer.disconnect();
-      fill();
-    },
-    { rootMargin: "700px 0px" }
-  ).observe(figure);
-  return figure;
-}
-
-function renderFigure(figure, entry, built) {
-  if (built.puzzle.characters.length > 0) figure.appendChild(castRow(built));
-  if (entry.owner || !entry.type) {
-    const cells = evaluateCells(built);
-    const statusByCell = new Map(cells.map((c) => [`${c.row},${c.col}`, c.status]));
-    const targets = visibleTargets(built, built.trueFixed);
-    figure.appendChild(miniBoard(built, { statusByCell, fixed: built.trueFixed, targets, labels: entry.world.labels }));
-    figure.appendChild(ownerLegend(built, cells, targets.length > 0));
-  } else {
-    // A general clue: the same scene twice, once where it holds and once where it doesn't.
-    const verdict = evaluateGeneral(built);
-    const pair = el("div", { class: "gl-pair" });
-    for (const [fixed, holds] of [
-      [built.trueFixed, verdict.trueHolds],
-      [built.falseFixed, verdict.falseHolds],
-    ]) {
-      pair.appendChild(
-        el("div", { class: "gl-case " + (holds ? "is-true" : "is-false") }, [
-          el("div", { class: "gl-verdict" }, holds ? t("✓ Vero") : t("✗ Falso")),
-          miniBoard(built, { statusByCell: null, fixed, targets: visibleTargets(built, fixed), labels: entry.world.labels }),
-        ])
-      );
-    }
-    figure.appendChild(pair);
-    figure.appendChild(
-      el("figcaption", { class: "gl-caption" }, t("La stessa scena in due disposizioni: nella prima l'indizio è vero, nella seconda no."))
-    );
-  }
-  figure.style.minHeight = "";
-  figure.style.minWidth = "";
-}
-
-function titleOf(entry) {
-  return entry.title ? entry.title() : CLUE_TYPES[entry.type].label;
-}
-
-function renderCard(entry) {
-  const built = buildExample(entry);
-  const title = titleOf(entry);
-  const sentence = entry.sentence ? entry.sentence() : exampleSentence(built);
-  const general = !entry.owner && entry.type;
-  const badges = [];
-  if (general)
-    badges.push(
-      el(
-        "span",
-        { class: "gl-badge general", title: t("Non riguarda un personaggio solo: è un fatto sulla scena.") },
-        t("Indizio generale")
-      )
-    );
-
-  const text = el("div", { class: "gl-text" }, [
-    el("p", { class: "gl-explain" }, entry.explain()),
-    sentence
-      ? el("blockquote", { class: "gl-sentence" }, [
-          entry.type ? el("span", { class: "gl-sentence-label" }, t("Come compare nel gioco")) : null,
-          el("p", {}, sentence),
-        ])
-      : null,
-    entry.tip ? el("p", { class: "gl-tip" }, [el("strong", {}, t("Attenzione: ")), entry.tip()]) : null,
-  ]);
-
-  const card = el("article", { class: "gl-card" + (entry.board === false ? " text-only" : ""), id: `clue-${entry.id}` }, [
-    el("header", { class: "gl-card-head" }, [el("h3", {}, title), ...badges]),
-    el("div", { class: "gl-body" }, [text, entry.board === false ? null : lazyFigure(entry, built)]),
-  ]);
-  card.dataset.search = [title, entry.explain(), sentence || "", entry.tip ? entry.tip() : ""].join(" ").toLowerCase();
-  return card;
-}
 
 // The reasonings the solver (and the hints) use, by level: how hard a case is depends on the hardest one it cannot do without.
 const LEVEL_BLURBS = {
@@ -298,6 +134,25 @@ function glossarySections() {
   return sections.filter((section) => section.entries.length > 0);
 }
 
+function renderRoleSet(set) {
+  const roles = set.roles.map(([name, rule, piece, facing]) =>
+    el("div", { class: "gl-role" }, [
+      el("h4", {}, name),
+      el(
+        "ul",
+        {},
+        roleFacts({ name, rule: ROLE_RULE_LABELS[rule] ? rule : "none", piece, facing }).map((line) => el("li", {}, line))
+      ),
+    ])
+  );
+  const card = el("article", { class: "gl-card text-only" }, [
+    el("header", { class: "gl-card-head" }, [el("h3", {}, set.label)]),
+    ...roles,
+  ]);
+  card.dataset.search = card.textContent.toLowerCase();
+  return card;
+}
+
 function build() {
   clear(root);
   root.appendChild(
@@ -340,6 +195,18 @@ function build() {
     content.appendChild(section);
     sections.push({ section, cards, family });
     toc.appendChild(el("a", { href: `#family-${family.id}` }, [family.title(), el("span", { class: "gl-toc-n" }, String(entries.length))]));
+  }
+  // the roles of the book's chapters: what each one may do
+  {
+    const cards = Object.values(ROLE_PRESETS).map(renderRoleSet);
+    const section = el("section", { class: "gl-section", id: "role-sets" }, [
+      el("h2", {}, t("Ruoli")),
+      el("p", { class: "gl-blurb" }, t("I ruoli pronti e le loro regole. In partita il pulsante del glossario mostra quelli del caso.")),
+      ...cards,
+    ]);
+    content.appendChild(section);
+    sections.push({ section, cards });
+    toc.appendChild(el("a", { href: "#role-sets" }, [t("Ruoli"), el("span", { class: "gl-toc-n" }, String(cards.length))]));
   }
   // the reasonings of the human solver, by level
   for (const level of LEVELS) {

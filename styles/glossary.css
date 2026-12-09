@@ -141,3 +141,11 @@
   .gl-hero h1 { font-size: 1.8rem; }
   .glossary .gl-board.board-grid { --cell-size: 36px; }
 }
+
+/* The window of the case's own glossary, over the game. */
+.case-glossary { width: min(880px, 94vw); max-height: 88vh; padding: 0 1.1rem 1.1rem; border: none; border-radius: 14px; background: var(--paper, var(--panel)); color: var(--ink); overscroll-behavior: contain; }
+.case-glossary::backdrop { background: rgba(30, 18, 8, 0.55); }
+.case-glossary-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; background: inherit; }
+.gl-role h4 { margin: 0.7rem 0 0.2rem; }
+.gl-role ul { margin: 0; padding-left: 1.2rem; }
+.gl-role-name.reserved { display: inline-block; padding: 0.1em 0.6em; border-radius: 6px; color: #fff; }

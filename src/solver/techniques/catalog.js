@@ -17,9 +17,9 @@ export const TECHNIQUES = [
   { id: "rowColTaken", level: "easy" },
   // a character with a single cell left goes there
   { id: "onlyCandidate", level: "easy" },
-  // ---- medium -----------------------------------------------------------------------------------------------------
   // hidden roles (pieces of chess): what a person can be given the clues about roles and what the pieces see; the roles rule cells out and the cells rule roles out
-  { id: "roleDeduction", level: "medium" },
+  { id: "roleDeduction", level: "easy" },
+  // ---- medium -----------------------------------------------------------------------------------------------------
   // a clue that names somebody already placed ("next to X", X known) rules cells out
   { id: "relationalKnown", level: "medium" },
   // a clue about the scene that no cell of a character can satisfy ("the only one next to a rack") rules that cell out

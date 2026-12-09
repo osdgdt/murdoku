@@ -90,7 +90,7 @@ function renderLineNotes(labelNode, puzzle, set, highlightId) {
 
 // Everything the page adds to a cell after drawing it, so that a move touches only the cells it changes (the board used to be
 // rebuilt from scratch at every tap, hold and drag step: on a phone that was most of the wait).
-const TRANSIENT = ".hover-target,.hint-target,.hint-info,.hint-culprit,.clue-pin,.char-target";
+const TRANSIENT = ".hover-target,.hint-target,.hint-info,.hint-culprit,.clue-pin,.char-target,.corner-pick,.corner-hover";
 const HINT_MARKS = ".hint-target,.hint-info,.hint-culprit";
 
 // What is drawn in a cell, as a short string: when it is the same as last time, the cell is left alone.
@@ -248,7 +248,16 @@ function updateBoard(container, board, puzzle, state, selectedId) {
   const dirty = new Set();
   for (const node of container.querySelectorAll(TRANSIENT)) {
     if (node.matches(HINT_MARKS)) dirty.add(key(Number(node.dataset.row), Number(node.dataset.col))); // its label said «suggerimento…»
-    node.classList.remove("hover-target", "hint-target", "hint-info", "hint-culprit", "clue-pin", "char-target");
+    node.classList.remove(
+      "hover-target",
+      "hint-target",
+      "hint-info",
+      "hint-culprit",
+      "clue-pin",
+      "char-target",
+      "corner-pick",
+      "corner-hover"
+    );
   }
   for (const [k, cellNode] of board.cells) {
     const [row, col] = k.split(",").map(Number);

@@ -102,11 +102,9 @@
 :root[data-theme="contrast"] .board-cell.hint-target { outline: 6px solid #000000; }
 :root[data-theme="contrast"] .board-cell.hint-info { outline: 6px dashed #000000; }
 :root[data-theme="contrast"] .board-cell.hint-culprit { outline: 8px double #000000; }
-:root[data-theme="contrast"] .board-cell.hover-target { box-shadow: inset 0 0 0 4px #000000; }
-:root[data-theme="contrast"] .board-cell.char-target,
-:root[data-theme="contrast"] .board-cell.zoned.char-target { box-shadow: inset 0 0 0 4px #000000, inset 0 0 0 7px #ffffff; }
-:root[data-theme="contrast"] .board-cell.clue-pin,
-:root[data-theme="contrast"] .board-cell.clue-pin.char-target { box-shadow: inset 0 0 0 5px #000000, inset 0 0 0 8px #ffffff, inset 0 0 0 10px #000000; }
+:root[data-theme="contrast"] .board-grid .board-cell.hover-target { box-shadow: inset 0 0 0 4px #000000; }
+:root[data-theme="contrast"] .board-grid .board-cell.char-target { box-shadow: inset 0 0 0 4px #000000, inset 0 0 0 7px #ffffff; }
+:root[data-theme="contrast"] .board-grid .board-cell.clue-pin { box-shadow: inset 0 0 0 5px #000000, inset 0 0 0 8px #ffffff, inset 0 0 0 10px #000000; }
 :root[data-theme="contrast"] .board-grid.hint-active .board-cell:not(.hint-target):not(.hint-info):not(.hint-culprit) { opacity: 0.55; filter: none; }
 
 /* Messages: a symbol up front, a black frame, white ground. */

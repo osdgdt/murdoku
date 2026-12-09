@@ -2,6 +2,7 @@ import { el, clear } from "./dom.js";
 import { objectIcon, isEdgeObjectType, isObjectTypeOccupiable, sideLabel } from "../model/icons.js";
 import { floorStyle } from "../model/textures.js";
 import { cornerCells, wallBetween as modelWallBetween, edgeCells, sealOf } from "../model/grid.js";
+import { roleColor } from "../model/roles.js";
 import { roomColor } from "../skin/paper/rooms.js";
 import { sealIcon, sealLabel } from "../skin/paper/seals.js";
 import { zoneTitle, isWaterZone } from "../model/terrain.js";
@@ -619,8 +620,9 @@ export function renderBoard(
             title: reservedFor ? t("Riservata a: {role}", { role: reservedFor.name }) : t("Casella riservata"),
             "aria-hidden": "true",
           },
-          reservedFor ? [...reservedFor.name][0].toUpperCase() : "◆"
+          el("span", { class: "role-cell-initial" }, reservedFor ? [...reservedFor.name][0].toUpperCase() : "◆")
         );
+        mark.style.setProperty("--role-color", roleColor(roles, cellData.roleCell));
         cellNode.appendChild(mark);
       }
 
@@ -681,6 +683,25 @@ export function renderBoard(
             el("span", {}, zoneDisplayName(zone)),
           ])
         )
+      )
+    );
+  }
+  // which colour of reserved cell belongs to which role
+  const reservedIds = new Set(grid.cells.flat().map((cell) => cell.roleCell));
+  const reservedRoles = (roles?.defs || []).filter((d) => reservedIds.has(d.id));
+  if (showLabels && reservedRoles.length > 0) {
+    container.appendChild(
+      el(
+        "div",
+        { class: "role-legend" },
+        reservedRoles.map((def) => {
+          const item = el("span", { class: "role-legend-item" }, [
+            el("span", { class: "role-legend-swatch" }, [...def.name][0].toUpperCase()),
+            el("span", {}, t("Riservata a: {role}", { role: def.name })),
+          ]);
+          item.style.setProperty("--role-color", roleColor(roles, def.id));
+          return item;
+        })
       )
     );
   }

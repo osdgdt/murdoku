@@ -190,6 +190,10 @@ export const OBJECT_TYPES = {
     icon: paperSvg(OBJECT_ART.camel),
   },
 
+  mine_cart: { label: t("Carrello"), article: "un", occupiable: true, group: "nature", icon: paperSvg(OBJECT_ART.mine_cart) },
+
+  gold: { label: t("Oro"), article: "dell'", group: "nature", icon: paperSvg(OBJECT_ART.gold) },
+
   // The car (see model/cars.js): ONE object on TWO neighbouring cells, a front half and a back half, each one a place a person can
   // be in. `car` says which half; the editor places them together (the palette shows only the front one, as «Auto»).
   car_front: {

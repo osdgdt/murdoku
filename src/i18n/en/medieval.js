@@ -181,6 +181,8 @@ export default {
   Coccodrillo: "Crocodile",
   Cesta: "Basket",
   Papiri: "Papyrus scrolls",
+  Oro: "Gold",
+  Carrello: "Mine cart",
   Cammello: "Camel",
   "Blocco di pietra": "Stone block",
   Cereali: "Grain",

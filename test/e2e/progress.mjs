@@ -9,6 +9,7 @@ import { chromium } from "playwright";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const HARD_CASE = "test/fixtures/hard-9x9.murdoku.json";
+const CLUE_COUNT = 14; // the clues of that case
 const TYPES = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -216,7 +217,7 @@ try {
     { timeout: 60000 }
   );
   const label = await lanesPage.innerText("#validation-panel .progress-label");
-  check("redundant clues: the label counts the clues checked", /\d+\/16/.test(label), label);
+  check("redundant clues: the label counts the clues checked", new RegExp(`\d+/${CLUE_COUNT}`).test(label), label);
   const redundantBar = values(await sample(lanesPage, "#validation-panel", 4, 700));
   check("redundant clues: the bar never goes back", redundantBar.length >= 2 && rises(redundantBar), JSON.stringify(redundantBar));
   await lanesPage.click("#validation-panel .progress-cancel");

@@ -220,6 +220,7 @@ export function renderBoard(
     onLabelHold,
     showLabels = true,
     roles = null, // puzzle.roles: the names of the roles, for the cells reserved to one (see model/roles.js)
+    notes = [], // lines of text under the board, e.g. what a ship of unknown position is (model/terrain.js)
   } = {}
 ) {
   // The board is rebuilt from scratch on every change: remember where the keyboard focus (and the
@@ -686,6 +687,14 @@ export function renderBoard(
       )
     );
   }
+  if (notes.length)
+    container.appendChild(
+      el(
+        "div",
+        { class: "board-notes" },
+        notes.map((note) => el("p", { class: "muted" }, note))
+      )
+    );
   // which colour of reserved cell belongs to which role
   const reservedIds = new Set(grid.cells.flat().map((cell) => cell.roleCell));
   const reservedRoles = (roles?.defs || []).filter((d) => reservedIds.has(d.id));

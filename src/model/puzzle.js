@@ -373,6 +373,8 @@ function validateUntrustedStrings(puzzle, errors) {
     if (z.kind !== undefined && z.kind !== "noble") errors.push(t("Il tipo di una stanza non è valido."));
     if (z.terrain !== undefined && z.terrain !== "water" && z.terrain !== "ship") errors.push(t("Il terreno di una stanza non è valido."));
     if (z.nameHidden !== undefined && z.nameHidden !== true) errors.push(t("Il nome nascosto di una stanza non è valido."));
+    if (z.floating !== undefined && (!z.floating || typeof z.floating !== "object" || Array.isArray(z.floating)))
+      errors.push(t("La nave di posizione ignota di una stanza non è valida."));
   }
   for (const o of Array.isArray(puzzle.grid?.objects) ? puzzle.grid.objects : []) {
     if (!o || typeof o !== "object") {

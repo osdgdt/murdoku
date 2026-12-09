@@ -9,7 +9,7 @@ Righe e colonne partono da 1 e si scrivono "R2C3". Il formato:
 
     {"number": 7, "title": "…",
      "map": ["AAABBB", "AA#B..", …],          una riga per riga; lettera = stanza, "." = fuori dalla mappa, "#" = casella inutilizzabile
-     "rooms": {"A": "Cucina", "B": {"name": "Camera", "noble": true}},            anche "terrain": "water" | "ship"
+     "rooms": {"A": "Cucina", "B": {"name": "Camera", "noble": true}},            anche "terrain": "water" | "ship"; nave di posizione ignota: "floating": [larghezza, altezza]
                                                                                   una stanza «???»: "nameHidden": true (col nome vero), indizio inPlaceNamed {"placeName": "…"}
      "objects": {"barrel": ["R1C1", "R2C3"], "carpet": ["R3C3"]},                 un tappeto sotto un altro oggetto: in "rugs"
      "rugs": {"carpet": ["R4C4"]},

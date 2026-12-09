@@ -6,6 +6,8 @@ import { lineKeyFns, capacityOf } from "../model/sectors.js";
 import { hasRoles } from "../model/roles.js";
 import { solveWithRoles } from "./roles.js";
 import { hasHiddenNames } from "../model/placeNames.js";
+import { hasFloatingShips } from "../model/terrain.js";
+import { solveWithShips } from "./ships.js";
 import { solveWithNames } from "./names.js";
 import { propagate, FORWARD_CHECK_MAX_ROUNDS, FORWARD_CHECK_MAX_EVALUATIONS, FORWARD_CHECK_MAX_SUBSET_OPS } from "./propagation.js";
 
@@ -103,6 +105,7 @@ export const WORK_NODE_WEIGHT = 3;
 // solver/roles.js): placing a person also gives them one of the roles that may stand on that cell, in `puzzle.roleOf`. The same for the places whose
 // name is to be deduced (model/placeNames.js, solver/names.js: `puzzle.nameOf`). Everything else is untouched.
 export function solvePuzzle(puzzle, options = {}) {
+  if (hasFloatingShips(puzzle)) return solveWithShips(puzzle, options, solvePuzzle);
   if (hasHiddenNames(puzzle) && !puzzle.nameOf) return solveWithNames(puzzle, options, solvePuzzle);
   if (hasRoles(puzzle) && !puzzle.roleOf) return solveWithRoles(puzzle, options, solvePuzzle);
   return solvePlacements(puzzle, options);

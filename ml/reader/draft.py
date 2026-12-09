@@ -449,6 +449,8 @@ def assemble(draft: dict) -> tuple[dict | None, list[dict], list[str], list[dict
             zone["kind"] = "noble"
         if room.get("terrain") in ("water", "ship"):
             zone["terrain"] = room["terrain"]
+        if room.get("floating"):  # nave di posizione ignota: [larghezza, altezza]; la mappa la mostra dov'è nella soluzione
+            zone["floating"] = {"width": int(room["floating"][0]), "height": int(room["floating"][1])}
         if room.get("nameHidden"):  # il «???» dei pirati: quale stanza sia si deduce (indizio inPlaceNamed)
             zone["nameHidden"] = True
     objects, grid_cells = [], []

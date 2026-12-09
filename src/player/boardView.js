@@ -8,6 +8,8 @@ import { key, occupiedBy } from "./board.js";
 import { shadeTakenLines, watchBoardHover } from "./boardAids.js";
 import { cellAriaLabel } from "./announcements.js";
 import { t } from "../i18n/i18n.js";
+import { floatingShipZones, hideFloatingShips } from "../model/terrain.js";
+import { zoneDisplayName } from "../model/placeNames.js";
 
 // One note badge: a paper-colored disc ringed in the character's own color with
 // their initial on it, so it reads on ANY floor (the old bare colored letter
@@ -216,8 +218,15 @@ export function renderPlayerBoard(container, puzzle, state, onCellTap, onCellHol
     (name) =>
     (...args) =>
       board.handlers[name]?.(...args);
-  renderBoard(container, puzzle.grid, {
+  renderBoard(container, hideFloatingShips(puzzle.grid), {
     roles: puzzle.roles,
+    notes: floatingShipZones(puzzle.grid).map((zone) =>
+      t("⚓ {name}: nave di {w}×{h} caselle, tutta in acqua e non sugli scogli: sta a te scoprire dov'è.", {
+        name: zoneDisplayName(zone),
+        w: zone.floating.width,
+        h: zone.floating.height,
+      })
+    ),
     onLabelTap: onLineTap ? call("onLineTap") : undefined,
     onLabelHold: onLineHold ? call("onLineHold") : undefined,
     decorateLabel: (node, kind, index) => decorateLabelNode(node, puzzle, state, kind, index, selectedId),

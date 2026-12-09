@@ -128,14 +128,29 @@ export const OBJECT_TYPES = {
   coal: { label: t("Carbone"), article: "del", group: "nature", icon: paperSvg(OBJECT_ART.coal) },
   time_machine: { label: t("Macchina del tempo"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.time_machine) },
 
-  blood_pool: { label: t("Pozza di sangue"), article: "una", occupiable: true, group: "sea", icon: paperSvg(OBJECT_ART.blood_pool) },
+  blood_pool: {
+    label: t("Pozza di sangue"),
+    article: "una",
+    occupiable: true,
+    onlyWhereDrawn: true,
+    group: "sea",
+    icon: paperSvg(OBJECT_ART.blood_pool),
+  },
 
   barrier: { label: t("Barriera"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.barrier) },
-  house: { label: t("Casa"), article: "una", occupiable: true, group: "nature", icon: paperSvg(OBJECT_ART.house) },
+  house: { label: t("Casa"), article: "una", occupiable: true, onlyWhereDrawn: true, group: "nature", icon: paperSvg(OBJECT_ART.house) },
   catapult: { label: t("Catapulta"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.catapult) },
   debris: { label: t("Detriti"), article: "dei", group: "nature", icon: paperSvg(OBJECT_ART.debris) },
 
-  monkey: { label: t("Scimmia"), article: "una", occupiable: true, category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.monkey) },
+  monkey: {
+    label: t("Scimmia"),
+    article: "una",
+    occupiable: true,
+    onlyWhereDrawn: true,
+    category: "animal",
+    group: "nature",
+    icon: paperSvg(OBJECT_ART.monkey),
+  },
   shell: { label: t("Conchiglia"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.shell) },
   cat: { label: t("Gatto"), article: "un", category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.cat) },
   crocodile: { label: t("Coccodrillo"), article: "un", category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.crocodile) },
@@ -146,7 +161,7 @@ export const OBJECT_TYPES = {
 
   bear: { label: t("Orso"), article: "un", category: "animal", group: "nature", icon: paperSvg(OBJECT_ART.bear) },
 
-  boat: { label: t("Barca"), article: "una", occupiable: true, group: "nature", icon: paperSvg(OBJECT_ART.boat) },
+  boat: { label: t("Barca"), article: "una", occupiable: true, onlyWhereDrawn: true, group: "nature", icon: paperSvg(OBJECT_ART.boat) },
 
   column: { label: t("Colonna"), article: "una", group: "nature", icon: paperSvg(OBJECT_ART.column) },
 
@@ -168,6 +183,7 @@ export const OBJECT_TYPES = {
     label: t("Cammello"),
     article: "un",
     occupiable: true,
+    onlyWhereDrawn: true,
     mount: true,
     category: "animal",
     group: "nature",

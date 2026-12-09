@@ -64,13 +64,14 @@ export function enumerateParams(def, puzzle, ownerId) {
         // Only the seals that are really on the map (none on a map without seals: no clue about them).
         if (p.name === "sealKind")
           return p.values.filter((k) => (k === "any" ? hasSeals(puzzle.grid) : sealedCells(puzzle.grid).some((s) => s.seal === k)));
-        // (the halves of a car only where there is one: a map without cars suggests what it always did)
+        // (the halves of a car, and the object types of a single chapter of the book, only where there is one: a map without
+        // them suggests what it always did)
         return enumValuesFor(p, puzzle.grid).filter(
           (v) =>
             v !== "" &&
             v !== "custom" &&
             !p.unsuggested?.includes(v) &&
-            !(p.name === "objectTypeId" && carPartOf(v) && !presentObjectTypes.includes(v))
+            !(p.name === "objectTypeId" && (carPartOf(v) || OBJECT_TYPES[v]?.onlyWhereDrawn) && !presentObjectTypes.includes(v))
         );
       default:
         return null; // multi / clueRef: not enumerated

@@ -1,7 +1,7 @@
 import { el, clear } from "./dom.js";
 import { objectIcon, isEdgeObjectType, isObjectTypeOccupiable, sideLabel } from "../model/icons.js";
 import { floorStyle } from "../model/textures.js";
-import { wallBetween as modelWallBetween, edgeCells, sealOf } from "../model/grid.js";
+import { cornerCells, wallBetween as modelWallBetween, edgeCells, sealOf } from "../model/grid.js";
 import { roomColor } from "../skin/paper/rooms.js";
 import { sealIcon, sealLabel } from "../skin/paper/seals.js";
 import { zoneTitle, isWaterZone } from "../model/terrain.js";
@@ -299,6 +299,16 @@ export function renderBoard(
     const k = `${anchor.cell.row},${anchor.cell.col}`;
     if (!edgesByCell.has(k)) edgesByCell.set(k, []);
     edgesByCell.get(k).push({ obj: o, side: anchor.side });
+  }
+  // An object on the crossing of four cells: drawn once, by the first of them that is drawn, on the corner they share.
+  const cornersByCell = new Map();
+  for (const o of grid.objects) {
+    if (!o.corner) continue;
+    const anchor = cornerCells(grid, o).find((c) => !isBlocked(c));
+    if (!anchor) continue;
+    const k = `${anchor.row},${anchor.col}`;
+    if (!cornersByCell.has(k)) cornersByCell.set(k, []);
+    cornersByCell.get(k).push({ obj: o, at: (anchor.row === o.row ? "b" : "t") + (anchor.col === o.col ? "r" : "l") });
   }
   // Every cell of a room shares one floor: its style is written ONCE per room, as a
   // rule in a <style> element of the board (cells just carry the room's class), not
@@ -632,6 +642,14 @@ export function renderBoard(
           "aria-hidden": "true",
         });
         piece.innerHTML = def.edgeIcon;
+        cellNode.appendChild(piece);
+      }
+
+      for (const { obj, at } of cornersByCell.get(`${r},${c}`) || []) {
+        const def = objectIcon(obj.typeId);
+        if (!def) continue;
+        const piece = el("span", { class: `corner-obj corner-${at}`, title: def.label, "aria-hidden": "true" });
+        piece.innerHTML = def.icon;
         cellNode.appendChild(piece);
       }
 

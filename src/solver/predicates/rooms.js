@@ -131,7 +131,9 @@ export const builders = {
       const nearTargets = targets.filter((t) => isNextTo(puzzle, a, t));
       if (nearTargets.length === 0) return false;
       if (!isComplete) return undefined;
-      const others = targets.some((t) => t.room === true) ? targets : nearTargets;
+      // an object on a crossing is one thing: its other three cells count too
+      const near = new Set(nearTargets.map((t) => t.group).filter(Boolean));
+      const others = targets.some((t) => t.room === true) ? targets : targets.filter((t) => nearTargets.includes(t) || near.has(t.group));
       for (const c of puzzle.characters) {
         if (c.id === ownerId) continue;
         const pos = posOfCharacter(pm, c.id);

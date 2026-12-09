@@ -3,7 +3,7 @@ import { objectIcon, characterIcon, isEdgeObjectType } from "../model/icons.js";
 import { describeClue } from "../model/clueTypes.js";
 import { cluesForCharacter, genericClues, difficultyLabel } from "../model/puzzle.js";
 import { t } from "../i18n/i18n.js";
-import { sealOf } from "../model/grid.js";
+import { cornerCells, sealOf } from "../model/grid.js";
 import { sealIcon } from "../skin/paper/seals.js";
 import { hasRoles, roleName, rolesSummary } from "../model/roles.js";
 import { zoneTitle } from "../model/terrain.js";
@@ -92,6 +92,16 @@ function renderMapGrid(puzzle) {
         if (!def || !def.edgeIcon) continue;
         const piece = el("span", { class: `print-edge print-edge-${o.side || "N"}` });
         piece.innerHTML = def.edgeIcon;
+        cellNode.appendChild(piece);
+      }
+      // an object on a crossing hangs from the bottom right of the first of its four cells (or the next one that is drawn)
+      for (const o of grid.objects) {
+        if (!o.corner) continue;
+        const anchor = cornerCells(grid, o).find((p) => !grid.cells[p.row][p.col].blocked);
+        const def = anchor && anchor.row === r && anchor.col === c ? objectIcon(o.typeId) : null;
+        if (!def) continue;
+        const piece = el("span", { class: `print-corner corner-${(r === o.row ? "b" : "t") + (c === o.col ? "r" : "l")}` });
+        piece.innerHTML = def.icon;
         cellNode.appendChild(piece);
       }
       board.appendChild(cellNode);

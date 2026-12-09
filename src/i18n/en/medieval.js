@@ -143,6 +143,7 @@ export default {
   "sigillo di Anubi": "seal of Anubis",
   "sigillo di Ra": "seal of Ra",
   "Un sigillo non è valido.": "A seal is not valid.",
+  "Un oggetto su un incrocio non è valido.": "An object on a crossing is not valid.",
   "Il percorso di soluzione non è valido ({where}).": "The solution path is not valid ({where}).",
   // The author's own words for a clue (clue.text).
   "Parole dell'indizio": "Words of the clue",

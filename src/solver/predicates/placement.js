@@ -40,6 +40,8 @@ function onSide(puzzle, a, target, side) {
   const allowed = SIDES_OF[side] || (DIRECTIONS.includes(side) ? [side] : null);
   if (!allowed) return true;
   if (target.edge !== true && !sameFloor(puzzle.grid, a, target)) return false;
+  // around a crossing every cell is on two sides of it («north» and «west»)
+  if (target.corner === true) return target.sides.some((s) => allowed.includes(s));
   return allowed.includes(sideOf(a, target));
 }
 

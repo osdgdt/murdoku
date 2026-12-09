@@ -1,6 +1,6 @@
 import { makeId } from "../util/id.js";
 import { createGrid, isOccupiable, isSealKind } from "./grid.js";
-import { isObjectTypeTarget } from "./icons.js";
+import { isEdgeObjectType, isObjectTypeTarget } from "./icons.js";
 import { dropUnknownFromLists } from "./clueRefs.js";
 import { isSafeId, isSafeColor } from "../util/safe.js";
 import { MAX_CLUE_TEXT } from "./clueText.js";
@@ -381,6 +381,7 @@ function validateUntrustedStrings(puzzle, errors) {
     }
     badId("oggetto", o.id);
     for (const way of [o.shaftId, o.linkId, o.carId]) if (way !== undefined) badId("collegamento", way);
+    if (o.corner !== undefined && !isCornerObjectValid(puzzle.grid, o)) errors.push(t("Un oggetto su un incrocio non è valido."));
   }
   for (const cl of Array.isArray(puzzle.clues) ? puzzle.clues : []) {
     if (!cl || typeof cl !== "object") {
@@ -403,6 +404,23 @@ function validateUntrustedStrings(puzzle, errors) {
   } else if (Array.isArray(cells) && cells.some((row) => row.some((cell) => cell.seal !== undefined && !isSealKind(cell.seal)))) {
     errors.push(t("Un sigillo non è valido."));
   }
+}
+
+// An object on a crossing of four cells (model/grid.js cornerCells): all four inside the grid, and no cell holds it.
+function isCornerObjectValid(grid, o) {
+  const { rows, cols } = grid.size || {};
+  const inside = (value, max) => Number.isInteger(value) && value >= 0 && value < max - 1;
+  return (
+    o.corner === true &&
+    o.side === undefined &&
+    !isEdgeObjectType(o.typeId) &&
+    inside(o.row, rows) &&
+    inside(o.col, cols) &&
+    !(
+      Array.isArray(grid.cells) &&
+      grid.cells.some((row) => Array.isArray(row) && row.some((c) => c?.objectId === o.id || c?.rugId === o.id))
+    )
+  );
 }
 
 export function validatePuzzleShape(puzzle) {

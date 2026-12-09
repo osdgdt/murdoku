@@ -1,7 +1,7 @@
 import { isAdjacent } from "../../util/geometry.js";
 import { sameFloor } from "../../model/sectors.js";
 import { joinedByWay } from "../../model/floors.js";
-import { cellAt, edgeCells, isUsable, isOccupiable, objectsAtCell } from "../../model/grid.js";
+import { cornerCells, cellAt, edgeCells, isUsable, isOccupiable, objectsAtCell } from "../../model/grid.js";
 import { isObjectTypeTarget, objectTypeIdsOf, isObjectTypeSeat, isObjectTypeMount, isEdgeObjectType } from "../../model/icons.js";
 import { idsOf } from "../../model/targetSets.js";
 import { isRoleTarget, parseRoleTarget } from "../../model/roleTargets.js";
@@ -30,7 +30,20 @@ export function posOfCharacter(placementMap, characterId) {
 // border of the map): it counts as being in each of those cells that a person
 // can stand in, so its positions are flagged `edge: true`. Always fresh objects —
 // callers must never mutate the placement map's.
+// An object on a crossing (`corner`) works the same way for its four cells; `sides` says where each lies from it, `group`
+// that they are the four of one object.
 export function objectPositions(puzzle, obj) {
+  if (obj.corner === true) {
+    return cornerCells(puzzle.grid, obj)
+      .filter((c) => isUsable(puzzle.grid, c.row, c.col))
+      .map((c) => ({
+        row: c.row,
+        col: c.col,
+        corner: true,
+        group: obj.id,
+        sides: [c.row === obj.row ? "north" : "south", c.col === obj.col ? "west" : "east"],
+      }));
+  }
   if (!isEdgeObjectType(obj.typeId)) return [{ row: obj.row, col: obj.col }];
   return edgeCells(puzzle.grid, obj)
     .filter((c) => isUsable(puzzle.grid, c.row, c.col))
@@ -54,7 +67,8 @@ function wallSideFrom(obj, c) {
 export function isNextTo(puzzle, a, target) {
   // A door/window is next to whoever stands in either cell it lies between (they
   // may be in different rooms: the piece is in the wall between them).
-  if (target.edge === true) return a.row === target.row && a.col === target.col;
+  // The same for an object on a crossing and the four cells around it.
+  if (target.edge === true || target.corner === true) return a.row === target.row && a.col === target.col;
   // across floors only the stairs and the lift lead: whoever stands on one end is next to the other ends (a person or the
   // stairs / the lift itself). A room is only touched from outside on the same floor.
   if (!sameFloor(puzzle.grid, a, target)) return target.room !== true && joinedByWay(puzzle.grid, a, target);

@@ -1168,10 +1168,10 @@ const RUNNERS = {
   finishedBoard(ctx, state, rec) {
     if (!ctx.infos.some((i) => i.group === "finished")) return 0;
     const unplaced = unplacedCharacters(ctx, state);
-    if (unplaced.length > FINISHED_MAX_OPEN) return 0;
+    if (unplaced.length > FINISHED_MAX_OPEN) return probeFinished(ctx, state, rec, unplaced);
     let combos = 1;
     for (const c of unplaced) combos *= state.domains.get(c.id).length;
-    if (combos > FINISHED_MAX_COMBINATIONS) return 0;
+    if (combos > FINISHED_MAX_COMBINATIONS) return probeFinished(ctx, state, rec, unplaced);
     // every complete arrangement of the open characters that breaks no clue
     const alive = unplaced.map(() => new Set());
     const map = new Map(state.confirmed);
@@ -1220,6 +1220,7 @@ const RUNNERS = {
   // `exhaustive` is not a reasoning that rules cells out: see humanSolve.
 };
 
+<<<<<<< HEAD
 // «Exactly N people have this property» read on what each open person can still do, not only on one placement at a time: a
 // person certainly has it when every cell they can still take gives it, certainly not when none does. When as many people as the
 // clue wants already certainly have it, nobody else may take a cell that gives it; when only that many can still have it, they
@@ -1272,6 +1273,74 @@ function countByProperty(ctx, state, rec, infos) {
       record(ctx, rec, "globalCount", { characterId: character.id, eliminated: removed, clueIds: [info.clue.id] });
       if (state.dead) return total;
     }
+=======
+// The clues that speak of the whole scene (exactly N in each room, somebody with this role, A or B, counts next to things...)
+// when too many people are still open to count every arrangement: each cell of each open person is tried on its own. The cell
+// is out when NO way of placing the others (in the cells they can still take, never two in a row or column) keeps every clue
+// from being broken, looked for one at a time, giving up a cell's search past a few steps (then the cell stays: nothing is
+// ruled out that is not proved impossible). A clue says "broken" on a partial board only when nothing placed later can mend
+// it, so the search drops a way at the first clue that does.
+const PROBE_NODES = 400;
+const PROBE_WORK = 30000; // per call
+const PROBE_TOTAL = 300000; // in a whole solve: past it the cells are left to the other reasonings
+function probeFinished(ctx, state, rec, unplaced) {
+  const finished = ctx.infos.filter((i) => i.group === "finished");
+  const watching = (id) => ctx.infos.filter((i) => i.dep.all || i.dep.ids.has(id));
+  if ((ctx.probed ?? 0) > PROBE_TOTAL) return 0;
+  const started = ctx.work;
+  const bySize = (a, b) => state.domains.get(a.id).length - state.domains.get(b.id).length;
+  let total = 0;
+  for (const character of [...unplaced].sort(bySize)) {
+    if (state.dead || ctx.work - started > PROBE_WORK) break;
+    const removed = [];
+    for (const cell of state.domains.get(character.id)) {
+      if (ctx.work - started > PROBE_WORK) break;
+      const map = new Map(state.confirmed);
+      const taken = makeLineTracker(ctx);
+      for (const { row, col } of map.values()) taken.add(row, col);
+      if (taken.has(cell.row, cell.col)) continue; // another reasoning takes this one out
+      map.set(character.id, cell);
+      taken.add(cell.row, cell.col);
+      const rest = unplaced.filter((c) => c.id !== character.id).sort(bySize);
+      let nodes = 0;
+      let gaveUp = false;
+      const holds = (id) => {
+        for (const info of watching(id)) {
+          ctx.tick();
+          if (info.predicate(map, false) === false) return false;
+        }
+        return true;
+      };
+      const walk = (i) => {
+        if (i === rest.length) {
+          for (const info of ctx.infos) {
+            ctx.tick();
+            if (info.predicate(map, true) === false) return false;
+          }
+          return true;
+        }
+        for (const next of state.domains.get(rest[i].id)) {
+          if (taken.has(next.row, next.col)) continue;
+          if (++nodes > PROBE_NODES) {
+            gaveUp = true;
+            return true; // not decided: the cell stays
+          }
+          map.set(rest[i].id, next);
+          taken.add(next.row, next.col);
+          const ok = holds(rest[i].id) && walk(i + 1);
+          taken.delete(next.row, next.col);
+          map.delete(rest[i].id);
+          if (ok) return true;
+        }
+        return false;
+      };
+      const mended = holds(character.id) && walk(0);
+      if (!mended && !gaveUp) removed.push(cell);
+    }
+    ctx.probed = (ctx.probed ?? 0) + (ctx.work - started);
+    if (removed.length === 0) continue;
+    total += removeCells(state, character.id, removed);
+    record(ctx, rec, "finishedBoard", { characterId: character.id, eliminated: removed, clueIds: finished.map((i) => i.clue.id) });
   }
   return total;
 }

@@ -177,6 +177,14 @@ export const FRONTIER_OBJECT_ART = {
     L(`<path d="M10 40C10 30 18 30 22 28C24 16 34 16 38 28C42 30 50 28 50 36C50 46 14 48 10 40Z"/>`, "#cf9a52") +
     L(`<path d="M44 34C50 28 48 14 54 10L62 14 60 20 55 20C55 30 54 38 48 40Z"/>`, "#cf9a52", 1.4) +
     `<circle cx="56" cy="14" r="1.6" fill="#231610"/>`,
+  mine_cart:
+    L(`<path d="M10 28H54L50 48H14Z"/>`, "#8a6a45", 1.4) +
+    L(`<rect x="8" y="24" width="48" height="6" rx="2"/>`, "#6e5236") +
+    `<circle cx="20" cy="52" r="5" fill="#4a4a4a"/><circle cx="44" cy="52" r="5" fill="#4a4a4a"/><circle cx="20" cy="52" r="1.6" fill="#bdbdbd"/><circle cx="44" cy="52" r="1.6" fill="#bdbdbd"/>`,
+  gold:
+    L(`<path d="M8 50L18 34H46L56 50Z"/>`, "#e2b73a", 1.4) +
+    L(`<path d="M20 34L26 24H38L44 34Z"/>`, "#f1cd5c") +
+    `<path d="M24 44H40" stroke="#b58a1c" stroke-width="2" stroke-linecap="round"/>`,
   mammoth:
     L(`<rect x="14" y="40" width="9" height="16" rx="3"/><rect x="37" y="40" width="9" height="16" rx="3"/>`, "#5e3d28", 1) +
     L(`<path d="M6 36C6 18 22 8 36 14C48 12 58 22 56 36C50 46 20 50 6 36Z"/>`, "#80553a") +

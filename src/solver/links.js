@@ -5,6 +5,7 @@
 //    other who could stand there. Only the where is looked at here, not who: that stays with the clue itself.
 // Nothing here decides a clue: a cell is dropped only when the clue could not hold whatever happens next.
 import { buildPredicate } from "./predicates/index.js";
+import { personHasProperty } from "./predicates/helpers.js";
 
 // the params that say WHO counts: without them the clue asks for anybody in that place
 const WHO = ["property", "targetId", "objectTypeId", "personIds", "customClue", "conditions", "conditionJoiner"];
@@ -51,9 +52,25 @@ export function buildLinks(puzzle, entries) {
       const gender = ["male", "female"].includes(clue.params?.property) ? clue.params.property : null;
       const partners = puzzle.characters.filter((c) => c.id !== ownerId && (!gender || c.gender === gender)).map((c) => c.id);
       if (partners.length === 0) continue;
-      const anybody = puzzle.characters.find((c) => c.id !== ownerId).id;
-      const fits = table(ownerId, anybody, (pm) => where(pm, false) === true);
-      links.push({ id: ownerId, partners, fits: (cell, _partner, other) => fits(cell, other), needed: true });
+      const anybody = puzzle.characters.find((c) => c.id !== ownerId);
+      // What the witness must be, when that depends only on where they stand («accanto a della dinamite»), not on who they are
+      // or on the roles still being chosen: a cell that can never have such a witness is no use. Not asked for a gender or a
+      // list of people (those are settled per person) and judged without roles (unknown: never a reason to say no).
+      const generic = clue.params?.property && !/male|female|oneOf/.test(JSON.stringify(WHO.map((k) => clue.params[k])));
+      const blind = { ...puzzle, roleOf: undefined };
+      const cellOk = new Map();
+      const witnessOk = (cell) => {
+        if (!generic) return true;
+        const key = cell.row * cols + cell.col;
+        if (!cellOk.has(key)) {
+          scratch.clear();
+          scratch.set(anybody.id, cell);
+          cellOk.set(key, personHasProperty(blind, scratch, anybody, clue.params, false) !== false);
+        }
+        return cellOk.get(key);
+      };
+      const fits = table(ownerId, anybody.id, (pm) => where(pm, false) === true);
+      links.push({ id: ownerId, partners, fits: (cell, _partner, other) => witnessOk(other) && fits(cell, other), needed: true });
       continue;
     }
     // two named people, and nothing that depends on the roles still being chosen

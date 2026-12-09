@@ -871,4 +871,8 @@ export default {
     "GitHub refused the key: it has expired or cannot read this repository.",
   "Repository o file non trovato (o la chiave non lo vede).": "Repository or file not found (or the key cannot see it).",
   "GitHub ha risposto con un errore ({n}).": "GitHub answered with an error ({n}).",
+  "File (separati da virgola)": "Files (separated by commas)",
+  "Le mie raccolte": "My collections",
+  "I file devono essere dei .json dentro il repository.": "The files must be .json files inside the repository.",
+  "Repository o file non trovato (o la chiave non lo vede): {path}": "Repository or file not found (or the key cannot see it): {path}",
 };

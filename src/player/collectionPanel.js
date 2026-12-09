@@ -3,12 +3,12 @@ import { el } from "../util/dom.js";
 import { difficultyLabel } from "../model/puzzle.js";
 import { formatElapsed } from "../util/time.js";
 import * as store from "../storage/puzzleStore.js";
-import { getCollection, importCollection, removeCollection } from "../storage/collectionStore.js";
-import { DEFAULT_PATH, DEFAULT_REPO, getSource, removeSource, saveSource, syncPrivateCollection } from "../storage/privateSource.js";
+import { getCollections, importCollection, removeCollection } from "../storage/collectionStore.js";
+import { DEFAULT_PATHS, DEFAULT_REPO, getSource, removeSource, saveSource, syncPrivateCollection } from "../storage/privateSource.js";
 import { t } from "../i18n/i18n.js";
 
 export function renderCollectionSection(onChange) {
-  const collection = getCollection();
+  const collections = getCollections();
   const message = el("div", { class: "result-banner hint-error hidden", role: "alert" });
   const input = el("input", {
     type: "file",
@@ -50,7 +50,10 @@ export function renderCollectionSection(onChange) {
   if (source) sync(false);
   const connect = el("form", { class: "private-source hidden" }, [
     el("label", {}, [t("Repository privato"), el("input", { name: "repo", value: source?.repo ?? DEFAULT_REPO, autocomplete: "off" })]),
-    el("label", {}, [t("File"), el("input", { name: "path", value: source?.path ?? DEFAULT_PATH, autocomplete: "off" })]),
+    el("label", {}, [
+      t("File (separati da virgola)"),
+      el("input", { name: "paths", value: (source?.paths ?? DEFAULT_PATHS).join(", "), autocomplete: "off" }),
+    ]),
     el("label", {}, [
       t("Chiave di sola lettura"),
       el("input", {
@@ -66,7 +69,7 @@ export function renderCollectionSection(onChange) {
     e.preventDefault();
     const form = new FormData(connect);
     try {
-      saveSource({ repo: form.get("repo"), path: form.get("path"), token: form.get("token") || source?.token });
+      saveSource({ repo: form.get("repo"), paths: form.get("paths"), token: form.get("token") || source?.token });
       await sync(true);
       connect.classList.add("hidden");
     } catch (err) {
@@ -75,51 +78,61 @@ export function renderCollectionSection(onChange) {
     }
   });
   const header = el("div", { class: "saved-list-header" }, [
-    el("h2", {}, collection ? collection.title : t("La mia raccolta")),
+    el("h2", {}, collections.length > 1 ? t("Le mie raccolte") : (collections[0]?.title ?? t("La mia raccolta"))),
     el("button", { type: "button", onClick: () => input.click() }, t("⬆ Importa raccolta")),
     el("button", { type: "button", onClick: () => connect.classList.toggle("hidden") }, t("🔑 Raccolta privata")),
     source ? el("button", { type: "button", onClick: () => sync(true) }, t("↻ Aggiorna")) : null,
-    collection
-      ? el(
+  ]);
+  const rows = (collections.length ? store.list() : []).reduce((map, entry) => map.set(entry.id, entry), new Map());
+  const listOf = (collection) => {
+    const panel = el("div", { class: "panel library-list" });
+    for (const id of collection.ids) {
+      const entry = rows.get(id);
+      if (!entry) continue;
+      panel.appendChild(
+        el("div", { class: "saved-row" }, [
+          el("div", {}, [
+            el("span", { class: "title" }, [
+              entry.completed ? el("span", { class: "completed-badge", title: t("Completato") }, "✓") : null,
+              String(entry.title ?? ""),
+            ]),
+            entry.difficulty
+              ? el("span", { class: `difficulty-badge difficulty-${entry.difficulty}` }, difficultyLabel(entry.difficulty))
+              : null,
+            entry.bestTimeSeconds != null
+              ? el("span", { class: "best-time-badge", title: t("Miglior tempo") }, `⏱ ${formatElapsed(entry.bestTimeSeconds)}`)
+              : null,
+          ]),
+          el("div", { class: "actions" }, [
+            el("a", { class: "play", href: `player.html?id=${encodeURIComponent(id)}` }, entry.completed ? t("Rigioca") : t("Gioca")),
+          ]),
+        ])
+      );
+    }
+    return panel;
+  };
+  // one block for each collection: its name (when there are several), a button to take it away, and its cases
+  const blocks = collections.map((collection) =>
+    el("div", { class: "collection-block" }, [
+      el("div", { class: "saved-list-header" }, [
+        collections.length > 1 ? el("h3", {}, collection.title) : null,
+        el(
           "button",
           {
             type: "button",
             onClick: () => {
               if (!confirm(t("Togliere la raccolta da questo browser? I progressi dei suoi casi si perdono."))) return;
-              removeCollection();
+              removeCollection(collection.key);
               onChange();
             },
           },
           t("🗑 Rimuovi")
-        )
-      : null,
-  ]);
-  const rows = (collection ? store.list() : []).reduce((map, entry) => map.set(entry.id, entry), new Map());
-  const panel = el("div", { class: "panel library-list" });
-  for (const id of collection?.ids ?? []) {
-    const entry = rows.get(id);
-    if (!entry) continue;
-    panel.appendChild(
-      el("div", { class: "saved-row" }, [
-        el("div", {}, [
-          el("span", { class: "title" }, [
-            entry.completed ? el("span", { class: "completed-badge", title: t("Completato") }, "✓") : null,
-            String(entry.title ?? ""),
-          ]),
-          entry.difficulty
-            ? el("span", { class: `difficulty-badge difficulty-${entry.difficulty}` }, difficultyLabel(entry.difficulty))
-            : null,
-          entry.bestTimeSeconds != null
-            ? el("span", { class: "best-time-badge", title: t("Miglior tempo") }, `⏱ ${formatElapsed(entry.bestTimeSeconds)}`)
-            : null,
-        ]),
-        el("div", { class: "actions" }, [
-          el("a", { class: "play", href: `player.html?id=${encodeURIComponent(id)}` }, entry.completed ? t("Rigioca") : t("Gioca")),
-        ]),
-      ])
-    );
-  }
+        ),
+      ]),
+      listOf(collection),
+    ])
+  );
   if (source)
     connect.appendChild(el("button", { type: "button", onClick: () => (removeSource(), onChange()) }, t("Scollega questo dispositivo")));
-  return el("section", { class: "collection-section" }, [header, input, connect, status, message, collection ? panel : null]);
+  return el("section", { class: "collection-section" }, [header, input, connect, status, message, ...blocks]);
 }

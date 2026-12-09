@@ -1,4 +1,4 @@
-// A private collection of cases (e.g. the ones transcribed from a book one owns): one file with many cases, built by
+// Private collections of cases (e.g. the ones transcribed from a book one owns): one file with many cases, built by
 // tools/make-collection.mjs and imported from the player. Nothing of it is part of the app or leaves this browser: the cases
 // are saved like any other puzzle, and listed apart, in the order of the file.
 import * as store from "./puzzleStore.js";
@@ -10,18 +10,57 @@ import { t } from "../i18n/i18n.js";
 
 export const COLLECTION_ID_PREFIX = "coll_";
 export const COLLECTION_FORMAT = "murdoku-collection";
-const INDEX_KEY = "murdoku:collection";
+const LEGACY_KEY = "murdoku:collection"; // the single collection of the first version
+const LIST_KEY = "murdoku:collections";
 const MAX_COLLECTION_BYTES = 20 * 1024 * 1024;
 
 export const isCollectionPuzzleId = (id) => typeof id === "string" && id.startsWith(COLLECTION_ID_PREFIX);
 
-export function getCollection() {
-  const found = readJson(INDEX_KEY, null);
-  return found && Array.isArray(found.ids) ? found : null;
+const slug = (title) =>
+  String(title ?? "")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "raccolta";
+
+// The id a case has in this browser: its own number inside its collection, so two books that both number their cases from 1
+// do not meet. «coll_001» of «Murdoku 2» is «coll_murdoku-2_001».
+const localId = (key, fileId) => `coll_${key}_${fileId.replace(/^coll_/, "")}`;
+
+function moveCase(from, to) {
+  const puzzle = store.get(from);
+  if (!puzzle) return;
+  const progress = store.getProgress(from);
+  store.save({ ...puzzle, id: to });
+  if (progress) store.saveProgress(to, progress);
+  store.remove(from);
+}
+
+// The collections of this browser: [{ key, title, ids }], in the order they were added. The one of the first version (a single
+// collection, cases «coll_001»…) is brought over on the first look, with what the player did on each case.
+export function getCollections() {
+  const legacy = readJson(LEGACY_KEY, null);
+  const list = readJson(LIST_KEY, []);
+  const collections = Array.isArray(list) ? list : [];
+  if (legacy && Array.isArray(legacy.ids)) {
+    const key = slug(legacy.title);
+    const ids = legacy.ids.map((id) => localId(key, id));
+    legacy.ids.forEach((id, i) => moveCase(id, ids[i]));
+    const at = collections.findIndex((c) => c.key === key);
+    const moved = { key, title: String(legacy.title ?? "").slice(0, 80), ids };
+    if (at >= 0) collections[at] = moved;
+    else collections.push(moved);
+    writeJson(LIST_KEY, collections);
+    remove(LEGACY_KEY);
+  }
+  return collections.filter((c) => c && typeof c.key === "string" && Array.isArray(c.ids));
 }
 
 // Reads the text of a collection file and saves its cases. Every case is checked before anything is written. A case already
-// there keeps what the player did with it (solved, best time, the pieces on the board). Returns how many cases it holds.
+// there keeps what the player did with it (solved, best time, the pieces on the board). A collection with the same title is
+// replaced (not another one added); a different title is a collection of its own. Returns how many cases it holds.
 export function importCollection(text) {
   if (text.length > MAX_COLLECTION_BYTES) throw new Error(t("File troppo grande."));
   let data;
@@ -39,15 +78,29 @@ export function importCollection(text) {
       throw new Error(t("La raccolta contiene un caso non valido: ") + `${puzzle.title ?? "?"} ${errors.join(" ")}`);
     return puzzle;
   });
+  const title = String(data.title || t("La mia raccolta")).slice(0, 80);
+  const key = slug(title);
+  const collections = getCollections();
   for (const puzzle of puzzles) {
-    const before = store.get(puzzle.id);
-    store.save(before ? { ...puzzle, completed: before.completed, bestTimeSeconds: before.bestTimeSeconds } : puzzle);
+    const id = localId(key, puzzle.id);
+    const before = store.get(id);
+    store.save(before ? { ...puzzle, id, completed: before.completed, bestTimeSeconds: before.bestTimeSeconds } : { ...puzzle, id });
   }
-  writeJson(INDEX_KEY, { title: String(data.title || t("La mia raccolta")).slice(0, 80), ids: puzzles.map((p) => p.id) });
+  const entry = { key, title, ids: puzzles.map((p) => localId(key, p.id)) };
+  const at = collections.findIndex((c) => c.key === key);
+  if (at >= 0) collections[at] = entry;
+  else collections.push(entry);
+  writeJson(LIST_KEY, collections);
   return puzzles.length;
 }
 
-export function removeCollection() {
-  for (const id of getCollection()?.ids ?? []) store.remove(id);
-  remove(INDEX_KEY);
+export function removeCollection(key) {
+  const collections = getCollections();
+  const found = collections.find((c) => c.key === key);
+  if (!found) return;
+  for (const id of found.ids) store.remove(id);
+  writeJson(
+    LIST_KEY,
+    collections.filter((c) => c.key !== key)
+  );
 }

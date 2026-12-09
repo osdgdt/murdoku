@@ -85,6 +85,18 @@ function peopleInSentence(params, puzzle, negated) {
 }
 
 // "Exactly 2 people are next to a table" (+ ", always the same one" when they must all be at the same target) and its negation.
+function carNeighboursSentence(params, puzzle, negated) {
+  const count = Number.isFinite(params.count) ? params.count : 1;
+  const what = params.property
+    ? lowerFirst(exactlyNWithPropertySentence({ ...params, count }, puzzle).replace(/\.$/, ""))
+    : count === 1
+      ? t("esattamente una persona")
+      : t("esattamente {count} persone", { count });
+  return negated
+    ? t("Non è vero che è in un'auto con accanto: {what}.", { what })
+    : t("È in un'auto. Accanto a quell'auto: {what}.", { what });
+}
+
 function peopleNearSentence(params, puzzle, negated) {
   const count = Number.isFinite(params.count) ? params.count : 1;
   const v = targetLabel(puzzle, params.targetId);
@@ -364,6 +376,17 @@ export const SCENE_CLUES = {
   },
   // «Due persone erano accanto a un tavolo»: any number of people (not just one), next to ANY of the targets, or always next to
   // the same one (`together: "same"`: one of the tables has exactly that many people around it).
+  // «Era in una diligenza, accanto a cui c'era esattamente un fuorilegge»: the owner stands on a car and, around THAT car (both
+  // halves), exactly N people (optionally with a property) stand, the owner and whoever is on the car itself not counted.
+  carNeighbours: {
+    label: t("È in un'auto, e accanto a quell'auto ci sono esattamente N persone"),
+    params: [
+      ...withCompare({ name: "count", kind: "number", min: 0, default: 1, label: t("Quante persone (0 = nessuno)") }),
+      ...optionalPropertyParams,
+    ],
+    describe: (params, puzzle) => carNeighboursSentence(params, puzzle, false),
+    negatedDescribe: (params, puzzle) => carNeighboursSentence(params, puzzle, true),
+  },
   peopleNear: {
     scope: "generic",
     label: t("Esattamente N persone sono accanto a"),

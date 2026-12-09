@@ -366,4 +366,6 @@ export default {
   "📖 Glossario di questo caso": "📖 Glossary of this case",
   "Fra le cose accanto al personaggio (sopra, sotto, a destra o a sinistra), un tipo di oggetto o di animale ce n'è esattamente il numero indicato: due piante, due cavalli… Le cose di tipo diverso non si sommano.":
     "Among the things next to the character (above, below, right or left), one kind of object or animal has exactly the given number: two plants, two horses… Things of different kinds are not added up.",
+  "Il personaggio sta su un'auto (su una delle sue due metà) e intorno a quell'auto, accanto a una delle sue due metà, c'è esattamente il numero di persone indicato. Non contano lui né chi sta sull'auto stessa. Si può chiedere anche una proprietà, per esempio «un fuorilegge».":
+    "The character is on a car (on one of its two halves) and around that car, next to one of its two halves, there are exactly the given number of people. They do not count, nor does anyone on the car itself. A property can also be asked, for example “an outlaw”.",
 };

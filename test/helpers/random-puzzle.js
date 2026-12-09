@@ -20,6 +20,7 @@ export function rng(seed) {
 // (and so change every case), so they stay out of the random pool and have a test of their own (test-nature.js...).
 export const NEWER_TYPE_IDS = new Set([
   "nextToSameKind",
+  "carNeighbours",
   "everyObjectTypeNear",
   "onSeal",
   "nextToWall",

@@ -792,6 +792,27 @@ export const ENTRIES = [
     falseCast: { a: [3, 0] },
   },
   {
+    id: "carNeighbours",
+    type: "carNeighbours",
+    family: "near",
+    owner: "a",
+    params: { count: 1 },
+    explain: () =>
+      t(
+        "Il personaggio sta su un'auto (su una delle sue due metà) e intorno a quell'auto, accanto a una delle sue due metà, c'è esattamente il numero di persone indicato. Non contano lui né chi sta sull'auto stessa. Si può chiedere anche una proprietà, per esempio «un fuorilegge»."
+      ),
+    world: {
+      map: ONE_ROOM,
+      cars: [
+        [
+          [1, 1],
+          [2, 1],
+        ],
+      ],
+      cast: { b: { at: [2, 2] }, c: { at: [4, 0] } },
+    },
+  },
+  {
     id: "nextToEmptyCar",
     type: "nextToEmptyCar",
     family: "rooms",

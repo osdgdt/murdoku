@@ -31,6 +31,7 @@ export const CLUE_FAMILIES = [
     types: [
       "adjacent",
       "nextToSameKind",
+      "carNeighbours",
       "diagonal",
       "between",
       "facing",

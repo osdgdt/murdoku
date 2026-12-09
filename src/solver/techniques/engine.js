@@ -1220,7 +1220,6 @@ const RUNNERS = {
   // `exhaustive` is not a reasoning that rules cells out: see humanSolve.
 };
 
-<<<<<<< HEAD
 // «Exactly N people have this property» read on what each open person can still do, not only on one placement at a time: a
 // person certainly has it when every cell they can still take gives it, certainly not when none does. When as many people as the
 // clue wants already certainly have it, nobody else may take a cell that gives it; when only that many can still have it, they
@@ -1273,7 +1272,10 @@ function countByProperty(ctx, state, rec, infos) {
       record(ctx, rec, "globalCount", { characterId: character.id, eliminated: removed, clueIds: [info.clue.id] });
       if (state.dead) return total;
     }
-=======
+  }
+  return total;
+}
+
 // The clues that speak of the whole scene (exactly N in each room, somebody with this role, A or B, counts next to things...)
 // when too many people are still open to count every arrangement: each cell of each open person is tried on its own. The cell
 // is out when NO way of placing the others (in the cells they can still take, never two in a row or column) keeps every clue

@@ -18,6 +18,7 @@ import { isOccupiable } from "../../model/grid.js";
 import { hasRoles } from "../../model/roles.js";
 import { lineKeyFns } from "../../model/sectors.js";
 import { hasHiddenNames } from "../../model/placeNames.js";
+import { hasFloatingShips } from "../../model/terrain.js";
 
 // Enough for every step the human solver takes on the book cases (a few thousand evaluations each, the hard ones a few
 // hundred thousand); a step that needs more is reported as "unknown", never as true.
@@ -147,7 +148,7 @@ export function entailmentContext(puzzle) {
   const cells = [];
   const { rows, cols } = puzzle.grid.size;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (isOccupiable(puzzle.grid, r, c)) cells.push({ row: r, col: c });
-  const plain = !hasRoles(puzzle) && !hasHiddenNames(puzzle);
+  const plain = !hasRoles(puzzle) && !hasHiddenNames(puzzle) && !hasFloatingShips(puzzle);
   return { puzzle, cells, plain, predicates: plain ? buildPredicates(puzzle) : null, pool: [] };
 }
 

@@ -395,4 +395,13 @@ export default {
   "— da scegliere —": "— to choose —",
   "nessun ruolo": "no role",
   "Ruolo di {name}": "Role of {name}",
+  // a ship of unknown position (model/terrain.js)
+  "La nave di posizione ignota di una stanza non è valida.": "The unknown-position ship of a room is not valid.",
+  "Una nave di posizione ignota deve essere una nave con larghezza e altezza.":
+    "A ship of unknown position must be a ship with a width and a height.",
+  "Una nave di posizione ignota ha bisogno dell'Acqua su cui stare.": "A ship of unknown position needs Water to float on.",
+  "La nave di posizione ignota deve occupare un rettangolo di {w}×{h} caselle (la posizione della soluzione).":
+    "The unknown-position ship must fill a {w}×{h} rectangle of cells (its place in the solution).",
+  "⚓ {name}: nave di {w}×{h} caselle, tutta in acqua e non sugli scogli: sta a te scoprire dov'è.":
+    "⚓ {name}: a ship of {w}×{h} cells, entirely on the water and not over rocks: it is up to you to find where it is.",
 };

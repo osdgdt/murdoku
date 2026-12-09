@@ -70,6 +70,14 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 async function newContext(cores) {
   const context = await browser.newContext({ locale: "en-US", viewport: { width: 1200, height: 900 }, serviceWorkers: "block" });
   await context.addInitScript(`Object.defineProperty(navigator, "hardwareConcurrency", { get: () => ${cores} });`);
+  // The solver is fast enough to finish the case before a person could press Cancel, so the search is slowed down here: every
+  // 256 nodes (where it looks at the clock) it also waits a few milliseconds. Only this test's copy of the file is changed.
+  await context.route("**/src/solver/solver.js", async (route) => {
+    const response = await route.fetch();
+    const check = "if ((nodesVisited & 255) !== 0) return false;";
+    const body = (await response.text()).replace(check, `${check} for (const end = performance.now() + 6; performance.now() < end; );`);
+    await route.fulfill({ response, body });
+  });
   return context;
 }
 try {

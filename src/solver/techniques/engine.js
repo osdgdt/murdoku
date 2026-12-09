@@ -35,7 +35,8 @@ import { looseNumbers } from "../../model/clueTypes.js";
 // can only be judged when the board is complete (finishedBoard) have their own reasonings.
 import { buildPredicates } from "../predicates/index.js";
 import { dependenciesOf } from "../predicates/dependencies.js";
-import { isNextTo, personHasProperty, resolveTargetPositions, victimId, zoneAt } from "../predicates/helpers.js";
+import { isNextTo, resolveTargetPositions, victimId, zoneAt } from "../predicates/helpers.js";
+import { countByProperty, probeFinished } from "./wholeScene.js";
 import { buildPredicate } from "../predicates/index.js";
 import { applyNakedSubsets, createOpsBudget, PROPAGATION_MAX_SUBSET_OPS } from "../propagation.js";
 import { lineKeyFns, makeLineTracker, sharedAxes, hasFloors, localRow } from "../../model/sectors.js";
@@ -1160,7 +1161,7 @@ const RUNNERS = {
   globalCount(ctx, state, rec) {
     const infos = ctx.infos.filter((i) => i.group === "globalCount");
     const total = eliminateByEvaluation(ctx, state, rec, "globalCount", () => infos);
-    return total + (state.dead ? 0 : countByProperty(ctx, state, rec, infos));
+    return total + (state.dead ? 0 : countByProperty(ctx, state, rec, infos, { removeCells, record }));
   },
 
   // The clues that only speak when the board is complete: with few characters left, a cell is out when NO way of placing the
@@ -1168,10 +1169,10 @@ const RUNNERS = {
   finishedBoard(ctx, state, rec) {
     if (!ctx.infos.some((i) => i.group === "finished")) return 0;
     const unplaced = unplacedCharacters(ctx, state);
-    if (unplaced.length > FINISHED_MAX_OPEN) return 0;
+    if (unplaced.length > FINISHED_MAX_OPEN) return probeFinished(ctx, state, rec, unplaced, { removeCells, record });
     let combos = 1;
     for (const c of unplaced) combos *= state.domains.get(c.id).length;
-    if (combos > FINISHED_MAX_COMBINATIONS) return 0;
+    if (combos > FINISHED_MAX_COMBINATIONS) return probeFinished(ctx, state, rec, unplaced, { removeCells, record });
     // every complete arrangement of the open characters that breaks no clue
     const alive = unplaced.map(() => new Set());
     const map = new Map(state.confirmed);
@@ -1219,62 +1220,6 @@ const RUNNERS = {
   },
   // `exhaustive` is not a reasoning that rules cells out: see humanSolve.
 };
-
-// «Exactly N people have this property» read on what each open person can still do, not only on one placement at a time: a
-// person certainly has it when every cell they can still take gives it, certainly not when none does. When as many people as the
-// clue wants already certainly have it, nobody else may take a cell that gives it; when only that many can still have it, they
-// all must (the cells that do not give it go). Only «true» and «false» answers are used: an «it depends on the others» one is
-// left undecided, as the clue itself leaves it. A negated clue («non esattamente N») says nothing of the kind: skipped.
-function countByProperty(ctx, state, rec, infos) {
-  let total = 0;
-  for (const info of infos.filter(
-    (i) => i.clue.type === "exactlyNWithProperty" && !i.clue.negate && Number.isFinite(i.clue.params?.count)
-  )) {
-    if (state.dead) break;
-    const { params } = info.clue;
-    const wanted = params.count;
-    const view = new Map(state.confirmed);
-    const reads = []; // per open person: the cells that give the property, that do not, and the open ones
-    let certain = 0;
-    let possible = 0;
-    for (const character of ctx.puzzle.characters) {
-      if (state.confirmed.has(character.id)) {
-        const has = personHasProperty(ctx.puzzle, state.confirmed, character, params, false);
-        if (has === true) certain++;
-        else if (has === undefined) possible++;
-        continue;
-      }
-      const yes = [];
-      const no = [];
-      let open = 0;
-      for (const cell of state.domains.get(character.id)) {
-        ctx.tick();
-        view.set(character.id, cell);
-        const has = personHasProperty(ctx.puzzle, view, character, params, false);
-        if (has === true) yes.push(cell);
-        else if (has === false) no.push(cell);
-        else open++;
-      }
-      view.delete(character.id);
-      if (no.length === 0 && open === 0) certain++;
-      else if (yes.length > 0 || open > 0) {
-        possible++;
-        reads.push({ character, yes, no });
-      }
-    }
-    if (certain + possible < wanted || certain > wanted) continue; // the clue cannot hold: another reasoning finds that out
-    const rule = certain === wanted ? "yes" : certain + possible === wanted ? "no" : null;
-    if (!rule) continue;
-    for (const { character, yes, no } of reads) {
-      const removed = rule === "yes" ? yes : no;
-      if (removed.length === 0) continue;
-      total += removeCells(state, character.id, removed);
-      record(ctx, rec, "globalCount", { characterId: character.id, eliminated: removed, clueIds: [info.clue.id] });
-      if (state.dead) return total;
-    }
-  }
-  return total;
-}
 
 // Try each cell of each open character (the most constrained first): place it, follow the consequences with the
 // reasonings below `depth`, and rule the cell out if they lead to a contradiction. Stops at the first character that

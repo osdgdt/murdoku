@@ -93,6 +93,7 @@ export function createGameScreen({
   let hintHighlight = null; // { cells: [{row,col,cls}] } | null — ephemeral, not part of board.js state
   let hintChain = [];
   let hintChainIndex = 0;
+  let spotlightOff = false; // Esc: the cells of the selected person are not lit (until a person or tool is picked again)
   let pinnedClueId = null; // a clue whose cells stay highlighted until it is clicked again
   let hintLevels = []; // per chain step: how much of a graded hint is revealed (hintLogic.js)
   let timerInterval = null;
@@ -131,6 +132,7 @@ export function createGameScreen({
   // mark they already have on the board (see renderClueCards/board.js), so
   // re-render both whenever the active tool changes.
   function selectTool(tool) {
+    spotlightOff = false;
     // «Piazza» is for one placement: picking another person goes back to notes (it used to stay on, and every tap then placed)
     const another = tool?.kind !== "character" || state.selectedTool?.kind !== "character" || state.selectedTool.id !== tool.id;
     if (another && state.penMode === "place") state.penMode = "note";
@@ -236,7 +238,7 @@ export function createGameScreen({
     boardEl.classList.remove("spot-hover", "spot-pick");
     boardEl.querySelectorAll(".corner-mark").forEach((n) => n.remove());
     boardEl.querySelectorAll(".corner-pick,.corner-hover").forEach((n) => n.classList.remove("corner-pick", "corner-hover"));
-    if (!H || hintHighlight || state.selectedTool?.kind !== "character") return;
+    if (!H || hintHighlight || spotlightOff || state.selectedTool?.kind !== "character") return;
     const { id } = state.selectedTool;
     light(H.resolveCharacterHoverDomain(puzzle, id, state.placements, state), "char-target", "spot-pick");
     markCorners(id, "corner-pick");
@@ -644,7 +646,7 @@ export function createGameScreen({
 
   // Keyboard shortcuts: 1-9 and 0 pick a character (the 1st to the 10th), [ ] (or
   // , .) the previous/next one, X = cross, E = eraser, U (or Ctrl/Cmd+Z) = undo,
-  // H = hint. Ignored while typing in a form control or with a modifier held (so
+  // H = hint, Esc = lights out. Ignored while typing in a form control or with a modifier held (so
   // browser shortcuts keep working; AltGr, which some keyboards need for [ and ],
   // is not a modifier here).
   function onShortcut(e) {
@@ -653,6 +655,16 @@ export function createGameScreen({
     const altGr = typeof e.getModifierState === "function" && e.getModifierState("AltGraph");
     if (e.altKey && !altGr) return;
     const key = e.key.toLowerCase();
+    if (key === "escape") {
+      // Esc puts the lights out: the cells of the selected person and of a pinned clue (the person stays selected for notes)
+      if (spotlightOff && !pinnedClueId) return;
+      spotlightOff = true;
+      pinnedClueId = null;
+      clearHover();
+      renderBoardAndClues();
+      announce(t("Caselle illuminate spente"));
+      return;
+    }
     if (!altGr && (e.ctrlKey || e.metaKey) && key === "z") {
       e.preventDefault();
       undoBtn.click();

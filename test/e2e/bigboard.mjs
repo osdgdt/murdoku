@@ -150,11 +150,11 @@ try {
     const cell = page.locator('#board [data-row="2"][data-col="2"]');
     await cell.scrollIntoViewIfNeeded();
     await cell.click();
-    check("with nothing selected a tap marks nothing", (await page.locator("#board .candidate-mark").count()) === 0);
+    check("with nothing selected a tap marks nothing", (await page.locator("#board .board-cell .candidate-mark").count()) === 0);
     await page.keyboard.press("2");
     check("choosing a character turns scroll mode off", (await page.locator("#board.no-tool").count()) === 0);
     await cell.click();
-    check("then the same tap marks a note", (await page.locator("#board .candidate-mark").count()) === 1);
+    check("then the same tap marks a note", (await page.locator("#board .board-cell .candidate-mark").count()) === 1);
     await page.locator(".scroll-chip").click();
     check("the «Scorri» tool brings scroll mode back", (await page.locator("#board.no-tool").count()) === 1);
     check("no uncaught errors", errors.length === 0, errors.join(" | "));

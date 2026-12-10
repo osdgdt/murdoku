@@ -15,6 +15,7 @@ import { rolesSummary } from "../model/roles.js";
 import { startProgress } from "../util/progressBanner.js";
 import { notifyInTitle } from "../util/tabTitle.js";
 import { t } from "../i18n/i18n.js";
+import { readJson, writeJson } from "../storage/storage.js";
 
 // What is only needed after the board is on screen — the hint logic, the solver (hints, the solution check, highlighting what a clue
 // refers to) and the win panel, about a quarter of the page's code — is loaded afterwards, in the idle time right after the first
@@ -617,6 +618,22 @@ export function createGameScreen({
     }
   }
 
+  // The switch of the summary beside rows and columns (who has notes there), on by default and remembered.
+  function addSummaryButton() {
+    const KEY = "murdoku:line-summary";
+    state.showLineSummary = readJson(KEY, true) !== false;
+    if (cluesEl.parentElement?.querySelector(".line-summary-button")) return;
+    const button = el("button", { type: "button", class: "btn line-summary-button" }, t("👥 Riepilogo di righe e colonne"));
+    button.setAttribute("aria-pressed", String(state.showLineSummary));
+    button.addEventListener("click", () => {
+      state.showLineSummary = !state.showLineSummary;
+      writeJson(KEY, state.showLineSummary);
+      button.setAttribute("aria-pressed", String(state.showLineSummary));
+      renderBoardAndClues();
+    });
+    cluesEl.before(button);
+  }
+
   // The button of the case's own glossary, above the clue cards.
   function addGlossaryButton() {
     if (cluesEl.previousElementSibling?.classList.contains("case-glossary-button")) return;
@@ -731,6 +748,7 @@ export function createGameScreen({
     renderBoardAndClues();
     renderBriefing();
     addGlossaryButton();
+    addSummaryButton();
     clear(resultEl);
     startTimer();
     wireControls();

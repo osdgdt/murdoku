@@ -13,6 +13,7 @@ export function createBoardState() {
     undoStack: [],
     stroke: null, // an object that identifies the press in progress, so that a dragged stroke is ONE undo step; not saved
     selectedTool: null, // {kind:'character', id} | {kind:'x'} | {kind:'erase'} | null (nothing: a finger scrolls the page)
+    showLineSummary: true, // beside each row and column, who has a note there (a switch of the page; not saved with the game)
     penMode: "note", // what a tap does with a character selected: "note" (a note on the cell), "place" (the character goes there) or "reserve"; not saved
     // Count of hint-button clicks that disclosed real information during
     // this solve (see gameScreen.js's onHint). Unlike undoStack/selectedTool,
@@ -620,4 +621,30 @@ export function clearAll(state) {
   // board, not the player's memory of what a hint already revealed —
   // resetting it would let someone hint once, clear everything, then refill
   // from memory and still qualify for "solved senza indizi".
+}
+
+// Who has a note in each row and column, for the summary beside the board: "row:N" / "col:N" -> [{ characterId, certain }].
+// `certain`: every note of that person is on that line, so (by the notes) they are there. Who is placed is left out.
+export function lineSummaries(state) {
+  const lines = new Map();
+  const byCharacter = new Map(); // id -> { row: Set, col: Set }
+  for (const [cell, ids] of state.candidates) {
+    const [row, col] = cell.split(",").map(Number);
+    for (const id of ids) {
+      if (state.placements.has(id)) continue;
+      if (!byCharacter.has(id)) byCharacter.set(id, { row: new Set(), col: new Set() });
+      byCharacter.get(id).row.add(row);
+      byCharacter.get(id).col.add(col);
+    }
+  }
+  for (const [characterId, found] of byCharacter) {
+    for (const kind of ["row", "col"]) {
+      for (const index of found[kind]) {
+        const k = lineKey(kind, index);
+        if (!lines.has(k)) lines.set(k, []);
+        lines.get(k).push({ characterId, certain: found[kind].size === 1 });
+      }
+    }
+  }
+  return lines;
 }

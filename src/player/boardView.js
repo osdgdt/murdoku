@@ -4,7 +4,7 @@
 import { renderBoard } from "../util/boardRender.js";
 import { characterIcon } from "../model/icons.js";
 import { characterColor } from "../model/puzzle.js";
-import { key, occupiedBy } from "./board.js";
+import { key, occupiedBy, lineSummaries } from "./board.js";
 import { shadeTakenLines, watchBoardHover } from "./boardAids.js";
 import { cellAriaLabel } from "./announcements.js";
 import { t } from "../i18n/i18n.js";
@@ -79,15 +79,44 @@ function renderLineReserve(labelNode, puzzle, characterId) {
   labelNode.appendChild(badge);
 }
 
-// Notes on a whole row/column, drawn inside its label on the board's edge.
-function renderLineNotes(labelNode, puzzle, set, highlightId) {
-  if (!set || set.size === 0) return;
+// What a label lists, in the order of the roster: the notes put there by hand and, when the summary is on, who has notes in
+// the cells of that row/column.
+function lineEntries(puzzle, state, id, summaries) {
+  const hand = state.lineNotes.get(id);
+  const found = new Map((summaries.get(id) ?? []).map((entry) => [entry.characterId, entry.certain]));
+  return puzzle.characters
+    .filter((character) => hand?.has(character.id) || found.has(character.id))
+    .map((character) => ({
+      character,
+      manual: !!hand?.has(character.id),
+      auto: found.has(character.id) ? (found.get(character.id) ? "certain" : "possible") : null,
+    }));
+}
+
+const summariesOf = (state) => (state.showLineSummary === false ? new Map() : lineSummaries(state));
+
+// The list drawn inside the label of a row/column, on the board's outer edge.
+function renderLineNotes(labelNode, puzzle, entries, highlightId) {
+  if (entries.length === 0) return;
   const box = document.createElement("span");
   box.className = "line-notes" + (noteColumns(puzzle.characters.length) === 4 ? " notes-4" : "");
-  puzzle.characters.forEach((character) => {
-    if (set.has(character.id)) box.appendChild(makeMark(character, highlightId));
-  });
+  for (const { character, manual, auto } of entries) {
+    const mark = makeMark(character, highlightId);
+    if (manual) mark.classList.add("manual");
+    if (auto) mark.classList.add("auto", auto);
+    box.appendChild(mark);
+  }
   labelNode.appendChild(box);
+}
+
+// The label's name for a screen reader says who is listed there.
+function nameLabel(labelNode, entries) {
+  if (!labelNode.hasAttribute("aria-label")) return;
+  labelNode.dataset.baseLabel ??= labelNode.getAttribute("aria-label");
+  const names = entries.map(({ character, auto }) =>
+    auto === "certain" ? t("{name} (di certo)", { name: character.name }) : character.name
+  );
+  labelNode.setAttribute("aria-label", [labelNode.dataset.baseLabel, ...names].join(", "));
 }
 
 // Everything the page adds to a cell after drawing it, so that a move touches only the cells it changes (the board used to be
@@ -108,9 +137,10 @@ function cellSignature(state, row, col, selectedId) {
   return `n:${[...notes].sort().join(",")}|${selectedId && notes.has(selectedId) ? selectedId : ""}${tail}`;
 }
 
-const labelSignature = (set, selectedId, reservedBy) =>
-  (set && set.size > 0 ? `${[...set].sort().join(",")}|${selectedId && set.has(selectedId) ? selectedId : ""}` : "") +
-  (reservedBy ? `@${reservedBy}` : "");
+const labelSignature = (entries, selectedId, reservedBy) =>
+  (entries.length > 0
+    ? `${entries.map((e) => `${e.character.id}:${e.manual ? "m" : ""}${e.auto ?? ""}`).join(",")}|${selectedId ?? ""}`
+    : "") + (reservedBy ? `@${reservedBy}` : "");
 
 // Token, X or notes of one cell (and its label for a screen reader).
 function paintCell(cellNode, puzzle, state, row, col, selectedId, baseLabel) {
@@ -164,16 +194,16 @@ function clearCell(cellNode) {
 }
 
 // What a label shows besides its text: the reservation sign, then the notes.
-function decorateLabelNode(labelNode, puzzle, state, kind, index, selectedId) {
+function decorateLabelNode(labelNode, puzzle, state, kind, index, selectedId, summaries = summariesOf(state)) {
   const id = `${kind}:${index}`;
   renderLineReserve(labelNode, puzzle, state.reservedLines.get(id));
-  renderLineNotes(labelNode, puzzle, state.lineNotes.get(id), selectedId);
+  renderLineNotes(labelNode, puzzle, lineEntries(puzzle, state, id, summaries), selectedId);
   labelNode.classList.toggle("reserved", state.reservedLines.has(id));
 }
 
-function paintLabel(labelNode, puzzle, state, kind, index, selectedId) {
+function paintLabel(labelNode, puzzle, state, kind, index, selectedId, summaries) {
   for (const old of labelNode.querySelectorAll(":scope > .line-notes, :scope > .line-reserve")) old.remove();
-  decorateLabelNode(labelNode, puzzle, state, kind, index, selectedId);
+  decorateLabelNode(labelNode, puzzle, state, kind, index, selectedId, summaries);
   // right after the text, where a fresh draw puts them (the room names of a row label come after the notes)
   const added = [...labelNode.querySelectorAll(":scope > .line-reserve, :scope > .line-notes")];
   labelNode.querySelector(":scope > .label-text")?.after(...added);
@@ -245,7 +275,9 @@ export function renderPlayerBoard(container, puzzle, state, onCellTap, onCellHol
   for (const node of container.querySelectorAll(".board-label[data-nav-kind]")) {
     const id = `${node.dataset.navKind}:${node.dataset.navIndex}`;
     board.labels.set(id, node);
-    board.labelSignatures.set(id, labelSignature(state.lineNotes.get(id), selectedId, state.reservedLines.get(id)));
+    const entries = lineEntries(puzzle, state, id, summariesOf(state));
+    nameLabel(board.labels.get(id), entries);
+    board.labelSignatures.set(id, labelSignature(entries, selectedId, state.reservedLines.get(id)));
   }
   watchBoardHover(container);
   shadeTakenLines(board, state);
@@ -276,11 +308,14 @@ function updateBoard(container, board, puzzle, state, selectedId) {
     paintCell(cellNode, puzzle, state, row, col, selectedId, board.base.get(k));
     board.signatures.set(k, signature);
   }
+  const summaries = summariesOf(state);
   for (const [id, labelNode] of board.labels) {
     const [kind, index] = id.split(":");
-    const signature = labelSignature(state.lineNotes.get(id), selectedId, state.reservedLines.get(id));
+    const entries = lineEntries(puzzle, state, id, summaries);
+    const signature = labelSignature(entries, selectedId, state.reservedLines.get(id));
     if (signature === board.labelSignatures.get(id)) continue;
-    paintLabel(labelNode, puzzle, state, kind, Number(index), selectedId);
+    paintLabel(labelNode, puzzle, state, kind, Number(index), selectedId, summaries);
+    nameLabel(labelNode, entries);
     board.labelSignatures.set(id, signature);
   }
 }

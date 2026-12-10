@@ -181,4 +181,28 @@ export const tests = [
       assert(raw.unlocked.first_solve, "getRawData deve includere i traguardi sbloccati");
     },
   },
+  {
+    name: "i casi di una raccolta privata non entrano nei totali e non arrivano all'account (anche quelli già salvati o in arrivo)",
+    fn: () => {
+      reset();
+      achievementsStore.recordSolve({ key: "puzzle:coll_murdoku-2_001", elapsedSeconds: 50, hintsUsed: 0 });
+      achievementsStore.recordSolve({ key: "puzzle:a", elapsedSeconds: 60, hintsUsed: 0 });
+      assertEqual(achievementsStore.getStats().totalSolved, 1);
+      localStorage.setItem(
+        "murdoku:achievements",
+        JSON.stringify({
+          solves: {
+            "puzzle:coll_001": { firstSolvedAt: 1, bestHintsUsed: 0, bestElapsedSeconds: 9 },
+            "puzzle:a": { firstSolvedAt: 1, bestHintsUsed: 0, bestElapsedSeconds: 60 },
+          },
+          unlocked: {},
+        })
+      );
+      achievementsStore.mergeRemote({
+        solves: { "puzzle:coll_002": { firstSolvedAt: 1, bestHintsUsed: 0, bestElapsedSeconds: 9 } },
+        unlocked: {},
+      });
+      assertEqual(Object.keys(achievementsStore.getRawData().solves).join(), "puzzle:a");
+    },
+  },
 ];

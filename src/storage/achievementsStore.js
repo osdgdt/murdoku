@@ -21,11 +21,16 @@ function defaultData() {
 // migrate) — anything without a `solves` field just starts fresh instead of
 // attempting an impossible reconstruction (raw counters don't record WHICH
 // puzzles were solved).
+// The cases of a private collection (a book one owns) never go into the totals, and so never reach the account: the key
+// of such a case is `puzzle:coll_…`. Any already saved is dropped on reading, and the next sync removes it from the account.
+const isPrivateKey = (key) => key.startsWith("puzzle:coll_");
+const withoutPrivate = (solves) => Object.fromEntries(Object.entries(solves).filter(([key]) => !isPrivateKey(key)));
+
 function read() {
   const parsed = readJson(KEY, null);
   if (!parsed?.solves || typeof parsed.solves !== "object") return defaultData();
   return {
-    solves: { ...parsed.solves },
+    solves: withoutPrivate(parsed.solves),
     unlocked: parsed.unlocked && typeof parsed.unlocked === "object" ? { ...parsed.unlocked } : {},
   };
 }
@@ -86,6 +91,7 @@ function unlockNew(data) {
 // empty array when none — so the caller can show a "just unlocked" banner
 // exactly once per achievement.
 export function recordSolve({ key, elapsedSeconds, hintsUsed }) {
+  if (isPrivateKey(key)) return [];
   const data = read();
   const existing = data.solves[key];
   const thisHints = hintsUsed || 0;
@@ -122,7 +128,7 @@ export function getRawData() {
 export function mergeRemote(remote) {
   const data = read();
   if (remote?.solves && typeof remote.solves === "object") {
-    for (const [key, r] of Object.entries(remote.solves)) {
+    for (const [key, r] of Object.entries(withoutPrivate(remote.solves))) {
       const existing = data.solves[key];
       data.solves[key] = existing
         ? {

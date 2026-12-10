@@ -1,5 +1,6 @@
 import { createGrid, placeObject } from "../src/model/grid.js";
 import {
+  lineSummaries,
   createBoardState,
   handleCellTap,
   handleCellHold,
@@ -608,6 +609,27 @@ export const tests = [
       clearAll(state);
       assertEqual(state.reservations.size, 0);
       assertEqual(state.reservedLines.size, 0);
+    },
+  },
+  {
+    name: "riepilogo di righe e colonne: certo se tutte le note stanno lì, possibile altrimenti, chi è piazzato non c'è",
+    fn: () => {
+      const state = createBoardState();
+      state.candidates.set("0,0", new Set(["a", "b"]));
+      state.candidates.set("0,2", new Set(["a"]));
+      state.candidates.set("1,0", new Set(["b", "c"]));
+      state.placements.set("c", { row: 3, col: 3 });
+      const lines = lineSummaries(state);
+      const of = (k) =>
+        (lines.get(k) ?? [])
+          .map((e) => `${e.characterId}:${e.certain}`)
+          .sort()
+          .join();
+      assertEqual(of("row:0"), "a:true,b:false"); // a è di certo nella riga 1, b no
+      assertEqual(of("col:0"), "a:false,b:true"); // b è di certo nella colonna 1
+      assertEqual(of("row:1"), "b:false");
+      assertEqual(of("col:2"), "a:false");
+      assert(![...lines.values()].some((list) => list.some((e) => e.characterId === "c")), "chi è piazzato non compare");
     },
   },
 ];

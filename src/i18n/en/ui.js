@@ -883,4 +883,6 @@ export default {
   "Ricominciare da capo tutti i casi di questa raccolta? Si perdono completamenti, migliori tempi e partite in corso.":
     "Start every case of this collection again? Completions, best times and games in progress are lost.",
   "Caselle illuminate spente": "Highlighted cells turned off",
+  "{name} (di certo)": "{name} (for sure)",
+  "👥 Riepilogo di righe e colonne": "👥 Row and column summary",
 };

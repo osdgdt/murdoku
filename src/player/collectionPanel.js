@@ -3,7 +3,7 @@ import { el } from "../util/dom.js";
 import { difficultyLabel } from "../model/puzzle.js";
 import { formatElapsed } from "../util/time.js";
 import * as store from "../storage/puzzleStore.js";
-import { getCollections, importCollection, removeCollection } from "../storage/collectionStore.js";
+import { getCollections, importCollection, removeCollection, resetCase, resetCollection } from "../storage/collectionStore.js";
 import { DEFAULT_PATHS, DEFAULT_REPO, getSource, removeSource, saveSource, syncPrivateCollection } from "../storage/privateSource.js";
 import { t } from "../i18n/i18n.js";
 
@@ -104,6 +104,26 @@ export function renderCollectionSection(onChange) {
               : null,
           ]),
           el("div", { class: "actions" }, [
+            entry.completed || entry.bestTimeSeconds != null || store.getProgress(id)
+              ? el(
+                  "button",
+                  {
+                    type: "button",
+                    title: t("Ricomincia questo caso da capo, come se fosse la prima volta"),
+                    onClick: () => {
+                      if (
+                        !confirm(
+                          t("Ricominciare questo caso da capo? Si perdono il completamento, il miglior tempo e la partita in corso.")
+                        )
+                      )
+                        return;
+                      resetCase(id);
+                      onChange();
+                    },
+                  },
+                  t("↺ Da capo")
+                )
+              : null,
             el("a", { class: "play", href: `player.html?id=${encodeURIComponent(id)}` }, entry.completed ? t("Rigioca") : t("Gioca")),
           ]),
         ])
@@ -116,6 +136,23 @@ export function renderCollectionSection(onChange) {
     el("div", { class: "collection-block" }, [
       el("div", { class: "saved-list-header" }, [
         collections.length > 1 ? el("h3", {}, collection.title) : null,
+        el(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              if (
+                !confirm(
+                  t("Ricominciare da capo tutti i casi di questa raccolta? Si perdono completamenti, migliori tempi e partite in corso.")
+                )
+              )
+                return;
+              resetCollection(collection.key);
+              onChange();
+            },
+          },
+          t("↺ Tutti da capo")
+        ),
         el(
           "button",
           {

@@ -1,4 +1,4 @@
-// The glossary of the case being played: its roles and only the kinds of clue that its sentences use.
+// The glossary of the case being played: its special rules, its roles and only the kinds of clue that its sentences use.
 
 import { el } from "../util/dom.js";
 import { t } from "../i18n/i18n.js";
@@ -9,6 +9,7 @@ import { hasRoles, roleColor } from "../model/roles.js";
 import { roleFacts } from "../model/roleText.js";
 import { ENTRIES } from "../glossary/examples.js";
 import { renderCard } from "../glossary/cards.js";
+import { caseMechanics } from "./caseMechanics.js";
 
 const formOf = (clue) => builderFormOf({ type: clue.type, params: clue.params || {} })?.id;
 
@@ -58,6 +59,24 @@ function roleSection(puzzle) {
   ]);
 }
 
+function mechanicsSection(puzzle) {
+  const rules = caseMechanics(puzzle);
+  if (!rules.length) return null;
+  return el("section", { class: "gl-section" }, [
+    el("h3", {}, t("Regole speciali di questo caso")),
+    ...rules.map((rule) =>
+      el("div", { class: "gl-role" }, [
+        el("h4", { class: "gl-role-name" }, rule.title),
+        el(
+          "ul",
+          {},
+          rule.lines.map((line) => el("li", {}, line))
+        ),
+      ])
+    ),
+  ]);
+}
+
 function loadStyle() {
   if (document.querySelector('link[href="styles/glossary.css"]')) return;
   document.head.appendChild(el("link", { rel: "stylesheet", href: "styles/glossary.css" }));
@@ -70,7 +89,7 @@ export function openCaseGlossary(puzzle) {
   const entries = caseEntries(puzzle);
   dialog.append(
     el("header", { class: "case-glossary-head" }, [el("h2", {}, t("Glossario di questo caso")), close]),
-    ...[roleSection(puzzle)].filter(Boolean),
+    ...[mechanicsSection(puzzle), roleSection(puzzle)].filter(Boolean),
     el("section", { class: "gl-section" }, [el("h3", {}, t("Gli indizi di questo caso")), ...entries.map(renderCard)])
   );
   dialog.addEventListener("close", () => dialog.remove());

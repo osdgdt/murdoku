@@ -340,44 +340,51 @@ function isRuledOut({ xMarks, reservations }, characterId, placements, row, col)
   return !!xMarks?.has(key) || (!!owner && owner !== characterId);
 }
 
-// The cells a person can still be in, as the board stands: their own clues (ownDomain), and then the others. A cell stays only
-// if every other person still has somewhere to go with this one there: not on the same row or column, within their notes
-// (the player's candidates) or, without notes, their own clues, and with the clues of the two not contradicted. Who has one
-// cell left counts as placed there.
+// The cells a person can still be in, as the board stands, from three things only: THEIR OWN clues (ownDomain), who is
+// placed, and the notes of everybody. The clues of the others are not used (the page would be solving the case). A cell stays
+// only if every other person still has somewhere to go with this one there: not on the same row or column, within their notes
+// (anywhere free, without notes) and without contradicting the clues of this person.
 export function resolveCharacterHoverDomain(puzzle, characterId, currentPlacements, notes = {}) {
   const cells = ownDomain(puzzle, characterId, currentPlacements, notes);
   const placed = new Map(currentPlacements);
   placed.delete(characterId);
-  const others = new Map(); // who is not placed -> where they can be
+  const taken = lineTracker(puzzle.grid, placed.values());
+  const others = new Map(); // who is not placed -> where their notes (or, with none, the free cells) let them be
   for (const { id } of puzzle.characters) {
     if (id === characterId || placed.has(id)) continue;
-    const domain = notedOrOwn(puzzle, id, placed, notes);
-    if (domain.length) others.set(id, domain); // (nowhere left: wrong notes say nothing about the others)
+    const domain = notedOrFree(puzzle, id, placed, taken, notes);
+    if (domain.length) others.set(id, domain);
   }
-  // clues that need the roles or the hidden names cannot be judged two people at a time: only rows and columns then
+  // clues that need the roles or the hidden names cannot be judged here: only rows and columns then
   const judge = !hasRoles(puzzle) && !hasHiddenNames(puzzle);
-  const predicates = judge ? buildPredicates(puzzle).filter(({ clue }) => clue.characterId) : [];
+  const own = judge ? buildPredicates(puzzle).filter(({ clue }) => clue.characterId === characterId) : [];
   const complete = (map) => map.size === puzzle.characters.length;
-  const holds = (list, map) => list.every(({ predicate }) => predicate(map, complete(map)) !== false);
   // what the board already contradicts (a wrong placement) is not held against every cell
-  const sound = predicates.filter(({ predicate }) => predicate(placed, complete(placed)) !== false);
+  const sound = own.filter(({ predicate }) => predicate(placed, complete(placed)) !== false);
   return cells.filter(({ row, col }) => {
     const here = new Map(placed).set(characterId, { row, col });
     const line = lineTracker(puzzle.grid, [{ row, col }]);
     for (const [id, domain] of others) {
-      const pair = sound.filter(({ clue }) => clue.characterId === characterId || clue.characterId === id);
-      if (!domain.some((d) => !line.has(d.row, d.col) && holds(pair, new Map(here).set(id, d)))) return false;
+      const fits = (d) => {
+        if (line.has(d.row, d.col)) return false;
+        const both = new Map(here).set(id, d);
+        return sound.every(({ predicate }) => predicate(both, complete(both)) !== false);
+      };
+      if (!domain.some(fits)) return false;
     }
     return true;
   });
 }
 
-// Where somebody else can be: their notes that can still be seen, or all their clues allow when they have none.
-function notedOrOwn(puzzle, id, placed, notes) {
-  const own = ownDomain(puzzle, id, placed, notes);
-  const noted = own.filter(({ row, col }) => notes.candidates?.get(`${row},${col}`)?.has(id));
-  const any = [...(notes.candidates?.values() ?? [])].some((ids) => ids.has(id));
-  return any && noted.length ? noted : own;
+// Where somebody else can be: their notes that can still be seen; without any, every cell still free for them.
+function notedOrFree(puzzle, id, placed, taken, notes) {
+  const free = [];
+  const { rows, cols } = puzzle.grid.size;
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++)
+      if (!taken.has(row, col) && isOccupiable(puzzle.grid, row, col) && !isRuledOut(notes, id, placed, row, col)) free.push({ row, col });
+  const noted = free.filter(({ row, col }) => notes.candidates?.get(`${row},${col}`)?.has(id));
+  return noted.length ? noted : free;
 }
 
 // What a clue line lights up: the cells its person can still be in (all of their clues together). A clue of nobody (a general one)

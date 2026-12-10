@@ -145,4 +145,21 @@ export const tests = [
       assert(cellSet(resolveCharacterHoverDomain(puzzle, "a", new Map(), notes)).has("0,2"), "la prima riga torna possibile");
     },
   },
+  {
+    name: "caselle possibili: gli indizi degli altri non contano",
+    fn: () => {
+      const grid = createGrid(3, 3);
+      const clue = { id: "c1", characterId: "b", type: "inRowOrCol", params: { axis: "row", parity: "exact", index: 1 } };
+      const puzzle = {
+        grid,
+        characters: [
+          { id: "a", name: "A" },
+          { id: "b", name: "B" },
+        ],
+        clues: [clue],
+      };
+      // B per il suo indizio sta nella riga 1, ma l'evidenziazione di A non lo usa: senza note di B, A resta libera
+      assertEqual(resolveCharacterHoverDomain(puzzle, "a", new Map()).length, 9);
+    },
+  },
 ];

@@ -1,5 +1,5 @@
 import { createPuzzle, addCharacter, addClue } from "../src/model/puzzle.js";
-import { addZone, paintCellZone, resizeGrid } from "../src/model/grid.js";
+import { addZone, paintCellZone, resizeGrid, createGrid } from "../src/model/grid.js";
 import { addRole, setRoleCell } from "../src/model/roles.js";
 import { resolveCharacterHoverDomain, resolveCornerCells } from "../src/solver/hoverTargets.js";
 import { assert, assertEqual } from "./assert.js";
@@ -116,6 +116,33 @@ export const tests = [
       const a = addCharacter(puzzle, "A", "person1");
       const cells = resolveCharacterHoverDomain(puzzle, a.id, mapOf([]));
       assertEqual(cellSet(cells).size, 4);
+    },
+  },
+  {
+    name: "caselle possibili: contano anche le note e le righe e colonne degli altri",
+    fn: () => {
+      const grid = createGrid(3, 3);
+      const puzzle = {
+        grid,
+        characters: [
+          { id: "a", name: "A" },
+          { id: "b", name: "B" },
+        ],
+        clues: [],
+      };
+      const notes = {
+        candidates: new Map([
+          ["0,0", new Set(["b"])],
+          ["0,1", new Set(["b"])],
+        ]),
+        xMarks: new Set(),
+      };
+      const cells = cellSet(resolveCharacterHoverDomain(puzzle, "a", new Map(), notes));
+      // B è di certo nella prima riga: A non può starci
+      assert(![...cells].some((c) => c.startsWith("0,")), [...cells].join(" "));
+      assertEqual(cells.size, 6);
+      notes.candidates.set("1,0", new Set(["b"])); // ora B può stare anche altrove
+      assert(cellSet(resolveCharacterHoverDomain(puzzle, "a", new Map(), notes)).has("0,2"), "la prima riga torna possibile");
     },
   },
 ];

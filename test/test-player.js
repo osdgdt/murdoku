@@ -501,7 +501,7 @@ export const tests = [
     },
   },
   {
-    name: "riserva: note, X e piazzamento di un altro su una cella riservata sono rifiutati con il nome del titolare",
+    name: "riserva: note e piazzamento di un altro su una cella riservata sono rifiutati con il nome del titolare; la X no",
     fn: () => {
       const grid = grid3x3();
       const state = createBoardState();
@@ -517,7 +517,8 @@ export const tests = [
       assertEqual(handleCellHold(state, grid, 0, 0).reason, "reserved", "nemmeno il piazzamento");
       assertEqual(handleCellDrag(state, grid, 0, 0).reason, "reserved", "né il trascinamento");
       state.selectedTool = { kind: "x" };
-      assertEqual(handleCellTap(state, grid, 0, 0).reason, "reserved", "né una X");
+      assert(handleCellTap(state, grid, 0, 0).ok, "la X invece si mette");
+      handleCellTap(state, grid, 0, 0); // e si toglie
       state.selectedTool = { kind: "character", id: "anna" };
       assert(handleCellHold(state, grid, 0, 0).ok, "il titolare può piazzarsi");
       assertEqual(state.placements.get("anna").row, 0);
@@ -630,6 +631,47 @@ export const tests = [
       assertEqual(of("row:1"), "b:false");
       assertEqual(of("col:2"), "a:false");
       assert(![...lines.values()].some((list) => list.some((e) => e.characterId === "c")), "chi è piazzato non compare");
+    },
+  },
+  {
+    name: "riepilogo: le note sotto una X o sotto una persona piazzata non contano, e si aggiorna se la X si toglie",
+    fn: () => {
+      const state = createBoardState();
+      state.candidates.set("0,0", new Set(["a"]));
+      state.candidates.set("1,1", new Set(["a"]));
+      const rows = () =>
+        [...lineSummaries(state)]
+          .filter(([k]) => k.startsWith("row"))
+          .map(([k, v]) => `${k}:${v[0].certain}`)
+          .sort()
+          .join();
+      assertEqual(rows(), "row:0:false,row:1:false");
+      state.xMarks.add("1,1");
+      assertEqual(rows(), "row:0:true");
+      state.xMarks.delete("1,1");
+      assertEqual(rows(), "row:0:false,row:1:false");
+      state.placements.set("b", { row: 0, col: 0 });
+      assertEqual(rows(), "row:1:true");
+    },
+  },
+  {
+    name: "X su una casella riservata: si mette e si toglie senza perdere la riserva, e la gomma toglie prima la X",
+    fn: () => {
+      const grid = createGrid(3, 3);
+      const state = createBoardState();
+      state.reservations.set("0,0", "a");
+      state.selectedTool = { kind: "x" };
+      assert(handleCellTap(state, grid, 0, 0).ok, "la X si mette sulla casella riservata");
+      assert(state.xMarks.has("0,0") && state.reservations.get("0,0") === "a", "restano X e riserva");
+      handleCellTap(state, grid, 0, 0);
+      assert(!state.xMarks.has("0,0") && state.reservations.has("0,0"), "un secondo tocco toglie solo la X");
+      handleCellDrag(state, grid, 0, 0);
+      assert(state.xMarks.has("0,0"), "anche trascinando");
+      state.selectedTool = { kind: "erase" };
+      handleCellTap(state, grid, 0, 0);
+      assert(!state.xMarks.has("0,0") && state.reservations.has("0,0"), "la gomma toglie prima la X");
+      handleCellTap(state, grid, 0, 0);
+      assert(!state.reservations.has("0,0"), "poi la riserva");
     },
   },
 ];

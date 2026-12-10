@@ -1,5 +1,5 @@
 // A private collection (storage/collectionStore.js): one file with many cases, imported into this browser.
-import { importCollection, getCollections, removeCollection } from "../src/storage/collectionStore.js";
+import { importCollection, getCollections, removeCollection, resetCase, resetCollection } from "../src/storage/collectionStore.js";
 import * as store from "../src/storage/puzzleStore.js";
 import { createEffectiveSolution } from "../src/player/effectiveSolution.js";
 import { uniqueCase } from "./helpers/unique-case.js";
@@ -184,6 +184,30 @@ export const tests = [
       removeSource();
       assertEqual(getSource(), null);
       for (const c of getCollections()) removeCollection(c.key);
+    },
+  },
+  {
+    name: "raccolte: «da capo» azzera completamento, miglior tempo e partita in corso, solo dei casi della raccolta",
+    fn: () => {
+      localStorage.clear();
+      importCollection(
+        JSON.stringify({ format: "murdoku-collection", version: 1, title: "Libro", cases: [aCase("coll_001"), aCase("coll_002")] })
+      );
+      for (const id of ["coll_libro_001", "coll_libro_002"]) {
+        store.save({ ...store.get(id), completed: true, bestTimeSeconds: 9 });
+        store.saveProgress(id, { placements: "x" });
+      }
+      resetCase("coll_libro_001");
+      assertEqual(store.get("coll_libro_001").completed, undefined);
+      assertEqual(store.get("coll_libro_001").bestTimeSeconds, undefined);
+      assertEqual(store.getProgress("coll_libro_001"), null);
+      assertEqual(store.get("coll_libro_002").bestTimeSeconds, 9);
+      assertEqual(store.list().find((e) => e.id === "coll_libro_001").completed, false);
+      resetCollection("libro");
+      assertEqual(store.get("coll_libro_002").completed, undefined);
+      assertEqual(store.getProgress("coll_libro_002"), null);
+      assertEqual(getCollections()[0].ids.length, 2); // i casi restano
+      removeCollection("libro");
     },
   },
 ];

@@ -51,6 +51,10 @@ export function getProgress(id) {
   return readJson(progressKey(id), null);
 }
 
+export function removeProgress(id) {
+  removeKey(progressKey(id));
+}
+
 export function saveProgress(id, progress) {
   writeJson(progressKey(id), progress);
 }

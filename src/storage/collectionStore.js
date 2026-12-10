@@ -104,3 +104,16 @@ export function removeCollection(key) {
     collections.filter((c) => c.key !== key)
   );
 }
+
+// Starts a case again as if it had never been played: not solved, no best time, nothing left on the board.
+export function resetCase(id) {
+  const puzzle = store.get(id);
+  if (!puzzle || !isCollectionPuzzleId(id)) return;
+  const { completed, bestTimeSeconds, ...fresh } = puzzle;
+  store.save(fresh);
+  store.removeProgress(id);
+}
+
+export function resetCollection(key) {
+  for (const id of getCollections().find((c) => c.key === key)?.ids ?? []) resetCase(id);
+}

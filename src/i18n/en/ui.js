@@ -875,4 +875,11 @@ export default {
   "Le mie raccolte": "My collections",
   "I file devono essere dei .json dentro il repository.": "The files must be .json files inside the repository.",
   "Repository o file non trovato (o la chiave non lo vede): {path}": "Repository or file not found (or the key cannot see it): {path}",
+  "↺ Da capo": "↺ Start over",
+  "↺ Tutti da capo": "↺ Restart all",
+  "Ricomincia questo caso da capo, come se fosse la prima volta": "Start this case again, as if for the first time",
+  "Ricominciare questo caso da capo? Si perdono il completamento, il miglior tempo e la partita in corso.":
+    "Start this case again? The completion, the best time and the game in progress are lost.",
+  "Ricominciare da capo tutti i casi di questa raccolta? Si perdono completamenti, migliori tempi e partite in corso.":
+    "Start every case of this collection again? Completions, best times and games in progress are lost.",
 };

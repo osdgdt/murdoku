@@ -131,6 +131,9 @@ export function createGameScreen({
   // mark they already have on the board (see renderClueCards/board.js), so
   // re-render both whenever the active tool changes.
   function selectTool(tool) {
+    // «Piazza» is for one placement: picking another person goes back to notes (it used to stay on, and every tap then placed)
+    const another = tool?.kind !== "character" || state.selectedTool?.kind !== "character" || state.selectedTool.id !== tool.id;
+    if (another && state.penMode === "place") state.penMode = "note";
     state.selectedTool = tool;
     if (tool?.kind === "character") {
       const character = puzzle.characters.find((c) => c.id === tool.id);
@@ -337,7 +340,13 @@ export function createGameScreen({
       boardEl,
       puzzle,
       state,
-      (row, col) => applyBoardChange(() => handleCellTap(state, puzzle.grid, row, col)), // tap: nota (o X/gomma)
+      (row, col) => {
+        // tap: nota (o X/gomma); in «Piazza» un tocco piazza (o toglie) la persona e poi si torna alle note
+        const placed = () => JSON.stringify([...state.placements]);
+        const before = placed();
+        applyBoardChange(() => handleCellTap(state, puzzle.grid, row, col));
+        if (state.penMode === "place" && placed() !== before) setPenMode("note");
+      },
       (row, col) =>
         // hold: conferma il personaggio selezionato all'inizio della pressione; da tastiera
         // (Maiusc+Invio) non c'è nessuna pressione: vale lo strumento selezionato ora

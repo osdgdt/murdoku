@@ -109,7 +109,9 @@ export function removeCollection(key) {
 export function resetCase(id) {
   const puzzle = store.get(id);
   if (!puzzle || !isCollectionPuzzleId(id)) return;
-  const { completed, bestTimeSeconds, ...fresh } = puzzle;
+  const fresh = { ...puzzle };
+  delete fresh.completed;
+  delete fresh.bestTimeSeconds;
   store.save(fresh);
   store.removeProgress(id);
 }

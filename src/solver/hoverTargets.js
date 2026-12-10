@@ -8,6 +8,7 @@ import { objectPositions, isRoomCorner } from "./predicates/helpers.js";
 import { isSeaZone, isShipZone } from "../model/terrain.js";
 import { withDeclaredRoles, rolePiece, roleFacing, hasRoles, withRoles, roleAllowsCell } from "../model/roles.js";
 import { seenCells } from "../model/sight.js";
+import { hasHiddenNames } from "../model/placeNames.js";
 import { currentClue, narrowClue } from "../model/clueUpgrade.js";
 
 // Resolves the "proprietà" (property) family shared by several clue types
@@ -296,7 +297,7 @@ export function resolveCharacterTargetCells(puzzle, characterId, placementMap) {
 // mai dalla propria riga/colonna.
 // `notes` are the player's own marks: a crossed cell, and a cell reserved for somebody else, are left out too (never the cell
 // where this person already stands).
-export function resolveCharacterHoverDomain(puzzle, characterId, currentPlacements, notes = {}) {
+function ownDomain(puzzle, characterId, currentPlacements, notes) {
   // In a case with roles this person may be any of them (or none): a cell stays when SOME role may stand there and keeps every
   // one of their clues true. What the author declared is never looked at.
   const roles = !hasRoles(puzzle) ? [undefined] : [...(puzzle.roles.everyone ? [] : [null]), ...puzzle.roles.defs.map((d) => d.id)];
@@ -337,6 +338,46 @@ function isRuledOut({ xMarks, reservations }, characterId, placements, row, col)
   const key = `${row},${col}`;
   const owner = reservations?.get(key);
   return !!xMarks?.has(key) || (!!owner && owner !== characterId);
+}
+
+// The cells a person can still be in, as the board stands: their own clues (ownDomain), and then the others. A cell stays only
+// if every other person still has somewhere to go with this one there: not on the same row or column, within their notes
+// (the player's candidates) or, without notes, their own clues, and with the clues of the two not contradicted. Who has one
+// cell left counts as placed there.
+export function resolveCharacterHoverDomain(puzzle, characterId, currentPlacements, notes = {}) {
+  const cells = ownDomain(puzzle, characterId, currentPlacements, notes);
+  const placed = new Map(currentPlacements);
+  placed.delete(characterId);
+  const others = new Map(); // who is not placed -> where they can be
+  for (const { id } of puzzle.characters) {
+    if (id === characterId || placed.has(id)) continue;
+    const domain = notedOrOwn(puzzle, id, placed, notes);
+    if (domain.length) others.set(id, domain); // (nowhere left: wrong notes say nothing about the others)
+  }
+  // clues that need the roles or the hidden names cannot be judged two people at a time: only rows and columns then
+  const judge = !hasRoles(puzzle) && !hasHiddenNames(puzzle);
+  const predicates = judge ? buildPredicates(puzzle).filter(({ clue }) => clue.characterId) : [];
+  const complete = (map) => map.size === puzzle.characters.length;
+  const holds = (list, map) => list.every(({ predicate }) => predicate(map, complete(map)) !== false);
+  // what the board already contradicts (a wrong placement) is not held against every cell
+  const sound = predicates.filter(({ predicate }) => predicate(placed, complete(placed)) !== false);
+  return cells.filter(({ row, col }) => {
+    const here = new Map(placed).set(characterId, { row, col });
+    const line = lineTracker(puzzle.grid, [{ row, col }]);
+    for (const [id, domain] of others) {
+      const pair = sound.filter(({ clue }) => clue.characterId === characterId || clue.characterId === id);
+      if (!domain.some((d) => !line.has(d.row, d.col) && holds(pair, new Map(here).set(id, d)))) return false;
+    }
+    return true;
+  });
+}
+
+// Where somebody else can be: their notes that can still be seen, or all their clues allow when they have none.
+function notedOrOwn(puzzle, id, placed, notes) {
+  const own = ownDomain(puzzle, id, placed, notes);
+  const noted = own.filter(({ row, col }) => notes.candidates?.get(`${row},${col}`)?.has(id));
+  const any = [...(notes.candidates?.values() ?? [])].some((ids) => ids.has(id));
+  return any && noted.length ? noted : own;
 }
 
 // What a clue line lights up: the cells its person can still be in (all of their clues together). A clue of nobody (a general one)

@@ -373,9 +373,7 @@ export function handleCellTap(state, grid, row, col, tool = state.selectedTool) 
 
   if (tool.kind === "x") {
     if (occupiedBy(state, row, col)) return { ok: false, reason: "cell-occupied" };
-    const refused = refuseIfReserved(state, row, col);
-    if (refused) return refused;
-    const k = key(row, col);
+    const k = key(row, col); // a cross goes on a reserved cell too: the reservation stays
     if (state.xMarks.has(k)) {
       state.xMarks.delete(k);
       state.undoStack.push({ type: "unmark", row, col });
@@ -393,14 +391,14 @@ export function handleCellTap(state, grid, row, col, tool = state.selectedTool) 
       return { ok: true };
     }
     const k = key(row, col);
-    // a reserved cell: the eraser takes the reservation off first (the notes stay; a second pass clears them)
-    const holder = state.reservations.get(k);
-    if (holder) return unreserveCells(state, holder, [{ row, col }]);
+    // the eraser takes off a cross first, then a reservation (the notes stay; a further pass clears them)
     if (state.xMarks.has(k)) {
       state.xMarks.delete(k);
       state.undoStack.push({ type: "unmark", row, col });
       return { ok: true };
     }
+    const holder = state.reservations.get(k);
+    if (holder) return unreserveCells(state, holder, [{ row, col }]);
     if (state.candidates.has(k)) {
       const before = new Set(state.candidates.get(k));
       state.candidates.delete(k);
@@ -494,9 +492,7 @@ export function handleCellDrag(state, grid, row, col) {
 
   if (tool.kind === "x") {
     if (occupiedBy(state, row, col)) return { ok: false, reason: "cell-occupied" };
-    const refused = refuseIfReserved(state, row, col);
-    if (refused) return refused;
-    const k = key(row, col);
+    const k = key(row, col); // a cross goes on a reserved cell too: the reservation stays
     if (!state.xMarks.has(k)) {
       state.xMarks.add(k);
       state.undoStack.push({ type: "mark", row, col });
@@ -630,6 +626,8 @@ export function lineSummaries(state) {
   const byCharacter = new Map(); // id -> { row: Set, col: Set }
   for (const [cell, ids] of state.candidates) {
     const [row, col] = cell.split(",").map(Number);
+    // under a cross or a placed person the notes are kept but not shown: they do not count
+    if (state.xMarks.has(cell) || occupiedBy(state, row, col)) continue;
     for (const id of ids) {
       if (state.placements.has(id)) continue;
       if (!byCharacter.has(id)) byCharacter.set(id, { row: new Set(), col: new Set() });

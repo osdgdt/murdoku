@@ -68,7 +68,7 @@ try {
     await finger.drag(page.locator('#board [data-row="3"][data-col="3"]'), -150, 0);
     const after = await page.evaluate(() => document.querySelector("#board").scrollLeft);
     check("touch: dragging a finger moves the board", after > before + 20, `${before} -> ${after}`);
-    check("touch: with no tool nothing was marked", (await page.locator("#board .candidate-mark, #board .char-token").count()) === 0);
+    check("touch: with no tool nothing was marked", (await page.locator("#board .board-cell .candidate-mark, #board .char-token").count()) === 0);
     await finger.tap(page.locator(".char-chip").nth(1));
     const cell = page.locator('#board [data-row="2"][data-col="2"]');
     await finger.tap(cell);

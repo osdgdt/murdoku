@@ -885,33 +885,4 @@ export default {
   "Caselle illuminate spente": "Highlighted cells turned off",
   "{name} (di certo)": "{name} (for sure)",
   "👥 Riepilogo di righe e colonne": "👥 Row and column summary",
-  "Regole speciali di questo caso": "Special rules of this case",
-  "Sigillo di Anubi: chi ci sta sopra è da solo nella sua stanza.": "Seal of Anubis: whoever stands on it is alone in their room.",
-  "Sigillo di Ra: chi ci sta sopra non è da solo nella sua stanza.": "Seal of Ra: whoever stands on it is not alone in their room.",
-  "Un sigillo può anche restare vuoto.": "A seal may also stay empty.",
-  "Grattacielo: più piani": "Skyscraper: several floors",
-  "Ogni piano è una mappa a sé: righe e colonne si contano dentro il piano.":
-    "Each floor is a map of its own: rows and columns are counted inside the floor.",
-  "In ogni piano c'è al massimo una persona per riga e una per colonna.":
-    "On each floor there is at most one person per row and one per column.",
-  "La stessa posizione (stessa riga del piano e stessa colonna) può avere una sola persona in tutto il palazzo.":
-    "The same position (same row of the floor and same column) can hold only one person in the whole building.",
-  "Treno: più vagoni": "Train: several wagons",
-  "Le colonne continuano da un vagone all'altro: una sola persona per colonna in tutto il treno.":
-    "Columns carry on from one wagon to the next: only one person per column in the whole train.",
-  "Le righe si ripetono in ogni vagone: una persona per riga in ciascun vagone.":
-    "Rows repeat in every wagon: one person per row in each wagon.",
-  "Luoghi senza nome": "Places with no name",
-  "I luoghi segnati «???» hanno un nome da scoprire: gli indizi aiutano a capire quale è quale.":
-    "The places marked “???” have a name to find out: the clues help tell which is which.",
-  "Nave di posizione ignota": "A ship of unknown position",
-  "La nave è tutta in acqua, non copre gli scogli e non ruota: va scoperto dov'è.":
-    "The ship is entirely in the water, covers no rocks and does not turn: you have to find where it is.",
-  "Sulla mappa si vede come acqua.": "On the map it looks like water.",
-  "Il mare": "The sea",
-  "Chi è «in mare» sta in acqua o su una nave; chi è «su una nave» sta solo su una nave.":
-    "Who is “at sea” is in the water or on a ship; who is “on a ship” is only on a ship.",
-  "Oggetti sugli incroci": "Objects on the crossings",
-  "Un oggetto sull'incrocio di quattro caselle non ne occupa nessuna.": "An object on the crossing of four cells takes none of them.",
-  "Gli è «accanto» chi sta in una di quelle quattro caselle.": "Whoever stands in one of those four cells is “beside” it.",
 };

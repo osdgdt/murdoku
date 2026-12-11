@@ -633,7 +633,6 @@ export default {
   "Sta nel viola": "Stands in the purple",
   "Sta nel viola.": "Stands in the purple.",
   "Vede la luce di N persone": "Sees the light of N people",
-  "Quante persone": "How many people",
   "Non vede nessuna luce degli altri.": "Sees no light of the others.",
   "Vede almeno una luce degli altri.": "Sees at least one light of the others.",
   "Non vede esattamente una luce degli altri.": "Does not see exactly one light of the others.",

@@ -110,8 +110,11 @@
   #game:not(.hidden) { display: grid; grid-template-columns: 270px minmax(0, 1fr); align-items: start; }
   #game > .shared-panel { grid-column: 1 / -1; }
   #game > .game-toolstrip { padding: 1.25rem 0 1rem 1.25rem; }
+  /* the column beside the map widens with the window, so that the clues and the rooms are comfortable to read */
+  #game { --side: clamp(360px, 28vw, 520px); }
+  #game .player-layout { grid-template-columns: 1fr var(--side); }
   #game #board.board-grid {
-    --cell-size: clamp(40px, min(calc((100vw - 270px - 520px) / var(--cols, 6)), calc((100vh - 190px) / var(--rows, 6))), 92px);
+    --cell-size: clamp(40px, min(calc((100vw - 450px - var(--side)) / var(--cols, 6)), calc((100vh - 190px) / var(--rows, 6))), 92px);
   }
 }
 

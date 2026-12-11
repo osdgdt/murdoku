@@ -747,6 +747,23 @@
 .rooms-panel .candidate-mark.highlighted { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
 .room-empty { font-size: 0.72rem; font-style: italic; }
 .room-group { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; font-weight: 700; }
+/* On a computer there is room to spare: larger names, numbers and letters (still two rooms side by side). */
+@media (min-width: 861px) {
+  .room-grid { grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+  .room-key { font-size: 0.8rem; }
+  .room-head strong { font-size: 0.98rem; }
+  .room-free { font-size: 0.82rem; }
+  .room-count { width: 3.1rem; font-size: 1rem; line-height: 21px; }
+  .rooms-panel .candidate-mark { width: 21px; height: 21px; font-size: 12px; }
+}
+@media (min-width: 1500px) {
+  .rooms-panel h3 { font-size: 1.2rem; }
+  .room-row { gap: 0.3rem; padding: 0.45rem 0.55rem; }
+  .room-head strong { font-size: 1.12rem; }
+  .room-free { font-size: 0.95rem; min-width: 1.8rem; }
+  .room-count { width: 3.7rem; font-size: 1.2rem; line-height: 26px; }
+  .rooms-panel .candidate-mark { width: 26px; height: 26px; font-size: 15px; }
+}
 .line-summary-button[aria-pressed="true"] { outline: 2px solid var(--accent); }
 .line-summary-button[aria-pressed="false"] { opacity: 0.65; }
 .fill-notes-button { margin: 0.4rem 0 0; }

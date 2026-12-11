@@ -702,5 +702,16 @@
 .line-notes .candidate-mark.auto.certain { background: var(--mark-color); border-color: var(--mark-color); color: #fff; }
 .line-notes .candidate-mark.manual { box-shadow: 0 0 0 2px var(--ink, currentColor); opacity: 1; transform: none; }
 .board-label-row .line-notes { max-width: calc(var(--cell-size, 56px) * 1.3); }
+@media (max-width: 600px) {
+  .line-notes.crowded .candidate-mark, .line-notes.crowded .candidate-mark.auto {
+    width: 7px;
+    height: 7px;
+    font-size: 0;
+    border-width: 1px;
+    background: var(--mark-color, var(--accent));
+  }
+  .board-label-row .line-notes.crowded { max-width: 46px; }
+}
 .line-summary-button[aria-pressed="true"] { outline: 2px solid var(--accent); }
 .line-summary-button[aria-pressed="false"] { opacity: 0.65; }
+.fill-notes-button { margin: 0.4rem 0 0; }

@@ -95,11 +95,14 @@ function lineEntries(puzzle, state, id, summaries) {
 
 const summariesOf = (state) => (state.showLineSummary === false ? new Map() : lineSummaries(state));
 
+const CROWDED_LABEL = 3;
+
 // The list drawn inside the label of a row/column, on the board's outer edge.
 function renderLineNotes(labelNode, puzzle, entries, highlightId) {
   if (entries.length === 0) return;
   const box = document.createElement("span");
   box.className = "line-notes" + (noteColumns(puzzle.characters.length) === 4 ? " notes-4" : "");
+  if (entries.length > CROWDED_LABEL) box.classList.add("crowded"); // on a phone: smaller dots, so a row label stays in its row
   for (const { character, manual, auto } of entries) {
     const mark = makeMark(character, highlightId);
     if (manual) mark.classList.add("manual");

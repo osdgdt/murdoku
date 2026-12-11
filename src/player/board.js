@@ -509,6 +509,38 @@ export function handleCellDrag(state, grid, row, col) {
   return { ok: false };
 }
 
+// «Metti tutte le note»: each person gets a note on every cell given for them. Who is placed, or already has a note that can be
+// seen, is left as they are (a note under a cross or a placed person does not count: nobody sees it). One undo step.
+// `domains`: [{ characterId, cells }] -> { ok, people: how many got notes }
+export function fillNotes(state, domains) {
+  const noted = new Set();
+  for (const [k, ids] of state.candidates) {
+    const [row, col] = k.split(",").map(Number);
+    if (state.xMarks.has(k) || occupiedBy(state, row, col)) continue;
+    for (const id of ids) noted.add(id);
+  }
+  const added = [];
+  const people = new Set();
+  for (const { characterId, cells } of domains) {
+    if (state.placements.has(characterId) || noted.has(characterId)) continue;
+    for (const { row, col } of cells) {
+      const k = key(row, col);
+      if (state.xMarks.has(k) || occupiedBy(state, row, col) || refuseIfReserved(state, row, col, characterId)) continue;
+      let set = state.candidates.get(k);
+      if (!set) {
+        set = new Set();
+        state.candidates.set(k, set);
+      }
+      if (set.has(characterId)) continue;
+      set.add(characterId);
+      added.push({ k, characterId });
+      people.add(characterId);
+    }
+  }
+  if (added.length > 0) state.undoStack.push({ type: "fill-notes", added });
+  return { ok: true, people: people.size };
+}
+
 export function undo(state) {
   const action = state.undoStack.pop();
   if (!action) return;
@@ -563,6 +595,12 @@ export function undo(state) {
         state.candidates.set(k, set);
       }
       set.add(action.characterId);
+    }
+  } else if (action.type === "fill-notes") {
+    for (const { k, characterId } of action.added) {
+      const set = state.candidates.get(k);
+      set?.delete(characterId);
+      if (set && set.size === 0) state.candidates.delete(k);
     }
   } else if (action.type === "candidates-clear") {
     state.candidates.set(key(action.row, action.col), new Set(action.before));

@@ -1,5 +1,6 @@
+import { portraitOf } from "../skin/paper/looks.js";
 import { el, clear } from "../util/dom.js";
-import { objectIcon, characterIcon, isEdgeObjectType } from "../model/icons.js";
+import { objectIcon, isEdgeObjectType } from "../model/icons.js";
 import { describeClue } from "../model/clueTypes.js";
 import { cluesForCharacter, genericClues, difficultyLabel } from "../model/puzzle.js";
 import { t } from "../i18n/i18n.js";
@@ -128,7 +129,7 @@ function renderClueCards(puzzle) {
   for (const character of puzzle.characters) {
     const clues = cluesForCharacter(puzzle, character.id);
     const iconWrap = el("span", { style: "display:inline-flex;width:18px;height:18px;vertical-align:middle;margin-right:4px" });
-    iconWrap.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+    iconWrap.innerHTML = portraitOf(character);
     const card = el("div", { class: "print-card" }, [
       el("h3", {}, [iconWrap, character.name + (character.isVictim ? t(" (Vittima)") : "")]),
       character.bio ? el("p", { class: "print-bio" }, character.bio) : null,

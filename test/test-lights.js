@@ -7,10 +7,12 @@ import { buildPredicate } from "../src/solver/predicates/index.js";
 import { typeIdsFor } from "../src/editor/clueDraft.js";
 import { caseMechanics } from "../src/player/caseMechanics.js";
 import { encodePuzzleToFragment, decodePuzzleFromFragment } from "../src/storage/shareLink.js";
+import { portraitOf } from "../src/skin/paper/looks.js";
+import { culpritLine, victimTag } from "../src/player/storyWords.js";
 import { assert, assertEqual } from "./assert.js";
 
 // 4×4: le prime due colonne sono una stanza, le altre due un'altra. Raggio 2.
-function scene(names = ["Anna", "Bruno", "Carla"]) {
+function scene(names = ["Anna", "Bruno", "Carla", "Vera"]) {
   const puzzle = createPuzzle("Buio");
   puzzle.grid = resizeGrid(puzzle.grid, 4, 4);
   const left = addZone(puzzle.grid, "Cucina", "#fdd");
@@ -197,6 +199,22 @@ export const tests = [
       setLights(puzzle.grid, null);
       assert(!typeIdsFor(ids[0], puzzle).includes("litBy"), "senza luci non è offerto");
       assert(!caseMechanics(puzzle).some((m) => m.id === "lights"));
+    },
+  },
+  {
+    name: "ritratti su misura e parole del furto",
+    fn: () => {
+      const { puzzle } = scene();
+      const [a, , , victim] = puzzle.characters;
+      const stock = portraitOf(a);
+      a.look = { hair: "long", hairColor: "#7a3f24", accessories: ["bow", "inesistente"], accessoryColor: "javascript:alert(1)" };
+      const drawn = portraitOf(a);
+      assert(drawn.startsWith("<svg") && drawn !== stock, "disegnato dal suo aspetto");
+      assert(!drawn.includes("javascript") && !drawn.includes("inesistente"), "valori sconosciuti o non sicuri non entrano nel disegno");
+      assertEqual(culpritLine(puzzle, "Anna"), "L'assassino è: Anna");
+      puzzle.story = "theft";
+      assertEqual(culpritLine(puzzle, "Anna"), "Il furto è opera di: Anna");
+      assertEqual(victimTag(puzzle, victim), " (Derubato)");
     },
   },
 ];

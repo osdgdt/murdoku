@@ -10,9 +10,9 @@
 //
 // The path can also be made by the human solver (it replaces the one there is) and checked whole. Every change goes through
 // `onChange` (undo, saving); the form, the check and the selection are the page's own, not the case's.
+import { portraitOf } from "../skin/paper/looks.js";
 import { el, clear, onActivateKey } from "../util/dom.js";
 import { renderBoard } from "../util/boardRender.js";
-import { characterIcon } from "../model/icons.js";
 import { characterColor } from "../model/puzzle.js";
 import { isOccupiable } from "../model/grid.js";
 import { describeClue } from "../model/clueTypes.js";
@@ -328,7 +328,7 @@ function token(character, extra = "") {
     style: `color:${character.isVictim ? "var(--danger)" : characterColor(character)}`,
     title: character.name,
   });
-  node.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+  node.innerHTML = portraitOf(character);
   return node;
 }
 

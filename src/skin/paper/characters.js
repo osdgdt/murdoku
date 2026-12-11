@@ -9,7 +9,7 @@ const INK = "#3b3028";
 const STICKER = "M32 3C46 3 50 20 47 28 56 32 61 44 62 62H2C3 44 8 32 17 28 14 20 18 3 32 3Z";
 const BODY = "M32 40C45 40 55 46 57 59L7 59C9 46 19 40 32 40Z";
 
-const frame = (
+export const frame = (
   art,
   { body = "currentColor", skin = "#fbd9b8", back = "", front = "", trim = "", face = true } = {}
 ) => `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">

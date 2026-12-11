@@ -782,4 +782,11 @@ export default {
   "La luce non passa i muri: resta nella sua stanza.": "Light does not pass through walls: it stays in its room.",
   "Dove due luci si toccano diventa viola: chi vede la luce di un altro sta nel viola.":
     "Where two lights meet it turns purple: whoever sees somebody else's light stands in the purple.",
+  "Il furto è opera di: {murderer}": "The theft is the work of: {murderer}",
+  " (Derubata)": " (Robbed)",
+  " (Derubato)": " (Robbed)",
+  "Un furto": "A theft",
+  "Nessun delitto: chi resta nella stanza con la persona derubata, da sola con lei, ha preso quello che manca.":
+    "No murder: whoever is alone in the room with the person who was robbed took what is missing.",
+  "La vittima non ha la luce.": "The victim carries no light.",
 };

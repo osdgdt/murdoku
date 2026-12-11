@@ -160,3 +160,35 @@
 .role-legend-swatch { width: 1.4em; height: 1.4em; border-radius: 4px; }
 .seal-mark { position: absolute; left: 2px; bottom: 2px; width: 40%; height: 40%; pointer-events: none; z-index: 1; }
 .seal-mark svg { display: block; width: 100%; height: 100%; }
+
+/* Cases in the dark (player/lightsView.js). The layer lies over the floor and the furniture, under people and notes. */
+.board-grid.dark-case .board-cell { position: relative; }
+.light-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgba(16, 10, 42, 0.62);
+  transition: background-color 0.45s ease, box-shadow 0.45s ease;
+}
+.light-layer.lit {
+  background: color-mix(in srgb, var(--light) 34%, transparent);
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--light) 70%, transparent);
+}
+.light-layer.purple { background: rgba(142, 45, 226, 0.5); box-shadow: inset 0 0 16px rgba(190, 110, 255, 0.95); }
+.dark-case .board-cell .char-token,
+.dark-case .board-cell .room-name,
+.dark-case .board-cell .reserve-tag { position: relative; z-index: 2; }
+.dark-case .board-cell.x-mark::after { z-index: 2; }
+.dark-case.lights-finale .light-layer {
+  background: rgba(142, 45, 226, 0.52);
+  box-shadow: inset 0 0 18px rgba(205, 135, 255, 0.95);
+  transition-delay: calc(var(--wave) * 120ms);
+  animation: purple-glow 2.4s ease-in-out calc(var(--wave) * 120ms + 1s) infinite alternate;
+}
+@keyframes purple-glow { to { box-shadow: inset 0 0 28px rgba(235, 190, 255, 1); } }
+@media (prefers-reduced-motion: reduce) {
+  .light-layer, .dark-case.lights-finale .light-layer { transition: none; animation: none; }
+}
+/* the purple wave must stay in full view, whatever the board was showing (a selected person, a hint) */
+.board-grid.dark-case.lights-finale .board-cell { opacity: 1 !important; filter: none !important; }

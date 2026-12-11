@@ -1,6 +1,6 @@
+import { portraitOf } from "../skin/paper/looks.js";
 import { el, clear, onActivateKey } from "../util/dom.js";
 import { renderBoard } from "../util/boardRender.js";
-import { characterIcon } from "../model/icons.js";
 import { characterColor, addManualHintStep, updateManualHintStep, removeManualHintStep, reorderManualHintSteps } from "../model/puzzle.js";
 import { isOccupiable, zoneOfCell } from "../model/grid.js";
 import { t } from "../i18n/i18n.js";
@@ -174,7 +174,7 @@ export function renderHintsEditor(panelEl, boardEl, puzzle, onChange, onPersistO
             style: `color:${character.isVictim ? "var(--danger)" : characterColor(character)}`,
             title: character.name,
           });
-          token.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+          token.innerHTML = portraitOf(character);
           cellNode.appendChild(token);
         }
       },

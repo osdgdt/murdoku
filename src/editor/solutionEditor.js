@@ -1,6 +1,6 @@
+import { portraitOf } from "../skin/paper/looks.js";
 import { el, clear, onActivateKey } from "../util/dom.js";
 import { renderBoard } from "../util/boardRender.js";
-import { characterIcon } from "../model/icons.js";
 import { setSolutionPlacement, removeSolutionPlacement, placementFor, characterColor } from "../model/puzzle.js";
 import { isOccupiable } from "../model/grid.js";
 import { lineTracker } from "../model/sectors.js";
@@ -110,7 +110,7 @@ export function renderSolutionEditor(panelEl, boardEl, puzzle, onChange) {
             style: `color:${character.isVictim ? "var(--danger)" : characterColor(character)}`,
             title: character.name,
           });
-          token.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+          token.innerHTML = portraitOf(character);
           cellNode.appendChild(token);
         }
       }

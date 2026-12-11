@@ -10,6 +10,12 @@ import { floatingShipZones, isSeaZone } from "../model/terrain.js";
 export function caseMechanics(puzzle) {
   const { grid } = puzzle;
   const found = [];
+  if (puzzle.story === "theft")
+    found.push({
+      id: "theft",
+      title: t("Un furto"),
+      lines: [t("Nessun delitto: chi resta nella stanza con la persona derubata, da sola con lei, ha preso quello che manca.")],
+    });
   if (hasLights(grid))
     found.push({
       id: "lights",
@@ -17,6 +23,7 @@ export function caseMechanics(puzzle) {
       lines: [
         t("Ognuno ha una luce che illumina le caselle vicine, fino a {n} passi, anche in diagonale.", { n: grid.lights.radius }),
         t("La luce non passa i muri: resta nella sua stanza."),
+        t("La vittima non ha la luce."),
         t("Dove due luci si toccano diventa viola: chi vede la luce di un altro sta nel viola."),
       ],
     });

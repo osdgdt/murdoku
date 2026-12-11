@@ -1,3 +1,4 @@
+import { portraitOf } from "../skin/paper/looks.js";
 import { el, clear } from "../util/dom.js";
 import {
   addCharacter,
@@ -10,7 +11,7 @@ import {
   characterColor,
   CHARACTER_COLORS,
 } from "../model/puzzle.js";
-import { CHARACTER_ICONS, characterIcon, SELECTABLE_CHARACTER_ICON_IDS } from "../model/icons.js";
+import { CHARACTER_ICONS, SELECTABLE_CHARACTER_ICON_IDS } from "../model/icons.js";
 import { t } from "../i18n/i18n.js";
 
 // Enter/Space equivalent of a click, for the custom (non-<button>) color
@@ -96,7 +97,7 @@ export function renderCharacterEditor(container, puzzle, onChange, onPersistOnly
   const list = el("div", { class: "character-list" });
   for (const character of puzzle.characters) {
     const iconWrap = el("span", { style: `color:${character.isVictim ? "var(--danger)" : characterColor(character)}` });
-    iconWrap.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+    iconWrap.innerHTML = portraitOf(character);
 
     // The victim's token/card color is always the fixed "danger" red
     // elsewhere (board, clue cards) — no point offering a picker that would

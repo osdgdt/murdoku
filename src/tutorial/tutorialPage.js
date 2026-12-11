@@ -3,11 +3,12 @@
 // the object list, three strategy tips and a cheat sheet for the app's
 // gestures. The case and its deduction come from tutorialCase.js (computed with
 // the game's own predicates), so the page can't disagree with the game.
+import { portraitOf } from "../skin/paper/looks.js";
 import "../i18n/i18n.js";
 import { el, qs, clear } from "../util/dom.js";
 import { wireThemeToggle } from "../util/theme.js";
 import { renderBoard } from "../util/boardRender.js";
-import { characterIcon, OBJECT_TYPES } from "../model/icons.js";
+import { OBJECT_TYPES } from "../model/icons.js";
 import { createGrid, placeObject, isOccupiable } from "../model/grid.js";
 import { createPuzzle, addCharacter, characterColor } from "../model/puzzle.js";
 import { describeClue } from "../model/clueTypes.js";
@@ -23,14 +24,14 @@ const cellName = (cell) => `R${cell.row + 1}, C${cell.col + 1}`;
 function token(character) {
   const node = el("div", { class: "char-token", title: character.name });
   node.style.color = characterColor(character);
-  node.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+  node.innerHTML = portraitOf(character);
   return node;
 }
 
 function sticker(character) {
   const node = el("span", { class: "tt-sticker", "aria-hidden": "true" });
   node.style.color = characterColor(character);
-  node.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+  node.innerHTML = portraitOf(character);
   return node;
 }
 

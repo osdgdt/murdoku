@@ -810,4 +810,6 @@ export default {
   "esattamente {count} persone": "exactly {count} people",
   "Non è vero che è in un'auto con accanto: {what}.": "It is not true that they are in a car with next to it: {what}.",
   "È in un'auto. Accanto a quell'auto: {what}.": "Is in a car. Next to that car: {what}.",
+  "Chi è stato derubato deve trovarsi in una stanza con esattamente un'altra persona: chi ha preso tutto.":
+    "Whoever was robbed must be in a room with exactly one other person: the one who took it.",
 };

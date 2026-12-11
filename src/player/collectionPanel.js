@@ -7,7 +7,7 @@ import { getCollections, importCollection, removeCollection, resetCase, resetCol
 import { DEFAULT_PATHS, DEFAULT_REPO, getSource, removeSource, saveSource, syncPrivateCollection } from "../storage/privateSource.js";
 import { t } from "../i18n/i18n.js";
 
-export function renderCollectionSection(onChange) {
+export function renderCollectionSection(onChange, openKey = null) {
   const collections = getCollections();
   const message = el("div", { class: "result-banner hint-error hidden", role: "alert" });
   const input = el("input", {
@@ -78,7 +78,7 @@ export function renderCollectionSection(onChange) {
     }
   });
   const header = el("div", { class: "saved-list-header" }, [
-    el("h2", {}, collections.length > 1 ? t("Le mie raccolte") : (collections[0]?.title ?? t("La mia raccolta"))),
+    el("h2", {}, collections.length > 1 ? t("Le mie raccolte") : t("La mia raccolta")),
     el("button", { type: "button", onClick: () => input.click() }, t("⬆ Importa raccolta")),
     el("button", { type: "button", onClick: () => connect.classList.toggle("hidden") }, t("🔑 Raccolta privata")),
     source ? el("button", { type: "button", onClick: () => sync(true) }, t("↻ Aggiorna")) : null,
@@ -131,45 +131,59 @@ export function renderCollectionSection(onChange) {
     }
     return panel;
   };
-  // one block for each collection: its name (when there are several), a button to take it away, and its cases
-  const blocks = collections.map((collection) =>
-    el("div", { class: "collection-block" }, [
-      el("div", { class: "saved-list-header" }, [
-        collections.length > 1 ? el("h3", {}, collection.title) : null,
-        el(
-          "button",
-          {
-            type: "button",
-            onClick: () => {
-              if (
-                !confirm(
-                  t("Ricominciare da capo tutti i casi di questa raccolta? Si perdono completamenti, migliori tempi e partite in corso.")
-                )
-              )
-                return;
-              resetCollection(collection.key);
-              onChange();
-            },
-          },
-          t("↺ Tutti da capo")
-        ),
-        el(
-          "button",
-          {
-            type: "button",
-            onClick: () => {
-              if (!confirm(t("Togliere la raccolta da questo browser? I progressi dei suoi casi si perdono."))) return;
-              removeCollection(collection.key);
-              onChange();
-            },
-          },
-          t("🗑 Rimuovi")
-        ),
-      ]),
-      listOf(collection),
-    ])
-  );
   if (source)
     connect.appendChild(el("button", { type: "button", onClick: () => (removeSource(), onChange()) }, t("Scollega questo dispositivo")));
-  return el("section", { class: "collection-section" }, [header, input, connect, status, message, ...blocks]);
+
+  // One collection open on the screen (`player.html?raccolta=<key>`): its cases and what can be done with it.
+  const open = collections.find((collection) => collection.key === openKey);
+  if (open) {
+    const bar = el("div", { class: "saved-list-header" }, [
+      el("a", { class: "collection-back", href: "player.html" }, t("← Tutte le raccolte")),
+      el(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            if (
+              !confirm(
+                t("Ricominciare da capo tutti i casi di questa raccolta? Si perdono completamenti, migliori tempi e partite in corso.")
+              )
+            )
+              return;
+            resetCollection(open.key);
+            onChange();
+          },
+        },
+        t("↺ Tutti da capo")
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            if (!confirm(t("Togliere la raccolta da questo browser? I progressi dei suoi casi si perdono."))) return;
+            removeCollection(open.key);
+            onChange();
+          },
+        },
+        t("🗑 Rimuovi")
+      ),
+    ]);
+    return el("section", { class: "collection-section" }, [bar, status, message, listOf(open)]);
+  }
+
+  // The first screen: one button for each collection, with how many of its cases are solved.
+  const buttons = el(
+    "div",
+    { class: "collection-buttons" },
+    collections.map((collection) => {
+      const solved = collection.ids.filter((id) => rows.get(id)?.completed).length;
+      return el("a", { class: "collection-button", href: `player.html?raccolta=${encodeURIComponent(collection.key)}` }, [
+        el("span", { class: "collection-icon", "aria-hidden": "true" }, "📚"),
+        el("strong", {}, collection.title),
+        el("span", { class: "muted" }, t("{solved} di {n} risolti", { solved, n: collection.ids.length })),
+      ]);
+    })
+  );
+  return el("section", { class: "collection-section" }, [header, input, connect, status, message, buttons]);
 }

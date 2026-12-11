@@ -71,8 +71,15 @@ function buildContext(source, { maxWork, deadline, shouldStop }) {
   const predicates = buildPredicates(puzzle);
   // each clue in the form its builder has (a merged type narrowed to its internal form, clueUpgrade.js): the reasonings below that
   // know some types by name see them as before the merge
-  const infos = predicates.map(({ clue: original, predicate }) => {
+  // While somebody's role is still open, a clue that reads roles cannot be judged as on a finished board: a role not known yet
+  // would count as one that is not there, and a right arrangement would be ruled out.
+  const judge = (clue, predicate) =>
+    roleful && readsRoles(clue)
+      ? (map, complete) => predicate(map, complete && puzzle.roleOf.size === puzzle.characters.length)
+      : predicate;
+  const infos = predicates.map(({ clue: original, predicate: raw }) => {
     const clue = narrowClue(currentClue(original));
+    const predicate = judge(clue, raw);
     const dep = clue.id === null ? { all: true } : dependenciesOf(clue, puzzle);
     // «almeno / al massimo N»: the reasonings on counts know only «esattamente N»; such a clue is judged by its predicate alone
     const exact = clue.id === null || looseNumbers(currentClue(original)).length === 0;

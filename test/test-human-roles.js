@@ -70,6 +70,31 @@ const key = (solution) =>
 
 export const tests = [
   {
+    name: "solver umano con ruoli: un tabellone giusto già riempito non è una contraddizione anche se i ruoli sono ancora da dedurre",
+    fn: () => {
+      const puzzle = createPuzzle("indeciso");
+      puzzle.grid = resizeGrid(puzzle.grid, 3, 3);
+      const rooms = [addZone(puzzle.grid, "Sala", "#cfe"), addZone(puzzle.grid, "Piazza", "#fec")];
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) paintCellZone(puzzle.grid, r, c, rooms[r < 2 ? 0 : 1].id);
+      const outlaw = addRole(puzzle, "Fuorilegge", "none");
+      const [v, a, b] = ["V", "A", "B"].map((name, i) => addCharacter(puzzle, name, `person${i + 1}`, i === 0));
+      // «l'unica donna fuorilegge della sua stanza»: finché il ruolo della vittima è da dedurre non si può dire falso
+      v.gender = "female";
+      addClue(puzzle, a.id, "inOwnRoom", {
+        who: "only",
+        property: "several",
+        conditionJoiner: "and",
+        conditions: [
+          { type: "hasProperty", params: { property: "female" } },
+          { type: "hasProperty", params: { property: "custom", customClue: { type: "hasRole", params: { roleId: outlaw.id } } } },
+        ],
+      });
+      const placements = new Map([v, a, b].map((c, i) => [c.id, { row: i, col: i }]));
+      assert(solvePuzzle(puzzle, { maxSolutions: 1, fixedPlacements: placements }).length === 1, "la ricerca esatta lo accetta");
+      assert(humanSolve(puzzle, { maxLevel: "hard", placements }).status !== "contradiction", "tabellone giusto rifiutato");
+    },
+  },
+  {
     name: "solver umano con ruoli: non contraddice mai la ricerca esatta (casi casuali con pezzi)",
     fn: () => {
       const stats = { solved: 0, ambiguous: 0, contradiction: 0, usedRoles: 0 };

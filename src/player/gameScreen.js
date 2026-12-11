@@ -1,5 +1,5 @@
 import { el, clear, qs, attachHoldToConfirm } from "../util/dom.js";
-import { handleCellTap, handleCellHold, handleCellDrag, handleLineTap, handleLineHold, undo, clearAll } from "./board.js";
+import { handleCellTap, handleCellHold, handleCellDrag, handleLineTap, handleLineHold, fillNotes, undo, clearAll } from "./board.js";
 import { renderPlayerBoard } from "./boardView.js";
 import { renderClueCards, renderSelectedClue } from "./clueCards.js";
 import { renderToolbar as renderToolbarChips } from "./toolbar.js";
@@ -634,6 +634,40 @@ export function createGameScreen({
     cluesEl.before(button);
   }
 
+  // «Metti tutte le note»: everybody gets a note on the cells that light up for them, worked out from their own clues, who is
+  // placed, the crosses and the reservations. The notes already there are left out of the reckoning, so that the result does not
+  // depend on the order of the people and the page does not go on solving the case.
+  function addFillNotesButton() {
+    if (cluesEl.parentElement?.querySelector(".fill-notes-button")) return;
+    const button = el("button", { type: "button", class: "btn fill-notes-button" }, t("✏️ Metti tutte le note"));
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await loadHeavy();
+        const marks = { xMarks: state.xMarks, reservations: state.reservations };
+        const domains = puzzle.characters
+          .filter(({ id }) => !state.placements.has(id))
+          .map(({ id }) => ({ characterId: id, cells: H.resolveCharacterHoverDomain(puzzle, id, state.placements, marks) }));
+        let people = 0;
+        applyBoardChange(() => {
+          const result = fillNotes(state, domains);
+          people = result.people;
+          return result;
+        });
+        showNotice(
+          people === 0
+            ? t("Nessuna nota da aggiungere: chi non è piazzato ne ha già")
+            : t("Note messe per {count} persone (annulla per toglierle)", { count: people })
+        );
+      } catch (err) {
+        showNotice(t("Non sono riuscito a mettere le note: {message}", { message: err.message }));
+      } finally {
+        button.disabled = false;
+      }
+    });
+    cluesEl.before(button);
+  }
+
   // The button of the case's own glossary, above the clue cards.
   function addGlossaryButton() {
     if (cluesEl.previousElementSibling?.classList.contains("case-glossary-button")) return;
@@ -749,6 +783,7 @@ export function createGameScreen({
     renderBriefing();
     addGlossaryButton();
     addSummaryButton();
+    addFillNotesButton();
     clear(resultEl);
     startTimer();
     wireControls();

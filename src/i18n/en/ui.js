@@ -885,4 +885,8 @@ export default {
   "Caselle illuminate spente": "Highlighted cells turned off",
   "{name} (di certo)": "{name} (for sure)",
   "👥 Riepilogo di righe e colonne": "👥 Row and column summary",
+  "✏️ Metti tutte le note": "✏️ Fill in all notes",
+  "Nessuna nota da aggiungere: chi non è piazzato ne ha già": "Nothing to add: everyone not placed already has notes",
+  "Note messe per {count} persone (annulla per toglierle)": "Notes added for {count} people (undo to remove them)",
+  "Non sono riuscito a mettere le note: {message}": "I couldn't add the notes: {message}",
 };

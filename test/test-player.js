@@ -1,6 +1,7 @@
 import { createGrid, placeObject } from "../src/model/grid.js";
 import {
   lineSummaries,
+  fillNotes,
   createBoardState,
   handleCellTap,
   handleCellHold,
@@ -672,6 +673,52 @@ export const tests = [
       assert(!state.xMarks.has("0,0") && state.reservations.has("0,0"), "la gomma toglie prima la X");
       handleCellTap(state, grid, 0, 0);
       assert(!state.reservations.has("0,0"), "poi la riserva");
+    },
+  },
+  {
+    name: "tutte le note: salta chi è piazzato o ha già note, rispetta X, occupate e riserve altrui, un annulla solo",
+    fn: () => {
+      const state = createBoardState();
+      state.placements.set("c", { row: 2, col: 2 });
+      state.candidates.set("0,0", new Set(["b"]));
+      state.xMarks.add("0,1");
+      state.reservations.set("1,0", "b");
+      const cells = [
+        { row: 0, col: 0 },
+        { row: 0, col: 1 },
+        { row: 1, col: 0 },
+        { row: 1, col: 1 },
+        { row: 2, col: 2 },
+      ];
+      const result = fillNotes(
+        state,
+        ["a", "b", "c"].map((characterId) => ({ characterId, cells }))
+      );
+      assertEqual(result.people, 1);
+      const of = (id) =>
+        [...state.candidates]
+          .filter(([, set]) => set.has(id))
+          .map(([k]) => k)
+          .sort()
+          .join(" ");
+      assertEqual(of("a"), "0,0 1,1");
+      assertEqual(of("b"), "0,0");
+      assertEqual(of("c"), "");
+      undo(state);
+      assertEqual(of("a"), "");
+      assertEqual(of("b"), "0,0");
+      assertEqual(state.undoStack.length, 0);
+    },
+  },
+  {
+    name: "tutte le note: le note nascoste sotto una X non contano, e senza niente da aggiungere non c'è un passo da annullare",
+    fn: () => {
+      const state = createBoardState();
+      state.candidates.set("0,0", new Set(["a"]));
+      state.xMarks.add("0,0");
+      assertEqual(fillNotes(state, [{ characterId: "a", cells: [{ row: 1, col: 1 }] }]).people, 1);
+      assertEqual(fillNotes(state, [{ characterId: "a", cells: [{ row: 2, col: 2 }] }]).people, 0);
+      assertEqual(state.undoStack.length, 1);
     },
   },
 ];

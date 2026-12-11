@@ -2,6 +2,7 @@
 // no name, a ship to find, the sea, objects on a crossing).
 import { t } from "../i18n/i18n.js";
 import { sealedCells } from "../model/grid.js";
+import { hasLights } from "../model/lights.js";
 import { hasSectors, hasFloors } from "../model/sectors.js";
 import { hiddenNameZones } from "../model/placeNames.js";
 import { floatingShipZones, isSeaZone } from "../model/terrain.js";
@@ -9,6 +10,16 @@ import { floatingShipZones, isSeaZone } from "../model/terrain.js";
 export function caseMechanics(puzzle) {
   const { grid } = puzzle;
   const found = [];
+  if (hasLights(grid))
+    found.push({
+      id: "lights",
+      title: t("Al buio: le luci"),
+      lines: [
+        t("Ognuno ha una luce che illumina le caselle vicine, fino a {n} passi, anche in diagonale.", { n: grid.lights.radius }),
+        t("La luce non passa i muri: resta nella sua stanza."),
+        t("Dove due luci si toccano diventa viola: chi vede la luce di un altro sta nel viola."),
+      ],
+    });
   const seals = new Set(sealedCells(grid).map((s) => s.seal));
   if (seals.size) {
     const lines = [];

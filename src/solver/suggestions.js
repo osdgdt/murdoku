@@ -7,6 +7,7 @@
 import { CLUE_TYPES } from "../model/clueTypes.js";
 import { objectTypeTargetId, objectCategoryTargetId, OBJECT_CATEGORIES, OBJECT_TYPES, carPartOf } from "../model/icons.js";
 import { hasSeals, sealedCells } from "../model/grid.js";
+import { hasLights } from "../model/lights.js";
 import { buildPredicate } from "./predicates/index.js";
 import { INTERNAL_FORMS, MERGED_INTO, upgradeClueSpec } from "../model/clueUpgrade.js";
 import { hasRoles, hasPieces } from "../model/roles.js";
@@ -117,6 +118,8 @@ export function suggestClues(puzzle, placementMap, { ownerId, limit = 3000, maxE
     if ((def.internal && !INTERNAL_FORMS.has(type)) || MERGED_INTO.has(type) || SKIP_TYPES.has(type)) continue;
     // the clues about floors only on a skyscraper
     if (!hasFloors(puzzle.grid) && def.floors) continue;
+    // the clues about lights only in the dark
+    if (!hasLights(puzzle.grid) && def.lights) continue;
     // the clues about chess pieces only when some role is one
     if (!hasPieces(puzzle) && def.pieces) continue;
     const owners = def.scope === "generic" ? [null] : puzzle.characters.map((c) => c.id);

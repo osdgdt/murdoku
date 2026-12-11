@@ -774,4 +774,12 @@ export default {
   "Le mie raccolte": "My collections",
   "La mia raccolta": "My collection",
   ...spoken,
+  "Al buio": "In the dark",
+  "Chi è illuminato da chi, e quante luci vede.": "Who is lit by whom, and how many lights they see.",
+  "Al buio: le luci": "In the dark: the lights",
+  "Ognuno ha una luce che illumina le caselle vicine, fino a {n} passi, anche in diagonale.":
+    "Everyone has a light that lights the cells nearby, up to {n} steps, diagonals too.",
+  "La luce non passa i muri: resta nella sua stanza.": "Light does not pass through walls: it stays in its room.",
+  "Dove due luci si toccano diventa viola: chi vede la luce di un altro sta nel viola.":
+    "Where two lights meet it turns purple: whoever sees somebody else's light stands in the purple.",
 };

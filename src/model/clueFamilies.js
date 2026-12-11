@@ -95,6 +95,12 @@ export const CLUE_FAMILIES = [
     types: ["inSea", "onShip", "inPlaceNamed", "onSeal"],
   },
   {
+    id: "lights",
+    title: () => t("Al buio"),
+    blurb: () => t("Chi è illuminato da chi, e quante luci vede."),
+    types: ["litBy", "inPurple", "lightsSeen"],
+  },
+  {
     id: "floors",
     title: () => t("Treno e grattacielo"),
     blurb: () => t("Su quale vagone o piano si trova, rispetto agli altri."),

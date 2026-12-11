@@ -397,4 +397,10 @@ export default {
   "Oggetti sugli incroci": "Objects on the crossings",
   "Un oggetto sull'incrocio di quattro caselle non ne occupa nessuna.": "An object on the crossing of four cells takes none of them.",
   "Gli è «accanto» chi sta in una di quelle quattro caselle.": "Whoever stands in one of those four cells is “beside” it.",
+  "Al buio ognuno ha una luce che illumina le caselle vicine, anche in diagonale, senza passare i muri. Il personaggio sta in una casella illuminata dalla luce dell'altro.":
+    "In the dark everyone has a light that lights the cells nearby, diagonals too, without passing through walls. The character stands in a cell lit by the other's light.",
+  "Dove due luci si toccano diventa viola: il personaggio vede la luce di almeno un'altra persona.":
+    "Where two lights meet it turns purple: the character sees the light of at least one other person.",
+  "Conta le luci degli altri che arrivano sulla casella del personaggio: la sua non conta.":
+    "Count the lights of the others that reach the character's cell: their own does not count.",
 };

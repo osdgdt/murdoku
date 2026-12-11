@@ -808,7 +808,6 @@ export default {
   Nota: "Note",
   Piazza: "Place",
   Riserva: "Reserve",
-  Stanze: "Rooms",
   "uomini: {certain} di certo, {possible} possibili": "men: {certain} for sure, {possible} possible",
   "donne: {certain} di certo, {possible} possibili": "women: {certain} for sure, {possible} possible",
   "riservata a {name}": "reserved for {name}",
@@ -827,7 +826,6 @@ export default {
   "Questa casella non si può riservare: c'è una X o un altro personaggio":
     "This cell cannot be reserved: it has a cross or another character",
   "Un tocco riserva la casella al personaggio": "A tap reserves the cell for the character",
-  "riservata a {name}": "reserved for {name}",
   "Riga {n} riservata a {name}": "Row {n} reserved for {name}",
   "Colonna {n} riservata a {name}": "Column {n} reserved for {name}",
   "Riserva tolta da una riga o colonna": "Reservation taken off a row or column",

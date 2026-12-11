@@ -124,12 +124,13 @@ function build(container, puzzle, data, selected) {
         class: "room-row" + (room.shown ? " shown" : "") + (room.members.length ? " reserved" : ""),
         role: "button",
         tabindex: "0",
-        "aria-label": said.join(", "),
       },
       [
         el("span", { class: "room-head" }, [
           swatch,
           el("strong", {}, room.name),
+          // the numbers and symbols below are said in words here
+          el("span", { class: "visually-hidden" }, `, ${said.slice(1).join(", ")}. `),
           el(
             "span",
             { class: "line-free" + (room.free === 0 ? " none" : ""), title: t("Caselle libere: {count}", { count: room.free }) },

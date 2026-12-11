@@ -22,6 +22,12 @@ export function toFirestoreSafe(serialized) {
     autoXByCharacter: serialized.autoXByCharacter.map(([charId, cells]) => ({ charId, cells })),
     reservations: (serialized.reservations || []).map(([key, charId]) => ({ key, charId })),
     reservedLines: (serialized.reservedLines || []).map(([key, charId]) => ({ key, charId })),
+    roomReservations: (serialized.roomReservations || []).map(([zoneId, { members, cells, added }]) => ({
+      zoneId,
+      members,
+      cells,
+      added: added.map(([charId, keys]) => ({ charId, keys })),
+    })),
     hintsUsed: serialized.hintsUsed,
     activeSeconds: serialized.activeSeconds || 0,
     checks: serialized.checks || 0,
@@ -40,6 +46,10 @@ export function fromFirestoreSafe(saved) {
     autoXByCharacter: (saved.autoXByCharacter || []).map((a) => [a.charId, a.cells]),
     reservations: (saved.reservations || []).map((r) => [r.key, r.charId]),
     reservedLines: (saved.reservedLines || []).map((r) => [r.key, r.charId]),
+    roomReservations: (saved.roomReservations || []).map((r) => [
+      r.zoneId,
+      { members: r.members, cells: r.cells, added: (r.added || []).map((a) => [a.charId, a.keys]) },
+    ]),
     hintsUsed: typeof saved.hintsUsed === "number" ? saved.hintsUsed : 0,
     activeSeconds: typeof saved.activeSeconds === "number" ? saved.activeSeconds : 0,
     checks: typeof saved.checks === "number" ? saved.checks : 0,

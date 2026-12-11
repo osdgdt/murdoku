@@ -1,5 +1,18 @@
 import { el, clear, qs, attachHoldToConfirm } from "../util/dom.js";
-import { handleCellTap, handleCellHold, handleCellDrag, handleLineTap, handleLineHold, fillNotes, undo, clearAll, key } from "./board.js";
+import { renderRoomPanel } from "./roomPanel.js";
+import {
+  handleCellTap,
+  handleCellHold,
+  handleCellDrag,
+  handleLineTap,
+  handleLineHold,
+  fillNotes,
+  undo,
+  clearAll,
+  key,
+  roomCells,
+  toggleRoomReservation,
+} from "./board.js";
 import { renderPlayerBoard } from "./boardView.js";
 import { renderClueCards, renderSelectedClue } from "./clueCards.js";
 import { renderToolbar as renderToolbarChips } from "./toolbar.js";
@@ -96,6 +109,8 @@ export function createGameScreen({
   let hintChainIndex = 0;
   let spotlightOff = false; // Esc: the cells of the selected person are not lit (until a person or tool is picked again)
   let pinnedClueId = null; // a clue whose cells stay highlighted until it is clicked again
+  let shownRoomId = null; // a room lit on the map from the rooms panel
+  const roomsEl = el("div", { class: "panel rooms-panel hidden" });
   let hintLevels = []; // per chain step: how much of a graded hint is revealed (hintLogic.js)
   let timerInterval = null;
   let solved = false; // true once onSubmit's win branch has fired — keeps "Verifica soluzione" disabled until a placement/note actually changes again
@@ -250,6 +265,23 @@ export function createGameScreen({
     light(H.resolveClueSpotCells(clue, puzzle, state.placements, state), "clue-pin", "spot-pick");
     markCorners(clue.characterId, "corner-pick");
   }
+  // The rooms panel: with somebody selected a room is used like a row label (tap = note, hold or «Riserva» = reservation);
+  // with nobody selected a tap lights it up on the map.
+  function applyShownRoom() {
+    if (!shownRoomId || state.selectedTool?.kind === "character" || hintHighlight) return;
+    light(roomCells(puzzle.grid, shownRoomId), "clue-pin", "spot-pick");
+  }
+  function onRoomHold(zoneId) {
+    if (state.selectedTool?.kind === "character") applyBoardChange(() => toggleRoomReservation(state, puzzle.grid, zoneId));
+  }
+  function onRoomTap(zoneId) {
+    const tool = state.selectedTool;
+    if (tool?.kind === "character" && state.penMode === "reserve") return onRoomHold(zoneId);
+    if (tool?.kind === "character" || tool?.kind === "erase") return applyBoardChange(() => handleLineTap(state, "room", zoneId));
+    shownRoomId = shownRoomId === zoneId ? null : zoneId;
+    clearHover();
+    renderBoardAndClues();
+  }
   function togglePinnedClue(clue) {
     pinnedClueId = pinnedClueId === clue.id ? null : clue.id;
     clearHover();
@@ -284,6 +316,10 @@ export function createGameScreen({
       const name = puzzle.characters.find((c) => c.id === result.by)?.name ?? "";
       return t("Riservata a {name}: per cambiarla usa la gomma o annulla", { name });
     }
+    if (result.reason === "room-reserved") return t("Stanza riservata a un gruppo: lo si cambia nel pannello delle stanze");
+    const who = puzzle.characters.find((c) => c.id === result.by)?.name ?? "";
+    if (result.reason === "room-occupied") return t("In questa stanza c'è già {name}", { name: who });
+    if (result.reason === "placed-elsewhere") return t("{name} è già in un'altra stanza", { name: who });
     if (result.reason === "cell-unavailable") return t("Questa casella non si può riservare: c'è una X o un altro personaggio");
     return "";
   }
@@ -375,6 +411,9 @@ export function createGameScreen({
     applyHintHighlight();
     applySelectedCharacterTargets();
     applyPinnedClue();
+    applyShownRoom();
+    if (!roomsEl.isConnected) cluesEl.before(roomsEl);
+    renderRoomPanel(roomsEl, puzzle, state, { tap: onRoomTap, hold: onRoomHold }, shownRoomId);
     const pin = { clueId: pinnedClueId, onToggle: togglePinnedClue };
     renderClueCards(cluesEl, puzzle, state, showClueHover, clearHover, pin);
     renderSelectedClue(selectedClueEl, puzzle, state, showClueHover, clearHover, pin);
@@ -652,7 +691,7 @@ export function createGameScreen({
       button.disabled = true;
       try {
         await loadHeavy();
-        const marks = { xMarks: state.xMarks, reservations: state.reservations };
+        const marks = { xMarks: state.xMarks, reservations: state.reservations, roomReservations: state.roomReservations };
         const domains = puzzle.characters
           .filter(({ id }) => !state.placements.has(id))
           .map(({ id }) => ({ characterId: id, cells: H.resolveCharacterHoverDomain(puzzle, id, state.placements, marks) }));

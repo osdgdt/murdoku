@@ -16,7 +16,7 @@ import { createGameScreen } from "./gameScreen.js";
 import { formatElapsed } from "../util/time.js";
 import { renderLibrarySection, isLibraryPuzzleId } from "./libraryPanel.js";
 import { renderCollectionSection } from "./collectionPanel.js";
-import { isCollectionPuzzleId } from "../storage/collectionStore.js";
+import { getCollections, isCollectionPuzzleId } from "../storage/collectionStore.js";
 import * as recentActivity from "../storage/recentActivityStore.js";
 import { t, intlLocale } from "../i18n/i18n.js";
 
@@ -146,6 +146,14 @@ function showPicker() {
   pickerEl.classList.remove("hidden");
   gameEl.classList.add("hidden");
   clear(pickerEl);
+  // one collection on the screen by itself (the button of that collection)
+  const openKey = params.get("raccolta");
+  const open = getCollections().find((c) => c.key === openKey);
+  if (open) {
+    titleEl.textContent = open.title;
+    pickerEl.appendChild(renderCollectionSection(showPicker, open.key));
+    return;
+  }
   if (importError) {
     pickerEl.appendChild(
       el("div", { class: "result-banner hint-error" }, t("Non sono riuscito a importare il caso dal link: {importError}", { importError }))

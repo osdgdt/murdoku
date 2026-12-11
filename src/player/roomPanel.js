@@ -4,7 +4,8 @@
 import { el, clear, keepFocus } from "../util/dom.js";
 import { zoneDisplayName } from "../model/placeNames.js";
 import { roomCells, roomSummaries } from "./board.js";
-import { makeMark } from "./boardView.js";
+import { characterIcon } from "../model/icons.js";
+import { characterColor } from "../model/puzzle.js";
 import { t } from "../i18n/i18n.js";
 
 const HOLD_MS = 500; // as on the board
@@ -20,8 +21,6 @@ export function genderCounts(characters, people) {
   }
   return counts;
 }
-
-const counted = (symbol, { certain, possible }) => `${symbol} ${certain}${possible ? ` (+${possible})` : ""}`;
 
 function wirePress(node, onTap, onHold) {
   let timer = null;
@@ -86,37 +85,53 @@ export function renderRoomPanel(container, puzzle, state, handlers, shown = null
   keepFocus(container, ".room-row", () => build(container, puzzle, data, selected));
 }
 
+// One person of a room: portrait and name. The border says how sure it is, and so do the words for the screen reader.
+function face(character, { status, manual }, selected) {
+  const portrait = el("span", { class: "room-portrait", "aria-hidden": "true" });
+  portrait.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+  const said = status === "placed" ? t("piazzato") : status === "certain" ? t("di sicuro") : t("forse");
+  const node = el("span", { class: `room-face ${status}`, title: `${character.name}: ${said}` }, [
+    portrait,
+    el("span", { class: "room-nick" }, character.name),
+    el("span", { class: "visually-hidden" }, `, ${said}. `),
+  ]);
+  node.style.setProperty("--mark-color", character.isVictim ? "var(--danger)" : characterColor(character));
+  if (manual) node.classList.add("manual");
+  if (character.id === selected) node.classList.add("selected");
+  return node;
+}
+
+// «Uomini 1–3»: from those who are there for sure to all those who may be, then their portraits.
+function genderLine(label, symbol, people, byId, selected) {
+  const certain = people.filter((p) => p.status !== "possible").length;
+  const count = certain === people.length ? String(certain) : `${certain}–${people.length}`;
+  const order = [...people].sort((a, b) => (a.status === "possible") - (b.status === "possible"));
+  return el("span", { class: "room-line" + (people.length ? "" : " none") }, [
+    el("span", { class: "room-kind" }, [el("span", { "aria-hidden": "true" }, `${symbol} `), label]),
+    el("b", { class: "room-count" }, count),
+    el(
+      "span",
+      { class: "room-faces" },
+      order.map((p) => face(byId.get(p.characterId), p, selected))
+    ),
+  ]);
+}
+
 function build(container, puzzle, data, selected) {
   clear(container);
   container.appendChild(el("h3", { "aria-level": "2" }, t("Stanze")));
+  container.appendChild(el("p", { class: "room-key muted" }, t("Cerchio pieno: di sicuro. Tratteggiato: forse.")));
   const byId = new Map(puzzle.characters.map((c) => [c.id, c]));
   for (const room of data) {
-    const { male, female } = genderCounts(puzzle.characters, room.people);
-    const names = (ids) => ids.map((id) => byId.get(id).name).join(", ");
-    const said = [
-      room.name,
-      t("caselle libere: {count}", { count: room.free }),
-      t("uomini: {certain} di certo, {possible} possibili", male),
-      t("donne: {certain} di certo, {possible} possibili", female),
-    ];
-    if (room.members.length) said.push(t("riservata a {name}", { name: names(room.members) }));
-    if (room.people.length) said.push(names(room.people.map((p) => p.characterId)));
-
-    const group = room.members.length
-      ? el("span", { class: "room-group line-notes", title: t("Riservata a {name}", { name: names(room.members) }) }, [
-          el("span", { class: "room-lock" }, "🔒"),
-          ...room.members.map((id) => makeMark(byId.get(id), selected)),
-        ])
-      : null;
-    const people = room.people.map(({ characterId, status, manual }) => {
-      const mark = makeMark(byId.get(characterId), selected);
-      if (status === "placed") mark.classList.add("placed");
-      else mark.classList.add("auto", status);
-      if (manual) mark.classList.add("manual");
-      return mark;
-    });
-    const swatch = el("span", { class: "room-swatch" });
-    swatch.style.background = room.color;
+    const names = room.members.map((id) => byId.get(id).name).join(", ");
+    const of = (gender) => room.people.filter((p) => (byId.get(p.characterId).gender ?? "") === gender);
+    const lines = room.people.length
+      ? [
+          genderLine(t("Uomini"), "♂", of("male"), byId, selected),
+          genderLine(t("Donne"), "♀", of("female"), byId, selected),
+          of("").length ? genderLine(t("Altri"), "•", of(""), byId, selected) : null,
+        ]
+      : [el("span", { class: "room-empty muted" }, t("Nessuna nota qui"))];
 
     const row = el(
       "div",
@@ -127,21 +142,18 @@ function build(container, puzzle, data, selected) {
       },
       [
         el("span", { class: "room-head" }, [
-          swatch,
           el("strong", {}, room.name),
-          // the numbers and symbols below are said in words here
-          el("span", { class: "visually-hidden" }, `, ${said.slice(1).join(", ")}. `),
           el(
             "span",
-            { class: "line-free" + (room.free === 0 ? " none" : ""), title: t("Caselle libere: {count}", { count: room.free }) },
-            String(room.free)
+            { class: "room-free" + (room.free === 0 ? " none" : "") },
+            room.free === 1 ? t("1 libera") : t("{count} libere", { count: room.free })
           ),
-          el("span", { class: "room-genders" }, `${counted("♂", male)} · ${counted("♀", female)}`),
         ]),
-        group,
-        people.length ? el("span", { class: "room-people line-notes" }, people) : null,
+        ...lines,
+        room.members.length ? el("span", { class: "room-group" }, `🔒 ${t("Riservata a {name}", { name: names })}`) : null,
       ]
     );
+    row.style.setProperty("--room-color", room.color);
     wirePress(
       row,
       () => container.__roomsHandlers.tap(room.id),

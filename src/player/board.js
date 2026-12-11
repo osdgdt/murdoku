@@ -134,6 +134,29 @@ export function lineCells(grid, kind, index) {
   return cells;
 }
 
+// The cells still free in each row and column: no cross, nobody there, and neither the row nor the column taken by somebody
+// placed. `only` (cell keys) narrows the count to those, the ones lit for the selected character. A row or column somebody is
+// already in has no count. -> Map "row:N" / "col:N" -> number
+export function freeCounts(state, grid, only = null) {
+  const { rowKey, colKey } = lineKeyFns(grid);
+  const placed = [...state.placements.values()];
+  const taken = lineTracker(grid, placed);
+  const takenRows = new Set(placed.map((p) => rowKey(p.row, p.col)));
+  const takenCols = new Set(placed.map((p) => colKey(p.row, p.col)));
+  const counts = new Map();
+  const add = (k, free) => counts.set(k, (counts.get(k) ?? 0) + (free ? 1 : 0));
+  for (let row = 0; row < grid.size.rows; row++) {
+    for (let col = 0; col < grid.size.cols; col++) {
+      if (!isOccupiable(grid, row, col)) continue;
+      const k = key(row, col);
+      const free = !taken.has(row, col) && !state.xMarks.has(k) && (!only || only.has(k));
+      if (!takenRows.has(rowKey(row, col))) add(lineKey("row", rowKey(row, col)), free);
+      if (!takenCols.has(colKey(row, col))) add(lineKey("col", colKey(row, col)), free);
+    }
+  }
+  return counts;
+}
+
 // Reserves cells for a character: takes the others' notes off them and puts the character's own note on. A cell somebody else
 // stands on, or is crossed out, or is reserved by another is not reserved. `stroke` (optional): one undo step for a whole drag.
 // -> { ok, reserved: [keys], blockedBy: characterId|null }

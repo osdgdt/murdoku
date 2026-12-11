@@ -2,6 +2,7 @@ import { createGrid, placeObject } from "../src/model/grid.js";
 import {
   lineSummaries,
   fillNotes,
+  freeCounts,
   createBoardState,
   handleCellTap,
   handleCellHold,
@@ -719,6 +720,33 @@ export const tests = [
       assertEqual(fillNotes(state, [{ characterId: "a", cells: [{ row: 1, col: 1 }] }]).people, 1);
       assertEqual(fillNotes(state, [{ characterId: "a", cells: [{ row: 2, col: 2 }] }]).people, 0);
       assertEqual(state.undoStack.length, 1);
+    },
+  },
+  {
+    name: "caselle libere: via le X, chi è piazzato, le sue linee; una linea presa non ha numero",
+    fn: () => {
+      const grid = createGrid(3, 3);
+      const state = createBoardState();
+      assertEqual(freeCounts(state, grid).get("row:0"), 3);
+      state.placements.set("a", { row: 0, col: 0 });
+      state.xMarks.add("1,1");
+      const counts = freeCounts(state, grid);
+      assertEqual(counts.has("row:0"), false);
+      assertEqual(counts.has("col:0"), false);
+      assertEqual(counts.get("row:1"), 1);
+      assertEqual(counts.get("row:2"), 2);
+      assertEqual(counts.get("col:2"), 2);
+    },
+  },
+  {
+    name: "caselle libere con un personaggio scelto: contano solo le sue, e può essere zero",
+    fn: () => {
+      const grid = createGrid(3, 3);
+      const state = createBoardState();
+      const counts = freeCounts(state, grid, new Set(["1,0", "1,2"]));
+      assertEqual(counts.get("row:1"), 2);
+      assertEqual(counts.get("row:0"), 0);
+      assertEqual(counts.get("col:0"), 1);
     },
   },
 ];

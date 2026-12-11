@@ -4,7 +4,7 @@
 import { renderBoard } from "../util/boardRender.js";
 import { characterIcon } from "../model/icons.js";
 import { characterColor } from "../model/puzzle.js";
-import { key, occupiedBy, lineSummaries } from "./board.js";
+import { key, occupiedBy, lineSummaries, freeCounts } from "./board.js";
 import { shadeTakenLines, watchBoardHover } from "./boardAids.js";
 import { cellAriaLabel } from "./announcements.js";
 import { t } from "../i18n/i18n.js";
@@ -112,13 +112,27 @@ function renderLineNotes(labelNode, puzzle, entries, highlightId) {
   labelNode.appendChild(box);
 }
 
-// The label's name for a screen reader says who is listed there.
-function nameLabel(labelNode, entries) {
+// How many cells of each row/column are still free (see board.js); with a character selected, how many of those lit for them.
+const countsOf = (state, grid) => (state.showLineSummary === false ? new Map() : freeCounts(state, grid, state.countedCells));
+
+function renderFreeCount(labelNode, count) {
+  if (count === undefined) return;
+  const badge = document.createElement("span");
+  badge.className = "line-free" + (count === 0 ? " none" : "");
+  badge.setAttribute("aria-hidden", "true"); // said in the label's name
+  badge.title = t("Caselle libere: {count}", { count });
+  badge.textContent = String(count);
+  labelNode.appendChild(badge);
+}
+
+// The label's name for a screen reader says who is listed there and how many cells are free.
+function nameLabel(labelNode, entries, free) {
   if (!labelNode.hasAttribute("aria-label")) return;
   labelNode.dataset.baseLabel ??= labelNode.getAttribute("aria-label");
   const names = entries.map(({ character, auto }) =>
     auto === "certain" ? t("{name} (di certo)", { name: character.name }) : character.name
   );
+  if (free !== undefined) names.push(t("caselle libere: {count}", { count: free }));
   labelNode.setAttribute("aria-label", [labelNode.dataset.baseLabel, ...names].join(", "));
 }
 
@@ -140,10 +154,12 @@ function cellSignature(state, row, col, selectedId) {
   return `n:${[...notes].sort().join(",")}|${selectedId && notes.has(selectedId) ? selectedId : ""}${tail}`;
 }
 
-const labelSignature = (entries, selectedId, reservedBy) =>
+const labelSignature = (entries, selectedId, reservedBy, free) =>
+  `#${free ?? ""}` +
   (entries.length > 0
     ? `${entries.map((e) => `${e.character.id}:${e.manual ? "m" : ""}${e.auto ?? ""}`).join(",")}|${selectedId ?? ""}`
-    : "") + (reservedBy ? `@${reservedBy}` : "");
+    : "") +
+  (reservedBy ? `@${reservedBy}` : "");
 
 // Token, X or notes of one cell (and its label for a screen reader).
 function paintCell(cellNode, puzzle, state, row, col, selectedId, baseLabel) {
@@ -197,18 +213,19 @@ function clearCell(cellNode) {
 }
 
 // What a label shows besides its text: the reservation sign, then the notes.
-function decorateLabelNode(labelNode, puzzle, state, kind, index, selectedId, summaries = summariesOf(state)) {
+function decorateLabelNode(labelNode, puzzle, state, kind, index, selectedId, summaries, counts) {
   const id = `${kind}:${index}`;
+  renderFreeCount(labelNode, counts.get(id));
   renderLineReserve(labelNode, puzzle, state.reservedLines.get(id));
   renderLineNotes(labelNode, puzzle, lineEntries(puzzle, state, id, summaries), selectedId);
   labelNode.classList.toggle("reserved", state.reservedLines.has(id));
 }
 
-function paintLabel(labelNode, puzzle, state, kind, index, selectedId, summaries) {
-  for (const old of labelNode.querySelectorAll(":scope > .line-notes, :scope > .line-reserve")) old.remove();
-  decorateLabelNode(labelNode, puzzle, state, kind, index, selectedId, summaries);
+function paintLabel(labelNode, puzzle, state, kind, index, selectedId, summaries, counts) {
+  for (const old of labelNode.querySelectorAll(":scope > .line-free, :scope > .line-notes, :scope > .line-reserve")) old.remove();
+  decorateLabelNode(labelNode, puzzle, state, kind, index, selectedId, summaries, counts);
   // right after the text, where a fresh draw puts them (the room names of a row label come after the notes)
-  const added = [...labelNode.querySelectorAll(":scope > .line-reserve, :scope > .line-notes")];
+  const added = [...labelNode.querySelectorAll(":scope > .line-free, :scope > .line-reserve, :scope > .line-notes")];
   labelNode.querySelector(":scope > .label-text")?.after(...added);
 }
 
@@ -262,7 +279,8 @@ export function renderPlayerBoard(container, puzzle, state, onCellTap, onCellHol
     ),
     onLabelTap: onLineTap ? call("onLineTap") : undefined,
     onLabelHold: onLineHold ? call("onLineHold") : undefined,
-    decorateLabel: (node, kind, index) => decorateLabelNode(node, puzzle, state, kind, index, selectedId),
+    decorateLabel: (node, kind, index) =>
+      decorateLabelNode(node, puzzle, state, kind, index, selectedId, summariesOf(state), countsOf(state, puzzle.grid)),
     onCellTap: onCellTap ? call("onCellTap") : undefined,
     onCellHold: onCellHold ? call("onCellHold") : undefined,
     onCellEnter: onCellEnter ? call("onCellEnter") : undefined,
@@ -275,12 +293,13 @@ export function renderPlayerBoard(container, puzzle, state, onCellTap, onCellHol
       board.signatures.set(k, cellSignature(state, row, col, selectedId));
     },
   });
+  const counts = countsOf(state, puzzle.grid);
   for (const node of container.querySelectorAll(".board-label[data-nav-kind]")) {
     const id = `${node.dataset.navKind}:${node.dataset.navIndex}`;
     board.labels.set(id, node);
     const entries = lineEntries(puzzle, state, id, summariesOf(state));
-    nameLabel(board.labels.get(id), entries);
-    board.labelSignatures.set(id, labelSignature(entries, selectedId, state.reservedLines.get(id)));
+    nameLabel(board.labels.get(id), entries, counts.get(id));
+    board.labelSignatures.set(id, labelSignature(entries, selectedId, state.reservedLines.get(id), counts.get(id)));
   }
   watchBoardHover(container);
   shadeTakenLines(board, state);
@@ -312,13 +331,14 @@ function updateBoard(container, board, puzzle, state, selectedId) {
     board.signatures.set(k, signature);
   }
   const summaries = summariesOf(state);
+  const counts = countsOf(state, puzzle.grid);
   for (const [id, labelNode] of board.labels) {
     const [kind, index] = id.split(":");
     const entries = lineEntries(puzzle, state, id, summaries);
-    const signature = labelSignature(entries, selectedId, state.reservedLines.get(id));
+    const signature = labelSignature(entries, selectedId, state.reservedLines.get(id), counts.get(id));
     if (signature === board.labelSignatures.get(id)) continue;
-    paintLabel(labelNode, puzzle, state, kind, Number(index), selectedId, summaries);
-    nameLabel(labelNode, entries);
+    paintLabel(labelNode, puzzle, state, kind, Number(index), selectedId, summaries, counts);
+    nameLabel(labelNode, entries, counts.get(id));
     board.labelSignatures.set(id, signature);
   }
 }

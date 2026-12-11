@@ -1,0 +1,62 @@
+/* The solution of a case told step by step (src/player/walkthroughView.js) */
+.walkthrough {
+  width: min(900px, 96vw);
+  max-height: 94vh;
+  padding: 0 1rem 1rem;
+  border: none;
+  border-radius: 14px;
+  background: var(--paper, var(--panel));
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.walkthrough::backdrop {
+  background: rgba(30, 18, 8, 0.55);
+}
+.walkthrough-head,
+.walkthrough-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.walkthrough-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: inherit;
+}
+.walkthrough-count {
+  margin: 0;
+}
+.walkthrough-text {
+  min-height: 3em;
+}
+.walkthrough-unsure {
+  font-weight: 700;
+  color: var(--danger);
+}
+.walkthrough-board {
+  overflow: auto;
+  pointer-events: none;
+}
+.walkthrough-board .board-grid {
+  --cell-size: clamp(24px, min(calc((96vw - 80px) / (var(--cols, 6) + 1)), calc((94vh - 280px) / var(--rows, 6))), 64px);
+  margin: 0 auto;
+}
+.walkthrough .board-cell.walk-new {
+  box-shadow: inset 0 0 0 4px var(--accent);
+}
+.walkthrough .board-cell.walk-out {
+  box-shadow: inset 0 0 0 3px var(--danger);
+}
+.walk-struck {
+  position: absolute;
+  left: 2px;
+  bottom: 1px;
+  z-index: 3;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--danger);
+  text-decoration: line-through;
+}

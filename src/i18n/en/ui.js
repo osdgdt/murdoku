@@ -750,5 +750,14 @@ export default {
   "Senza tutti gli indizi la soluzione potrebbe non essere più unica: guarda la riga della difficoltà dopo averli aggiunti.":
     "Without all the clues the solution may no longer be unique: check the difficulty line after adding them.",
   "Aggiungi i selezionati": "Add the selected ones",
+  "Soluzione del libro": "The book's solution",
+  "🧩 Soluzione del libro": "🧩 The book's solution",
+  "⚠️ Non sono sicuro di questo passo.": "⚠️ I am not sure about this step.",
+  "◀ Indietro": "◀ Back",
+  "Avanti ▶": "Next ▶",
+  "Passo {n} di {total}": "Step {n} of {total}",
+  "{total} passi": "{total} steps",
+  "Qui c'è la soluzione del caso: premendo «Avanti» la vedi un passo alla volta.":
+    "This is the solution of the case: press “Next” to see it one step at a time.",
   ...spoken,
 };

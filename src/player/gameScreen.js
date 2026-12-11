@@ -1,5 +1,6 @@
 import { el, clear, qs, attachHoldToConfirm } from "../util/dom.js";
 import { renderRoomPanel } from "./roomPanel.js";
+import { walkthroughSteps } from "./walkthrough.js";
 import {
   handleCellTap,
   handleCellHold,
@@ -722,6 +723,13 @@ export function createGameScreen({
     cluesEl.before(el("button", { type: "button", class: "btn case-glossary-button", onClick: open }, t("📖 Glossario di questo caso")));
   }
 
+  // The solution told step by step, for the cases that carry it (not in the daily challenge).
+  function addWalkthroughButton() {
+    if (challenge || !walkthroughSteps(puzzle) || cluesEl.parentElement?.querySelector(".walkthrough-button")) return;
+    const open = () => import("./walkthroughView.js").then((m) => m.openWalkthrough(puzzle));
+    cluesEl.before(el("button", { type: "button", class: "btn walkthrough-button", onClick: open }, t("🧩 Soluzione del libro")));
+  }
+
   function renderBriefing() {
     clear(briefingEl);
     const roleLines = rolesSummary(puzzle);
@@ -829,6 +837,7 @@ export function createGameScreen({
     renderBoardAndClues();
     renderBriefing();
     addGlossaryButton();
+    addWalkthroughButton();
     addSummaryButton();
     addFillNotesButton();
     clear(resultEl);

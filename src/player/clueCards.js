@@ -1,5 +1,6 @@
+import { victimTag } from "./storyWords.js";
+import { portraitOf } from "../skin/paper/looks.js";
 import { el, clear, onActivateKey, keepFocus } from "../util/dom.js";
-import { characterIcon } from "../model/icons.js";
 import { describeClue } from "../model/clueTypes.js";
 import { cluesForCharacter, genericClues, lockedCluesFor, characterColor } from "../model/puzzle.js";
 import { genderMarks } from "./genderMark.js";
@@ -53,7 +54,7 @@ function buildClueCards(container, puzzle, state, onClueHover, onClueHoverEnd, p
 
   for (const character of puzzle.characters) {
     const iconWrap = el("span", { style: `color:${character.isVictim ? "var(--danger)" : characterColor(character)}` });
-    iconWrap.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+    iconWrap.innerHTML = portraitOf(character);
 
     const clues = cluesForCharacter(puzzle, character.id);
     const locked = lockedCluesFor(puzzle, character.id);
@@ -76,7 +77,7 @@ function buildClueCards(container, puzzle, state, onClueHover, onClueHoverEnd, p
       [
         el("div", { class: "row" }, [
           iconWrap,
-          el("strong", {}, [character.name + (character.isVictim ? t(" (Vittima)") : ""), ...genderMarks(character)]),
+          el("strong", {}, [character.name + victimTag(puzzle, character), ...genderMarks(character)]),
         ]),
         character.bio ? el("p", { class: "bio-text" }, character.bio) : null,
         list,
@@ -146,7 +147,7 @@ function buildSelectedClue(container, puzzle, state, onClueHover, onClueHoverEnd
   const color = character.isVictim ? "var(--danger)" : characterColor(character);
   container.style.setProperty("--clue-accent", color);
   const icon = el("span", { class: "selected-clue-icon", style: `color:${color}` });
-  icon.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+  icon.innerHTML = portraitOf(character);
   const clues = cluesForCharacter(puzzle, character.id);
   const locked = lockedCluesFor(puzzle, character.id);
   const placed = state.placements.has(character.id);
@@ -154,10 +155,7 @@ function buildSelectedClue(container, puzzle, state, onClueHover, onClueHoverEnd
     el("div", { class: "selected-clue-head" }, [
       icon,
       el("div", {}, [
-        el("strong", { class: "selected-clue-name" }, [
-          character.name + (character.isVictim ? t(" (Vittima)") : ""),
-          ...genderMarks(character),
-        ]),
+        el("strong", { class: "selected-clue-name" }, [character.name + victimTag(puzzle, character), ...genderMarks(character)]),
         placed ? el("span", { class: "selected-clue-placed" }, t("già collocato")) : null,
       ]),
     ])

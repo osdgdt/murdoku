@@ -4,6 +4,7 @@ import { el } from "../util/dom.js";
 import { formatElapsed } from "../util/time.js";
 import { buildShareText, shareResult } from "../util/shareResult.js";
 import { t } from "../i18n/i18n.js";
+import { culpritLine } from "./storyWords.js";
 
 // `previousBest` is the best time BEFORE this solve. `puzzle.bestTimeSeconds`
 // only exists on puzzles whose onSolved tracks it (single-puzzle play); in a
@@ -60,7 +61,7 @@ export function renderWinPanel({ puzzle, murderer, elapsed, previousBest, hintsU
   return el("div", { class: "win-panel result-banner success" }, [
     el("div", { class: "case-closed-stamp", "aria-hidden": "true" }, t("Caso chiuso")),
     el("div", {}, t("🎉 Caso risolto! Tutti i piazzamenti sono corretti.")),
-    murderer ? el("div", {}, t("L'assassino è: {murderer}", { murderer })) : null,
+    murderer ? el("div", {}, culpritLine(puzzle, murderer)) : null,
     timeLine,
     hintLine,
     shareBtn,

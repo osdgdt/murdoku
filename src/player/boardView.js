@@ -1,8 +1,9 @@
 // How the player board looks: candidate notes, line notes, tokens and X marks
 // drawn on top of the shared grid (util/boardRender.js). The state and rules
 // are in board.js.
+import { portraitOf } from "../skin/paper/looks.js";
 import { renderBoard } from "../util/boardRender.js";
-import { characterIcon } from "../model/icons.js";
+import { paintLights } from "./lightsView.js";
 import { characterColor } from "../model/puzzle.js";
 import { key, occupiedBy, lineSummaries, freeCounts } from "./board.js";
 import { shadeTakenLines, watchBoardHover } from "./boardAids.js";
@@ -17,7 +18,7 @@ import { zoneDisplayName } from "../model/placeNames.js";
 export function makeMark(character, highlightId) {
   const mark = document.createElement("span");
   mark.className = "candidate-mark" + (character.id === highlightId ? " highlighted" : "");
-  mark.style.setProperty("--mark-color", character.isVictim ? "var(--danger)" : characterColor(character));
+  mark.style.setProperty("--mark-color", character.isVictim && !character.look ? "var(--danger)" : characterColor(character));
   mark.title = character.name;
   mark.textContent = character.name.charAt(0).toUpperCase();
   return mark;
@@ -173,7 +174,7 @@ function paintCell(cellNode, puzzle, state, row, col, selectedId, baseLabel) {
       token.className = "char-token";
       token.style.color = character.isVictim ? "var(--danger)" : characterColor(character);
       token.title = character.name;
-      token.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+      token.innerHTML = portraitOf(character);
       cellNode.appendChild(token);
     }
     return;
@@ -250,6 +251,7 @@ export function renderPlayerBoard(container, puzzle, state, onCellTap, onCellHol
   if (known && known.grid === puzzle.grid && known.characterCount === puzzle.characters.length && container.isConnected) {
     known.handlers = handlers;
     updateBoard(container, known, puzzle, state, selectedId);
+    lightUp(container, puzzle, state);
     return;
   }
 
@@ -303,6 +305,18 @@ export function renderPlayerBoard(container, puzzle, state, onCellTap, onCellHol
   }
   watchBoardHover(container);
   shadeTakenLines(board, state);
+  lightUp(container, puzzle, state);
+}
+
+// In the dark, everyone on the board lights the cells around them.
+function lightUp(container, puzzle, state) {
+  const placed = [];
+  for (let row = 0; row < puzzle.grid.size.rows; row++)
+    for (let col = 0; col < puzzle.grid.size.cols; col++) {
+      const character = puzzle.characters.find((c) => c.id === occupiedBy(state, row, col));
+      if (character && !character.isVictim) placed.push({ row, col, color: characterColor(character) });
+    }
+  paintLights(container, puzzle.grid, placed);
 }
 
 function updateBoard(container, board, puzzle, state, selectedId) {

@@ -1,9 +1,9 @@
 // The cards of the glossary (one clue type: its words and a little example map), for the glossary page and for the window of the
 // case being played (player/caseGlossary.js).
 
+import { portraitOf } from "../skin/paper/looks.js";
 import { el } from "../util/dom.js";
 import { renderBoard } from "../util/boardRender.js";
-import { characterIcon } from "../model/icons.js";
 import { characterColor } from "../model/puzzle.js";
 import { CLUE_TYPES } from "../model/clueTypes.js";
 import { t } from "../i18n/i18n.js";
@@ -12,7 +12,7 @@ import { buildExample, evaluateCells, evaluateGeneral, targetCells, exampleSente
 export function characterToken(character) {
   const token = el("div", { class: "char-token", title: character.name });
   token.style.color = characterColor(character);
-  token.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+  token.innerHTML = portraitOf(character);
   return token;
 }
 
@@ -56,7 +56,7 @@ export function castRow(built) {
     built.puzzle.characters.map((character) => {
       const tag = el("span", { class: "gl-cast-token" });
       tag.style.color = characterColor(character);
-      tag.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+      tag.innerHTML = portraitOf(character);
       return el("li", {}, [tag, el("span", {}, character.name)]);
     })
   );

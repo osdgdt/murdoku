@@ -53,6 +53,7 @@ const LOCAL_TYPES = new Set([
   "sameRoomTogether",
   "sameFloor",
   "floorOrder",
+  "litBy",
   "onFloor",
 ]);
 

@@ -1,3 +1,5 @@
+import { culpritLine } from "./storyWords.js";
+import { lightsFinale } from "./lightsView.js";
 import { el, clear, qs, attachHoldToConfirm } from "../util/dom.js";
 import { renderRoomPanel } from "./roomPanel.js";
 import { walkthroughSteps } from "./walkthrough.js";
@@ -629,15 +631,14 @@ export function createGameScreen({
         winNode.tabIndex = -1;
         announce(
           t("Caso risolto! {murderer} Tempo: {time}.", {
-            murderer: H.murdererName(puzzle, effective)
-              ? t("L'assassino è: {murderer}", { murderer: H.murdererName(puzzle, effective) })
-              : "",
+            murderer: H.murdererName(puzzle, effective) ? culpritLine(puzzle, H.murdererName(puzzle, effective)) : "",
             time: formatElapsed(elapsed),
           }),
           "assertive"
         );
         winNode.focus({ preventScroll: false });
         notifyInTitle(t("Caso risolto"));
+        lightsFinale(boardEl);
       } else {
         // Deliberately doesn't say how many are right — that would let you brute
         // force it by trial and error instead of reasoning from the clues.

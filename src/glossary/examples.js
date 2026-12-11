@@ -23,6 +23,8 @@ import { placeCar } from "../model/cars.js";
 import { placeElevator, placeStairs } from "../model/floors.js";
 import { PIECE_ENTRIES } from "./examplesPieces.js";
 import { ROLE_ENTRIES } from "./examplesRoles.js";
+import { LIGHT_ENTRIES } from "./examplesLights.js";
+import { setLights } from "../model/lights.js";
 
 // --- the little worlds ---------------------------------------------------------
 
@@ -90,6 +92,7 @@ export const FAMILIES = [
     title: () => t("Mare e navi"),
     blurb: () => t("Pirati: chi è in mare (su una nave o nell'Acqua) e chi è a terra."),
   },
+  { id: "lights", title: () => t("Al buio"), blurb: () => t("Chi è illuminato da chi, e quante luci vede.") },
   {
     id: "floors",
     title: () => t("Treno e grattacielo"),
@@ -1423,6 +1426,7 @@ export const ENTRIES = [
     falseCast: { b: [3, 0] },
   },
   ...PIECE_ENTRIES,
+  ...LIGHT_ENTRIES,
 ];
 
 // --- building a world and judging a clue -------------------------------------------
@@ -1469,6 +1473,7 @@ export function buildWorld(world, ownerKey = null) {
     z.color = palette[i % palette.length];
   });
 
+  if (world.lights) setLights(grid, world.lights);
   // A skyscraper: { sizes: [2, 2, 2], names: () => [...] } cuts the grid into floors (see model/sectors.js).
   if (world.floors) setSectors(grid, world.floors.sizes, world.floors.names(), "row");
   // A train: { sizes: [3, 3], names } cuts the grid into wagons side by side.

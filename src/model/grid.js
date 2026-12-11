@@ -43,6 +43,7 @@ export function resizeGrid(grid, rows, cols) {
     fitSectors(resized);
     syncFloorPadding(resized, floorPadding(grid)); // the empty cells of the narrow floors follow the new shape
   }
+  if (grid.lights) resized.lights = { ...grid.lights };
   pruneWays(resized); // the stairs and the lift that lost an end go
   return resized;
 }

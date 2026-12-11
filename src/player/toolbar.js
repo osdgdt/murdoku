@@ -1,6 +1,6 @@
 // Character / X / eraser chips above the board.
+import { portraitOf } from "../skin/paper/looks.js";
 import { el, clear, onActivateKey, keepFocus } from "../util/dom.js";
-import { characterIcon } from "../model/icons.js";
 import { characterColor } from "../model/puzzle.js";
 import { characterKey } from "./characterKeys.js";
 import { genderMarks, genderWord } from "./genderMark.js";
@@ -116,10 +116,10 @@ function buildToolbar(toolbarEl, puzzle, state, handlers) {
       onFocus: () => showCharacterHover(character.id),
       onBlur: clearHover,
     });
-    const iconWrap = el("span", { style: `color:${character.isVictim ? "var(--danger)" : characterColor(character)}` });
-    iconWrap.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+    const iconWrap = el("span", { style: `color:${character.isVictim && !character.look ? "var(--danger)" : characterColor(character)}` });
+    iconWrap.innerHTML = portraitOf(character);
     chip.appendChild(iconWrap);
-    if (!character.isVictim) chip.style.borderLeft = `3px solid ${characterColor(character)}`;
+    if (!character.isVictim || character.look) chip.style.borderLeft = `3px solid ${characterColor(character)}`;
     chip.appendChild(document.createTextNode(character.name + (character.isVictim ? t(" (V)") : "")));
     for (const mark of genderMarks(character, { spoken: false })) chip.appendChild(mark);
     row.appendChild(chip);

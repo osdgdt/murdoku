@@ -330,7 +330,10 @@ export const ROOMS_CLUES = {
     scope: "generic",
     label: t("La vittima è sola con l'assassino nella sua stanza"),
     params: [],
-    describe: () => t("La vittima deve trovarsi in una stanza con esattamente un'altra persona: l'assassino."),
+    describe: (_params, puzzle) =>
+      puzzle?.story === "theft"
+        ? t("Chi è stato derubato deve trovarsi in una stanza con esattamente un'altra persona: chi ha preso tutto.")
+        : t("La vittima deve trovarsi in una stanza con esattamente un'altra persona: l'assassino."),
   },
   // Built-in rule of the maps with seals, like victimRoomRule: not offered anywhere, it only has a text for messages.
   sealRule: {

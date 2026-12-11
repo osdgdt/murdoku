@@ -24,6 +24,7 @@ const IT = [
   ["condivide", "condivideva", "condividerà"],
   ["verifica", "verificava", "verificherà"],
   ["vede", "vedeva", "vedrà"],
+  ["sta", "stava", "starà"],
   ["hanno", "avevano", "avranno"],
   ["sono", "erano", "saranno"],
   ["ha", "aveva", "avrà"],

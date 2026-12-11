@@ -4,6 +4,7 @@
 // on the board can mean as a target.
 //
 // Import order: clueTypes.js first (clues/shared.js and clueTypes.js import each other).
+import { hasLights } from "../model/lights.js";
 import { CLUE_TYPES, characterClueTypeIds, genericClueTypeIds } from "../model/clueTypes.js";
 import {
   objectIcon,
@@ -98,6 +99,7 @@ export function typeIdsFor(characterId, puzzle = null) {
       (hasRoles(puzzle) || !about(id, "roles")) &&
       (hasHiddenNames(puzzle) || !about(id, "placeNames")) &&
       (floors || !CLUE_TYPES[id].floors) &&
+      (hasLights(puzzle.grid) || !CLUE_TYPES[id].lights) &&
       (pieces || !CLUE_TYPES[id].pieces)
   );
 }

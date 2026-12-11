@@ -627,6 +627,19 @@ export default {
   "È {rel} {v}.": "Is {rel} {v}.",
   "È in un certo piano": "Is on a certain floor",
   "È al piano {floor}.": "Is on floor {floor}.",
+  // the lights in the dark
+  "È nella luce di": "Is in the light of",
+  "È nella luce di {v}.": "Is in the light of {v}.",
+  "Sta nel viola": "Stands in the purple",
+  "Sta nel viola.": "Stands in the purple.",
+  "Vede la luce di N persone": "Sees the light of N people",
+  "Non vede nessuna luce degli altri.": "Sees no light of the others.",
+  "Vede almeno una luce degli altri.": "Sees at least one light of the others.",
+  "Non vede esattamente una luce degli altri.": "Does not see exactly one light of the others.",
+  "Non vede esattamente {count} luci degli altri.": "Does not see exactly {count} lights of the others.",
+  "Vede esattamente una luce degli altri.": "Sees exactly one light of the others.",
+  "Vede esattamente {count} luci degli altri.": "Sees exactly {count} lights of the others.",
+  "Le luci del caso non sono valide.": "The lights of the case are not valid.",
   " non": " not",
   "Non è vero che {text}": "It is not true that {text}",
   "Ha una caratteristica": "Has a feature",
@@ -796,4 +809,6 @@ export default {
   "esattamente {count} persone": "exactly {count} people",
   "Non è vero che è in un'auto con accanto: {what}.": "It is not true that they are in a car with next to it: {what}.",
   "È in un'auto. Accanto a quell'auto: {what}.": "Is in a car. Next to that car: {what}.",
+  "Chi è stato derubato deve trovarsi in una stanza con esattamente un'altra persona: chi ha preso tutto.":
+    "Whoever was robbed must be in a room with exactly one other person: the one who took it.",
 };

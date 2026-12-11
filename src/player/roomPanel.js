@@ -4,8 +4,7 @@
 import { el, clear, keepFocus } from "../util/dom.js";
 import { zoneDisplayName } from "../model/placeNames.js";
 import { roomCells, roomSummaries } from "./board.js";
-import { characterIcon } from "../model/icons.js";
-import { characterColor } from "../model/puzzle.js";
+import { makeMark } from "./boardView.js";
 import { t } from "../i18n/i18n.js";
 
 const HOLD_MS = 500; // as on the board
@@ -85,34 +84,32 @@ export function renderRoomPanel(container, puzzle, state, handlers, shown = null
   keepFocus(container, ".room-row", () => build(container, puzzle, data, selected));
 }
 
-// One person of a room: portrait and name. The border says how sure it is, and so do the words for the screen reader.
-function face(character, { status, manual }, selected) {
-  const portrait = el("span", { class: "room-portrait", "aria-hidden": "true" });
-  portrait.innerHTML = characterIcon(character.isVictim ? "victim" : character.iconId).icon;
+// One person of a room: the same coloured letter as on the map, full when sure, dashed when only possible.
+function chip(character, { status, manual }, selected) {
   const said = status === "placed" ? t("piazzato") : status === "certain" ? t("di sicuro") : t("forse");
-  const node = el("span", { class: `room-face ${status}`, title: `${character.name}: ${said}` }, [
-    portrait,
-    el("span", { class: "room-nick" }, character.name),
-    el("span", { class: "visually-hidden" }, `, ${said}. `),
-  ]);
-  node.style.setProperty("--mark-color", character.isVictim ? "var(--danger)" : characterColor(character));
-  if (manual) node.classList.add("manual");
-  if (character.id === selected) node.classList.add("selected");
-  return node;
+  const mark = makeMark(character, selected);
+  mark.classList.add(status);
+  if (manual) mark.classList.add("manual");
+  mark.title = `${character.name}: ${said}`;
+  mark.setAttribute("aria-hidden", "true");
+  return [mark, el("span", { class: "visually-hidden" }, `${character.name}, ${said}. `)];
 }
 
-// «Uomini 1–3»: from those who are there for sure to all those who may be, then their portraits.
+// «♂ 1–3»: from those who are there for sure to all those who may be, then their letters.
 function genderLine(label, symbol, people, byId, selected) {
   const certain = people.filter((p) => p.status !== "possible").length;
   const count = certain === people.length ? String(certain) : `${certain}–${people.length}`;
   const order = [...people].sort((a, b) => (a.status === "possible") - (b.status === "possible"));
-  return el("span", { class: "room-line" + (people.length ? "" : " none") }, [
-    el("span", { class: "room-kind" }, [el("span", { "aria-hidden": "true" }, `${symbol} `), label]),
-    el("b", { class: "room-count" }, count),
+  return el("span", { class: "room-line" + (people.length ? "" : " none"), title: label }, [
+    el("b", { class: "room-count" }, [
+      el("span", { "aria-hidden": "true" }, `${symbol} `),
+      el("span", { class: "visually-hidden" }, `${label}: `),
+      count,
+    ]),
     el(
       "span",
-      { class: "room-faces" },
-      order.map((p) => face(byId.get(p.characterId), p, selected))
+      { class: "room-chips" },
+      order.flatMap((p) => chip(byId.get(p.characterId), p, selected))
     ),
   ]);
 }
@@ -120,7 +117,9 @@ function genderLine(label, symbol, people, byId, selected) {
 function build(container, puzzle, data, selected) {
   clear(container);
   container.appendChild(el("h3", { "aria-level": "2" }, t("Stanze")));
-  container.appendChild(el("p", { class: "room-key muted" }, t("Cerchio pieno: di sicuro. Tratteggiato: forse.")));
+  container.appendChild(el("p", { class: "room-key muted" }, t("Pieno: di sicuro. Tratteggiato: forse.")));
+  const grid = el("div", { class: "room-grid" });
+  container.appendChild(grid);
   const byId = new Map(puzzle.characters.map((c) => [c.id, c]));
   for (const room of data) {
     const names = room.members.map((id) => byId.get(id).name).join(", ");
@@ -142,11 +141,17 @@ function build(container, puzzle, data, selected) {
       },
       [
         el("span", { class: "room-head" }, [
-          el("strong", {}, room.name),
+          el("strong", { title: room.name }, room.name),
           el(
             "span",
-            { class: "room-free" + (room.free === 0 ? " none" : "") },
-            room.free === 1 ? t("1 libera") : t("{count} libere", { count: room.free })
+            {
+              class: "room-free" + (room.free === 0 ? " none" : ""),
+              title: room.free === 1 ? t("1 libera") : t("{count} libere", { count: room.free }),
+            },
+            [
+              el("span", { "aria-hidden": "true" }, String(room.free)),
+              el("span", { class: "visually-hidden" }, room.free === 1 ? t("1 libera") : t("{count} libere", { count: room.free })),
+            ]
           ),
         ]),
         ...lines,
@@ -159,6 +164,6 @@ function build(container, puzzle, data, selected) {
       () => container.__roomsHandlers.tap(room.id),
       () => container.__roomsHandlers.hold(room.id)
     );
-    container.appendChild(row);
+    grid.appendChild(row);
   }
 }

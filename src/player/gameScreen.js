@@ -413,7 +413,7 @@ export function createGameScreen({
     applySelectedCharacterTargets();
     applyPinnedClue();
     applyShownRoom();
-    if (!roomsEl.isConnected) cluesEl.before(roomsEl);
+    if (!roomsEl.isConnected) selectedClueEl.after(roomsEl);
     renderRoomPanel(roomsEl, puzzle, state, { tap: onRoomTap, hold: onRoomHold }, shownRoomId);
     const pin = { clueId: pinnedClueId, onToggle: togglePinnedClue };
     renderClueCards(cluesEl, puzzle, state, showClueHover, clearHover, pin);

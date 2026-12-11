@@ -765,7 +765,7 @@ export default {
   Uomini: "Men",
   Donne: "Women",
   Altri: "Others",
-  "Cerchio pieno: di sicuro. Tratteggiato: forse.": "Solid circle: for sure. Dashed: maybe.",
+  "Pieno: di sicuro. Tratteggiato: forse.": "Solid: for sure. Dashed: maybe.",
   "Nessuna nota qui": "No notes here",
   "1 libera": "1 free",
   "{count} libere": "{count} free",

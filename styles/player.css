@@ -211,6 +211,7 @@
 .selected-clue-list li:hover { background: var(--accent-soft); border-radius: 4px; }
 @media (max-width: 860px) {
   .selected-clue { top: 0.25rem; max-height: 45vh; }
+  .selected-clue.empty { position: static; } /* empty, it only says how to use it: it must not cover what is below */
 }
 
 .board-cell.x-mark::before, .board-cell.x-mark::after {
@@ -723,31 +724,46 @@
 .collection-icon { font-size: 2rem; line-height: 1; }
 .collection-back { margin-right: auto; font-weight: 800; }
 .rooms-panel { margin-bottom: 1rem; }
+.panel.rooms-panel { padding: 0.6rem; }
 .rooms-panel.hidden { display: none; }
-.room-key { margin: 0 0 0.6rem; font-size: 0.75rem; }
-.room-row { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.65rem 0.7rem; border-radius: 12px; border: 1px solid var(--border); border-left: 7px solid var(--room-color); background: color-mix(in srgb, var(--room-color) 12%, var(--panel)); box-shadow: 0 1px 3px rgba(60, 30, 10, 0.14); cursor: pointer; user-select: none; touch-action: manipulation; -webkit-touch-callout: none; transition: transform 0.12s ease, box-shadow 0.12s ease; }
-.room-row + .room-row { margin-top: 0.6rem; }
-.room-row:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(60, 30, 10, 0.2); }
-.room-row.shown { outline: 3px solid var(--accent); outline-offset: 1px; }
-.room-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.room-head strong { font-family: var(--font-display); font-size: 1.05rem; line-height: 1.2; }
-.room-free { flex: none; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); font-size: 0.72rem; font-weight: 800; white-space: nowrap; }
+.rooms-panel h3 { margin: 0; font-size: 1rem; }
+.room-key { margin: 0 0 0.35rem; font-size: 0.7rem; }
+.room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: 0.35rem; }
+.room-row { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; padding: 0.3rem 0.35rem; border-radius: 8px; border: 1px solid var(--border); border-left: 5px solid var(--room-color); background: color-mix(in srgb, var(--room-color) 14%, var(--panel)); cursor: pointer; user-select: none; touch-action: manipulation; -webkit-touch-callout: none; }
+.room-row:hover { border-color: var(--accent); border-left-color: var(--room-color); }
+.room-row.shown { outline: 3px solid var(--accent); }
+.room-head { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; }
+.room-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; line-height: 1.2; }
+.room-free { flex: none; min-width: 1.4rem; padding: 0 0.3rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); font-size: 0.7rem; font-weight: 800; line-height: 1.5; text-align: center; }
 .room-free.none { background: var(--danger); border-color: var(--danger); color: var(--panel); }
-.room-line { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.25rem 0.5rem; }
-.room-line.none { opacity: 0.6; }
-.room-kind { font-size: 0.75rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
-.room-count { font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
-.room-faces { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem 0.25rem; min-width: 0; }
-.room-face { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 3rem; }
-.room-portrait { position: relative; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 3px solid var(--mark-color); background: var(--panel); color: var(--mark-color); }
-.room-portrait svg { width: 88%; height: 88%; }
-.room-face.possible .room-portrait { border-style: dashed; border-width: 2px; opacity: 0.62; }
-.room-face.placed .room-portrait::after { content: "✓"; position: absolute; right: -6px; bottom: -4px; width: 14px; height: 14px; border-radius: 50%; background: var(--mark-color); color: #fff; font: 800 10px/14px var(--font-ui, sans-serif); text-align: center; }
-.room-face.selected .room-portrait { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 5px var(--accent); }
-.room-nick { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.68rem; font-weight: 700; line-height: 1.2; }
-.room-face.manual .room-nick { text-decoration: underline dotted; }
-.room-empty { font-size: 0.78rem; font-style: italic; }
-.room-group { align-self: flex-start; padding: 0.15rem 0.55rem; border-radius: 8px; border: 1px dashed var(--ink-soft); background: var(--panel); font-size: 0.75rem; font-weight: 700; }
+.room-line { display: flex; align-items: flex-start; gap: 0.25rem; }
+.room-line.none { opacity: 0.5; }
+.room-count { flex: none; width: 2.7rem; font-size: 0.85rem; line-height: 18px; white-space: nowrap; }
+.room-chips { display: flex; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.rooms-panel .candidate-mark { box-sizing: border-box; width: 18px; height: 18px; font-size: 11px; border: 2px solid var(--mark-color); border-radius: 50%; background: var(--mark-color); color: #fff; }
+.rooms-panel .candidate-mark.possible { border-style: dashed; background: var(--panel); color: var(--ink); }
+.rooms-panel .candidate-mark.placed { border-radius: 3px; border-color: var(--ink); }
+.rooms-panel .candidate-mark.manual { text-decoration: underline; }
+.rooms-panel .candidate-mark.highlighted { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.room-empty { font-size: 0.72rem; font-style: italic; }
+.room-group { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; font-weight: 700; }
+/* On a computer there is room to spare: larger names, numbers and letters (still two rooms side by side). */
+@media (min-width: 861px) {
+  .room-grid { grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+  .room-key { font-size: 0.8rem; }
+  .room-head strong { font-size: 0.98rem; }
+  .room-free { font-size: 0.82rem; }
+  .room-count { width: 3.1rem; font-size: 1rem; line-height: 21px; }
+  .rooms-panel .candidate-mark { width: 21px; height: 21px; font-size: 12px; }
+}
+@media (min-width: 1500px) {
+  .rooms-panel h3 { font-size: 1.2rem; }
+  .room-row { gap: 0.3rem; padding: 0.45rem 0.55rem; }
+  .room-head strong { font-size: 1.12rem; }
+  .room-free { font-size: 0.95rem; min-width: 1.8rem; }
+  .room-count { width: 3.7rem; font-size: 1.2rem; line-height: 26px; }
+  .rooms-panel .candidate-mark { width: 26px; height: 26px; font-size: 15px; }
+}
 .line-summary-button[aria-pressed="true"] { outline: 2px solid var(--accent); }
 .line-summary-button[aria-pressed="false"] { opacity: 0.65; }
 .fill-notes-button { margin: 0.4rem 0 0; }

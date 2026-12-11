@@ -713,6 +713,8 @@
   }
   .board-label-row .line-notes.crowded { max-width: 46px; }
 }
+.line-free { font-size: 0.65rem; font-weight: 700; line-height: 1; opacity: 0.8; }
+.line-free.none { color: var(--danger); font-weight: 800; opacity: 1; }
 .line-summary-button[aria-pressed="true"] { outline: 2px solid var(--accent); }
 .line-summary-button[aria-pressed="false"] { opacity: 0.65; }
 .fill-notes-button { margin: 0.4rem 0 0; }

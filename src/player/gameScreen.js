@@ -1,5 +1,5 @@
 import { el, clear, qs, attachHoldToConfirm } from "../util/dom.js";
-import { handleCellTap, handleCellHold, handleCellDrag, handleLineTap, handleLineHold, fillNotes, undo, clearAll } from "./board.js";
+import { handleCellTap, handleCellHold, handleCellDrag, handleLineTap, handleLineHold, fillNotes, undo, clearAll, key } from "./board.js";
 import { renderPlayerBoard } from "./boardView.js";
 import { renderClueCards, renderSelectedClue } from "./clueCards.js";
 import { renderToolbar as renderToolbarChips } from "./toolbar.js";
@@ -339,6 +339,7 @@ export function createGameScreen({
   function renderBoardAndClues() {
     // nothing selected: a finger on the board scrolls the page instead of marking cells (see boardGestures.js)
     boardEl.classList.toggle("no-tool", !state.selectedTool);
+    state.countedCells = litForSelected();
     renderPlayerBoard(
       boardEl,
       puzzle,
@@ -377,6 +378,13 @@ export function createGameScreen({
     const pin = { clueId: pinnedClueId, onToggle: togglePinnedClue };
     renderClueCards(cluesEl, puzzle, state, showClueHover, clearHover, pin);
     renderSelectedClue(selectedClueEl, puzzle, state, showClueHover, clearHover, pin);
+  }
+
+  // What the numbers beside rows and columns count with somebody selected: the cells lit for them. null = every free cell.
+  function litForSelected() {
+    const tool = state.selectedTool;
+    if (!H || !state.showLineSummary || tool?.kind !== "character" || state.placements.has(tool.id)) return null;
+    return new Set(H.resolveCharacterHoverDomain(puzzle, tool.id, state.placements, state).map(({ row, col }) => key(row, col)));
   }
 
   function showHintStep() {

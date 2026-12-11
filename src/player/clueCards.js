@@ -2,6 +2,7 @@ import { el, clear, onActivateKey, keepFocus } from "../util/dom.js";
 import { characterIcon } from "../model/icons.js";
 import { describeClue } from "../model/clueTypes.js";
 import { cluesForCharacter, genericClues, lockedCluesFor, characterColor } from "../model/puzzle.js";
+import { genderMarks } from "./genderMark.js";
 import { t } from "../i18n/i18n.js";
 
 // `state`, when passed, dims a character's card once the player has confirmed
@@ -73,7 +74,10 @@ function buildClueCards(container, puzzle, state, onClueHover, onClueHoverEnd, p
         style: character.isVictim ? "" : `--clue-accent: ${characterColor(character)}`,
       },
       [
-        el("div", { class: "row" }, [iconWrap, el("strong", {}, character.name + (character.isVictim ? t(" (Vittima)") : ""))]),
+        el("div", { class: "row" }, [
+          iconWrap,
+          el("strong", {}, [character.name + (character.isVictim ? t(" (Vittima)") : ""), ...genderMarks(character)]),
+        ]),
         character.bio ? el("p", { class: "bio-text" }, character.bio) : null,
         list,
       ]
@@ -150,7 +154,10 @@ function buildSelectedClue(container, puzzle, state, onClueHover, onClueHoverEnd
     el("div", { class: "selected-clue-head" }, [
       icon,
       el("div", {}, [
-        el("strong", { class: "selected-clue-name" }, character.name + (character.isVictim ? t(" (Vittima)") : "")),
+        el("strong", { class: "selected-clue-name" }, [
+          character.name + (character.isVictim ? t(" (Vittima)") : ""),
+          ...genderMarks(character),
+        ]),
         placed ? el("span", { class: "selected-clue-placed" }, t("già collocato")) : null,
       ]),
     ])

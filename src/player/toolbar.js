@@ -3,7 +3,14 @@ import { el, clear, onActivateKey, keepFocus } from "../util/dom.js";
 import { characterIcon } from "../model/icons.js";
 import { characterColor } from "../model/puzzle.js";
 import { characterKey } from "./characterKeys.js";
+import { genderMarks, genderWord } from "./genderMark.js";
 import { t } from "../i18n/i18n.js";
+
+const chipLabel = (character, placed) =>
+  character.name +
+  (character.isVictim ? t(" (vittima)") : "") +
+  (genderWord(character) ? `, ${genderWord(character)}` : "") +
+  (placed ? t(", già piazzato") : "");
 
 // `handlers`: { selectTool(tool), showCharacterHover(id), clearHover() }.
 export function renderToolbar(toolbarEl, puzzle, state, handlers) {
@@ -42,7 +49,7 @@ function updateToolbar(toolbarEl, puzzle, state) {
     const placed = state.placements.has(character.id);
     chip.classList.toggle("used", placed);
     setSelected(chip, tool?.kind === "character" && tool.id === character.id);
-    chip.setAttribute("aria-label", character.name + (character.isVictim ? t(" (vittima)") : "") + (placed ? t(", già piazzato") : ""));
+    chip.setAttribute("aria-label", chipLabel(character, placed));
   });
   const extra = chips.length - 4; // after the characters: cross, eraser, scroll, undo
   setSelected(chips[extra], tool?.kind === "x");
@@ -95,7 +102,7 @@ function buildToolbar(toolbarEl, puzzle, state, handlers) {
       tabindex: "-1",
       role: "button",
       "aria-pressed": String(state.selectedTool?.kind === "character" && state.selectedTool.id === character.id),
-      "aria-label": character.name + (character.isVictim ? t(" (vittima)") : "") + (placed ? t(", già piazzato") : ""),
+      "aria-label": chipLabel(character, placed),
       "aria-keyshortcuts": characterKey(index) || undefined,
       // The key is drawn by CSS (::after) so the chip's visible text stays the name,
       // which is exactly its accessible name.
@@ -114,6 +121,7 @@ function buildToolbar(toolbarEl, puzzle, state, handlers) {
     chip.appendChild(iconWrap);
     if (!character.isVictim) chip.style.borderLeft = `3px solid ${characterColor(character)}`;
     chip.appendChild(document.createTextNode(character.name + (character.isVictim ? t(" (V)") : "")));
+    for (const mark of genderMarks(character, { spoken: false })) chip.appendChild(mark);
     row.appendChild(chip);
   });
   const selectX = () => selectTool({ kind: "x" });

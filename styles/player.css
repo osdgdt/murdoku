@@ -420,6 +420,7 @@
 .clue-card .row { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.35rem; }
 .clue-card .row svg { width: 30px; height: 30px; }
 .clue-card ul { margin: 0.35em 0 0; padding-left: 1.3em; font-size: 0.85rem; color: var(--ink-soft); }
+.gender-mark { margin-left: 0.3em; font-size: 1.15em; font-weight: 700; line-height: 1; }
 .clue-card .bio-text { margin: 0 0 0.4em; font-size: 0.8rem; font-style: italic; color: var(--ink-soft); }
 
 .briefing-panel { margin-bottom: 1rem; }

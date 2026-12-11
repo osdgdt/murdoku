@@ -3,6 +3,8 @@ import {
   lineSummaries,
   fillNotes,
   freeCounts,
+  toggleRoomReservation,
+  roomSummaries,
   createBoardState,
   handleCellTap,
   handleCellHold,
@@ -15,6 +17,7 @@ import {
   serializeBoardState,
   deserializeBoardState,
 } from "../src/player/board.js";
+import { genderCounts } from "../src/player/roomPanel.js";
 import { assert, assertEqual } from "./assert.js";
 
 function grid3x3() {
@@ -747,6 +750,98 @@ export const tests = [
       assertEqual(counts.get("row:1"), 2);
       assertEqual(counts.get("row:0"), 0);
       assertEqual(counts.get("col:0"), 1);
+    },
+  },
+  {
+    name: "stanza riservata a un gruppo: note a ogni membro, gli estranei fuori, un annulla solo",
+    fn: () => {
+      const grid = createGrid(3, 3);
+      grid.zones.push({ id: "z", name: "Studio", color: "#ccc" });
+      for (const cell of grid.cells[0]) cell.zoneId = "z";
+      const state = createBoardState();
+      state.candidates.set("0,0", new Set(["x"]));
+      state.xMarks.add("0,2");
+      const as = (id) => ({ kind: "character", id });
+      assert(toggleRoomReservation(state, grid, "z", as("a")).ok, "la crea");
+      assert(toggleRoomReservation(state, grid, "z", as("b")).ok, "si aggiunge");
+      assertEqual([...state.candidates.get("0,0")].join(), "a,b");
+      assert(!state.candidates.has("0,2"), "niente note sulla X");
+      assertEqual(handleCellTap(state, grid, 0, 1, as("x")).reason, "room-reserved");
+      assertEqual(handleCellHold(state, grid, 0, 1, as("x")).reason, "room-reserved");
+      assertEqual(handleLineTap(state, "room", "z", as("x")).reason, "room-reserved");
+      undo(state);
+      assertEqual([...state.candidates.get("0,0")].join(), "a");
+      undo(state);
+      assertEqual([...state.candidates.get("0,0")].join(), "x");
+      assertEqual(state.roomReservations.size, 0);
+    },
+  },
+  {
+    name: "stanza riservata: uscire toglie le proprie note, quelle a mano restano se la stanza torna libera",
+    fn: () => {
+      const grid = createGrid(3, 3);
+      grid.zones.push({ id: "z", name: "Studio", color: "#ccc" });
+      for (const cell of grid.cells[0]) cell.zoneId = "z";
+      const state = createBoardState();
+      const as = (id) => ({ kind: "character", id });
+      state.candidates.set("0,1", new Set(["a"]));
+      toggleRoomReservation(state, grid, "z", as("a"));
+      toggleRoomReservation(state, grid, "z", as("b"));
+      toggleRoomReservation(state, grid, "z", as("b"));
+      assertEqual([...state.candidates.get("0,0")].join(), "a");
+      toggleRoomReservation(state, grid, "z", as("a"));
+      assertEqual(state.roomReservations.size, 0);
+      assert(!state.candidates.has("0,0"), "la nota messa dalla riserva va via");
+      assert(state.candidates.get("0,1").has("a"), "quella di prima resta");
+    },
+  },
+  {
+    name: "stanza riservata: rifiutata con un estraneo dentro o per chi è già altrove; si salva e si rilegge",
+    fn: () => {
+      const grid = createGrid(3, 3);
+      grid.zones.push({ id: "z", name: "Studio", color: "#ccc" });
+      for (const cell of grid.cells[0]) cell.zoneId = "z";
+      const state = createBoardState();
+      const as = (id) => ({ kind: "character", id });
+      state.placements.set("x", { row: 0, col: 0 });
+      assertEqual(toggleRoomReservation(state, grid, "z", as("a")).reason, "room-occupied");
+      state.placements.set("x", { row: 2, col: 2 });
+      assertEqual(toggleRoomReservation(state, grid, "z", as("x")).reason, "placed-elsewhere");
+      state.reservations.set("0,1", "y");
+      assertEqual(toggleRoomReservation(state, grid, "z", as("a")).reason, "reserved");
+      state.reservations.clear();
+      toggleRoomReservation(state, grid, "z", as("a"));
+      const again = deserializeBoardState(JSON.parse(JSON.stringify(serializeBoardState(state))));
+      assert(again.roomReservations.get("z").members.has("a"), "i membri");
+      assert(again.roomReservations.get("z").cells.has("0,1"), "le caselle");
+    },
+  },
+  {
+    name: "pannello stanze: libere, chi c'è di certo o forse, chi è piazzato, uomini e donne",
+    fn: () => {
+      const grid = createGrid(3, 3);
+      grid.zones.push({ id: "z", name: "A", color: "#ccc" }, { id: "w", name: "B", color: "#ddd" });
+      grid.cells.forEach((row, r) => row.forEach((cell) => (cell.zoneId = r === 0 ? "z" : "w")));
+      const state = createBoardState();
+      state.candidates.set("0,0", new Set(["a", "b"]));
+      state.candidates.set("1,0", new Set(["b"]));
+      state.placements.set("c", { row: 2, col: 2 });
+      const rooms = roomSummaries(state, grid);
+      assertEqual(rooms.get("z").free, 2);
+      const of = (zone) =>
+        rooms
+          .get(zone)
+          .people.map((p) => `${p.characterId}:${p.status}`)
+          .sort()
+          .join(" ");
+      assertEqual(of("z"), "a:certain b:possible");
+      assertEqual(of("w"), "b:possible c:placed");
+      const people = [
+        { id: "a", gender: "female" },
+        { id: "b", gender: "male" },
+        { id: "c", gender: "male" },
+      ];
+      assertEqual(JSON.stringify(genderCounts(people, rooms.get("w").people).male), '{"certain":1,"possible":1}');
     },
   },
 ];

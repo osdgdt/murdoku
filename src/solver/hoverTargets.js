@@ -332,11 +332,13 @@ function ownDomain(puzzle, characterId, currentPlacements, notes) {
   return cells;
 }
 
-function isRuledOut({ xMarks, reservations }, characterId, placements, row, col) {
+function isRuledOut({ xMarks, reservations, roomReservations }, characterId, placements, row, col) {
   const here = placements.get(characterId);
   if (here && here.row === row && here.col === col) return false;
   const key = `${row},${col}`;
   const owner = reservations?.get(key);
+  // a room reserved for a group is closed to everybody else
+  for (const room of roomReservations?.values() ?? []) if (room.cells.has(key) && !room.members.has(characterId)) return true;
   return !!xMarks?.has(key) || (!!owner && owner !== characterId);
 }
 

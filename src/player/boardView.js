@@ -14,7 +14,7 @@ import { zoneDisplayName } from "../model/placeNames.js";
 // One note badge: a paper-colored disc ringed in the character's own color with
 // their initial on it, so it reads on ANY floor (the old bare colored letter
 // vanished on floors of a similar color).
-function makeMark(character, highlightId) {
+export function makeMark(character, highlightId) {
   const mark = document.createElement("span");
   mark.className = "candidate-mark" + (character.id === highlightId ? " highlighted" : "");
   mark.style.setProperty("--mark-color", character.isVictim ? "var(--danger)" : characterColor(character));

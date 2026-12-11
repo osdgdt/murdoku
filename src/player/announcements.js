@@ -3,6 +3,7 @@
 // board state and the puzzle in, sentences out, so it can be tested without a page.
 import { objectIcon, sideLabel } from "../model/icons.js";
 import { edgeObjectsAt, objectsAtCell } from "../model/grid.js";
+import { zoneDisplayName } from "../model/placeNames.js";
 import { key } from "./board.js";
 import { t } from "../i18n/i18n.js";
 
@@ -55,6 +56,7 @@ export function snapshotBoard(state) {
     lineNotes: new Map([...state.lineNotes].map(([k, set]) => [k, new Set(set)])),
     reservations: new Map(state.reservations),
     reservedLines: new Map(state.reservedLines),
+    rooms: new Map([...(state.roomReservations ?? [])].map(([zoneId, room]) => [zoneId, [...room.members].sort().join(",")])),
   };
 }
 
@@ -75,6 +77,16 @@ export function describeBoardChange(puzzle, before, after) {
     if (!after.placements.has(id)) said.push(t("{name} tolto dalla griglia", { name: nameOf(puzzle, id) }));
   }
   if (said.length > 0) return said.length === 1 ? said[0] : t("{count} personaggi modificati", { count: said.length });
+
+  const roomIds = new Set([...(before.rooms?.keys() ?? []), ...(after.rooms?.keys() ?? [])]);
+  for (const zoneId of roomIds) {
+    const members = after.rooms.get(zoneId);
+    if (members === before.rooms.get(zoneId)) continue;
+    const room = zoneDisplayName(puzzle.grid.zones.find((z) => z.id === zoneId));
+    if (!members) return t("Riserva tolta dalla stanza {room}", { room });
+    const names = members.split(",").map((id) => nameOf(puzzle, id));
+    return t("Stanza {room} riservata a {names}", { room, names: names.join(", ") });
+  }
 
   // reservations (a row/column as a whole, or some cells)
   const lineChanges = [...after.reservedLines].filter(([k, id]) => before.reservedLines.get(k) !== id);
@@ -113,7 +125,8 @@ export function describeBoardChange(puzzle, before, after) {
     for (const k of lines) {
       const a = after.lineNotes.get(k) ?? new Set();
       const b = before.lineNotes.get(k) ?? new Set();
-      if (a.size !== b.size || [...a].some((id) => !b.has(id))) return t("Nota su una riga o colonna aggiornata");
+      if (a.size === b.size && [...a].every((id) => b.has(id))) continue;
+      return k.startsWith("room:") ? t("Nota su una stanza aggiornata") : t("Nota su una riga o colonna aggiornata");
     }
     return "";
   }

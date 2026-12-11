@@ -22,6 +22,7 @@ export const tests = [
           ["1,2", "char_2"],
         ],
         reservedLines: [["row:1", "char_2"]],
+        roomReservations: [],
         hintsUsed: 3,
         activeSeconds: 125,
         checks: 2,
@@ -66,6 +67,25 @@ export const tests = [
     fn: () => {
       const saved = { placements: [], xMarks: [], candidates: [], autoXByCharacter: [] }; // niente hintsUsed
       assertEqual(fromFirestoreSafe(saved).hintsUsed, 0);
+    },
+  },
+  {
+    name: "le riserve di stanza tornano identiche e senza liste annidate",
+    fn: () => {
+      const serialized = {
+        placements: [],
+        xMarks: [],
+        candidates: [],
+        autoXByCharacter: [],
+        roomReservations: [["z", { members: ["a"], cells: ["0,0", "0,1"], added: [["a", ["0,0"]]] }]],
+      };
+      const safe = toFirestoreSafe(serialized);
+      const nested = (value) =>
+        Array.isArray(value)
+          ? value.some((v) => Array.isArray(v) || nested(v))
+          : !!value && typeof value === "object" && Object.values(value).some(nested);
+      assert(!nested(safe), "Firestore rifiuta le liste annidate");
+      assertEqual(JSON.stringify(fromFirestoreSafe(safe).roomReservations), JSON.stringify(serialized.roomReservations));
     },
   },
 ];

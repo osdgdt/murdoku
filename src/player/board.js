@@ -10,6 +10,9 @@ export function createBoardState() {
     autoXByCharacter: new Map(), // characterId -> [{row,col}...] X's auto-marked alongside that placement
     reservations: new Map(), // "row,col" -> characterId — cells kept for ONE character: nobody else can note, cross or place there
     reservedLines: new Map(), // "row:N" / "col:N" -> characterId — the rows/columns that were reserved as a whole (for the label's sign)
+    // zoneId -> { members: Set<characterId>, cells: Set<"row,col">, added: Map<characterId, ["row,col"]> } — a room kept for a
+    // GROUP: nobody else can note, place or reserve there. `added` remembers the notes the reservation put on, to take them off.
+    roomReservations: new Map(),
     undoStack: [],
     stroke: null, // an object that identifies the press in progress, so that a dragged stroke is ONE undo step; not saved
     selectedTool: null, // {kind:'character', id} | {kind:'x'} | {kind:'erase'} | null (nothing: a finger scrolls the page)
@@ -45,6 +48,10 @@ export function serializeBoardState(state) {
     autoXByCharacter: [...state.autoXByCharacter.entries()],
     reservations: [...state.reservations.entries()],
     reservedLines: [...state.reservedLines.entries()],
+    roomReservations: [...state.roomReservations].map(([zoneId, room]) => [
+      zoneId,
+      { members: [...room.members], cells: [...room.cells], added: [...room.added] },
+    ]),
     hintsUsed: state.hintsUsed,
     activeSeconds: state.activeSeconds,
     checks: state.checks,
@@ -67,6 +74,12 @@ export function deserializeBoardState(saved) {
     // Saved before reservations existed: none.
     state.reservations = new Map((saved.reservations || []).filter(([k, id]) => typeof k === "string" && typeof id === "string"));
     state.reservedLines = new Map((saved.reservedLines || []).filter(([k, id]) => typeof k === "string" && typeof id === "string"));
+    state.roomReservations = new Map(
+      (saved.roomReservations || []).map(([zoneId, room]) => [
+        zoneId,
+        { members: new Set(room.members), cells: new Set(room.cells), added: new Map(room.added) },
+      ])
+    );
     // Progress saved before this feature existed lacks `hintsUsed` — fall
     // back to 0 (assume hint-free) instead of leaving it undefined.
     state.hintsUsed = Number.isFinite(saved.hintsUsed) && saved.hintsUsed >= 0 ? saved.hintsUsed : 0;
@@ -172,6 +185,7 @@ function reserveCells(state, characterId, cells, { stroke = null, lineKey = null
       blockedBy = blockedBy ?? holder;
       continue;
     }
+    if (roomClosed(state, k, characterId)) continue;
     const occupant = occupiedBy(state, row, col);
     if ((occupant && occupant !== characterId) || state.xMarks.has(k)) continue;
     if (holder === characterId) continue; // already
@@ -234,8 +248,15 @@ function unreserveCells(state, characterId, cells, lineKey = null) {
 // A reserved cell someone else cannot touch -> the refusal to give back.
 const refuseIfReserved = (state, row, col, characterId = null) => {
   const holder = state.reservations.get(key(row, col));
-  return holder && holder !== characterId ? { ok: false, reason: "reserved", by: holder } : null;
+  if (holder && holder !== characterId) return { ok: false, reason: "reserved", by: holder };
+  return roomClosed(state, key(row, col), characterId) ? { ok: false, reason: "room-reserved" } : null;
 };
+
+// Is this cell in a room reserved for a group that this character is not part of?
+export function roomClosed(state, k, characterId) {
+  for (const room of state.roomReservations.values()) if (room.cells.has(k) && !room.members.has(characterId)) return true;
+  return false;
+}
 
 const reserveOne = (state, characterId, row, col, stroke = null) => {
   const result = reserveCells(state, characterId, [{ row, col }], { stroke });
@@ -265,6 +286,9 @@ export function handleLineTap(state, kind, index, tool = state.selectedTool) {
   if (tool.kind === "character") {
     let set = state.lineNotes.get(k);
     const had = !!set && set.has(tool.id);
+    // a room reserved for a group takes no note from anybody else
+    if (!had && kind === "room" && state.roomReservations.get(index)?.members.has(tool.id) === false)
+      return { ok: false, reason: "room-reserved" };
     if (had) {
       set.delete(tool.id);
       if (set.size === 0) state.lineNotes.delete(k);
@@ -564,6 +588,138 @@ export function fillNotes(state, domains) {
   return { ok: true, people: people.size };
 }
 
+// The cells of a room somebody can stand on.
+export function roomCells(grid, zoneId) {
+  const cells = [];
+  for (let row = 0; row < grid.size.rows; row++) {
+    for (let col = 0; col < grid.size.cols; col++) {
+      if (grid.cells[row][col].zoneId === zoneId && isOccupiable(grid, row, col)) cells.push({ row, col });
+    }
+  }
+  return cells;
+}
+
+const notesOn = (state, keys) => keys.map((k) => [k, [...(state.candidates.get(k) ?? [])]]);
+
+function dropNote(state, k, characterId) {
+  const set = state.candidates.get(k);
+  set?.delete(characterId);
+  if (set && set.size === 0) state.candidates.delete(k);
+}
+
+// A room kept for a group: the selected character joins it (the first one creates it) or, if already in it, leaves. Who joins
+// gets a note on every free cell of the room, and the notes of everybody outside the group are taken off. One undo step.
+export function toggleRoomReservation(state, grid, zoneId, tool = state.selectedTool) {
+  if (!tool || tool.kind !== "character") return { ok: false };
+  const id = tool.id;
+  const cells = roomCells(grid, zoneId);
+  if (cells.length === 0) return { ok: false };
+  const keys = cells.map(({ row, col }) => key(row, col));
+  const inside = new Set(keys);
+  const room = state.roomReservations.get(zoneId);
+  const leaving = !!room?.members.has(id);
+
+  if (!leaving) {
+    const own = state.placements.get(id);
+    if (own && !inside.has(key(own.row, own.col))) return { ok: false, reason: "placed-elsewhere", by: id };
+    if (!room) {
+      // creating the group: nobody else may already be in there, nor keep a cell of it
+      for (const { row, col } of cells) {
+        const occupant = occupiedBy(state, row, col);
+        if (occupant && occupant !== id) return { ok: false, reason: "room-occupied", by: occupant };
+        const holder = state.reservations.get(key(row, col));
+        if (holder && holder !== id) return { ok: false, reason: "reserved", by: holder };
+      }
+    }
+  }
+
+  const lineK = lineKey("room", zoneId);
+  const action = {
+    type: "room",
+    zoneId,
+    before: room ? { members: new Set(room.members), cells: new Set(room.cells), added: new Map(room.added) } : null,
+    notes: notesOn(state, keys),
+    lineBefore: state.lineNotes.has(lineK) ? [...state.lineNotes.get(lineK)] : null,
+  };
+
+  if (leaving) {
+    room.members.delete(id);
+    // the room stays closed to them if others keep it; if it is free again, only the notes the reservation had put go
+    for (const k of room.members.size > 0 ? keys : (room.added.get(id) ?? [])) dropNote(state, k, id);
+    room.added.delete(id);
+    if (room.members.size === 0) state.roomReservations.delete(zoneId);
+    else state.lineNotes.get(lineK)?.delete(id);
+  } else {
+    const next = room ?? { members: new Set(), cells: inside, added: new Map() };
+    next.members.add(id);
+    state.roomReservations.set(zoneId, next);
+    for (const k of keys) for (const other of state.candidates.get(k) ?? []) if (!next.members.has(other)) dropNote(state, k, other);
+    const hand = state.lineNotes.get(lineK);
+    for (const other of hand ?? []) if (!next.members.has(other)) hand.delete(other);
+    if (!state.placements.has(id)) {
+      const added = [];
+      for (const { row, col } of cells) {
+        const k = key(row, col);
+        const holder = state.reservations.get(k);
+        if (state.xMarks.has(k) || occupiedBy(state, row, col) || (holder && holder !== id)) continue;
+        let set = state.candidates.get(k);
+        if (!set) {
+          set = new Set();
+          state.candidates.set(k, set);
+        }
+        if (set.has(id)) continue;
+        set.add(id);
+        added.push(k);
+      }
+      next.added.set(id, added);
+    }
+  }
+  if (state.lineNotes.get(lineK)?.size === 0) state.lineNotes.delete(lineK);
+  state.undoStack.push(action);
+  return { ok: true, joined: !leaving };
+}
+
+// What the rooms panel lists, room by room: the free cells (see freeCounts; `only` narrows them) and who has to do with the
+// room. `status`: "placed" (they are there), "certain" (all their notes are in it), "possible" (some are); `manual`: a note
+// put on the room by hand. -> Map zoneId -> { free, people: [{ characterId, status, manual }] }
+export function roomSummaries(state, grid, only = null) {
+  const taken = lineTracker(grid, [...state.placements.values()]);
+  const rooms = new Map(grid.zones.map((zone) => [zone.id, { free: 0, found: new Map() }]));
+  const noteRooms = new Map(); // characterId -> Set<zoneId>
+  const zoneOf = (row, col) => grid.cells[row]?.[col]?.zoneId;
+  for (let row = 0; row < grid.size.rows; row++) {
+    for (let col = 0; col < grid.size.cols; col++) {
+      const room = rooms.get(zoneOf(row, col));
+      if (!room || !isOccupiable(grid, row, col)) continue;
+      const k = key(row, col);
+      if (!taken.has(row, col) && !state.xMarks.has(k) && (!only || only.has(k))) room.free++;
+      // under a cross or a placed person the notes are kept but not shown: they do not count
+      if (state.xMarks.has(k) || occupiedBy(state, row, col)) continue;
+      for (const id of state.candidates.get(k) ?? []) {
+        if (state.placements.has(id)) continue;
+        if (!noteRooms.has(id)) noteRooms.set(id, new Set());
+        noteRooms.get(id).add(zoneOf(row, col));
+      }
+    }
+  }
+  for (const [id, zones] of noteRooms) {
+    for (const zoneId of zones) rooms.get(zoneId).found.set(id, { status: zones.size === 1 ? "certain" : "possible", manual: false });
+  }
+  for (const [zoneId, room] of rooms) {
+    for (const id of state.lineNotes.get(lineKey("room", zoneId)) ?? []) {
+      if (state.placements.has(id)) continue;
+      room.found.set(id, { status: room.found.get(id)?.status ?? "possible", manual: true });
+    }
+  }
+  for (const [id, { row, col }] of state.placements) rooms.get(zoneOf(row, col))?.found.set(id, { status: "placed", manual: false });
+  return new Map(
+    [...rooms].map(([zoneId, { free, found }]) => [
+      zoneId,
+      { free, people: [...found].map(([characterId, entry]) => ({ characterId, ...entry })) },
+    ])
+  );
+}
+
 export function undo(state) {
   const action = state.undoStack.pop();
   if (!action) return;
@@ -659,6 +815,15 @@ export function undo(state) {
       }
       for (const id of ids) set.add(id);
     }
+  } else if (action.type === "room") {
+    if (action.before) state.roomReservations.set(action.zoneId, action.before);
+    else state.roomReservations.delete(action.zoneId);
+    for (const [k, ids] of action.notes) {
+      if (ids.length > 0) state.candidates.set(k, new Set(ids));
+      else state.candidates.delete(k);
+    }
+    if (action.lineBefore) state.lineNotes.set(lineKey("room", action.zoneId), new Set(action.lineBefore));
+    else state.lineNotes.delete(lineKey("room", action.zoneId));
   } else if (action.type === "unreserve") {
     for (const k of action.cells) state.reservations.set(k, action.characterId);
     if (action.lineKey) state.reservedLines.set(action.lineKey, action.characterId);
@@ -672,6 +837,7 @@ export function clearAll(state) {
   state.lineNotes.clear();
   state.reservations.clear();
   state.reservedLines.clear();
+  state.roomReservations.clear();
   state.autoXByCharacter.clear();
   state.undoStack = [];
   // hintsUsed is deliberately NOT reset here: "pulisci tutto" wipes the

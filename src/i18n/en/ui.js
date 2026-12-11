@@ -808,6 +808,8 @@ export default {
   Nota: "Note",
   Piazza: "Place",
   Riserva: "Reserve",
+  uomo: "man",
+  donna: "woman",
   "Riservata a {name}": "Reserved for {name}",
   "Riservata a {name}: per cambiarla usa la gomma o annulla": "Reserved for {name}: use the eraser or undo to change it",
   "Questa casella non si può riservare: c'è una X o un altro personaggio":

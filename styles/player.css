@@ -767,3 +767,8 @@
 .line-summary-button[aria-pressed="true"] { outline: 2px solid var(--accent); }
 .line-summary-button[aria-pressed="false"] { opacity: 0.65; }
 .fill-notes-button { margin: 0.4rem 0 0; }
+
+/* the aids switch in the header: a pill with a word, not a round icon button */
+.theme-toggle.aids-toggle { width: auto; padding: 0 0.7em; font-size: 0.8rem; white-space: nowrap; }
+.theme-toggle.aids-toggle[aria-pressed="false"] { opacity: 0.7; }
+.btn[hidden] { display: none; }

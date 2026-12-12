@@ -32,6 +32,7 @@ import { startProgress } from "../util/progressBanner.js";
 import { notifyInTitle } from "../util/tabTitle.js";
 import { t } from "../i18n/i18n.js";
 import { readJson, writeJson } from "../storage/storage.js";
+import { aidsOn, wireAidsToggle, AIDS_CHANGED } from "../util/aids.js";
 
 // What is only needed after the board is on screen — the hint logic, the solver (hints, the solution check, highlighting what a clue
 // refers to) and the win panel, about a quarter of the page's code — is loaded afterwards, in the idle time right after the first
@@ -220,13 +221,13 @@ export function createGameScreen({
   }
   function showCharacterHover(characterId) {
     clearHover();
-    if (!H) return;
+    if (!H || !aidsOn()) return;
     light(H.resolveCharacterHoverDomain(puzzle, characterId, state.placements, state), "hover-target", "spot-hover");
     markCorners(characterId, "corner-hover");
   }
   function showClueHover(clue) {
     clearHover();
-    if (!H) return;
+    if (!H || !aidsOn()) return;
     light(H.resolveClueSpotCells(clue, puzzle, state.placements, state), "hover-target", "spot-hover");
     markCorners(clue.characterId, "corner-hover");
   }
@@ -257,14 +258,14 @@ export function createGameScreen({
     boardEl.classList.remove("spot-hover", "spot-pick");
     boardEl.querySelectorAll(".corner-mark").forEach((n) => n.remove());
     boardEl.querySelectorAll(".corner-pick,.corner-hover").forEach((n) => n.classList.remove("corner-pick", "corner-hover"));
-    if (!H || hintHighlight || spotlightOff || state.selectedTool?.kind !== "character") return;
+    if (!H || !aidsOn() || hintHighlight || spotlightOff || state.selectedTool?.kind !== "character") return;
     const { id } = state.selectedTool;
     light(H.resolveCharacterHoverDomain(puzzle, id, state.placements, state), "char-target", "spot-pick");
     markCorners(id, "corner-pick");
   }
   function applyPinnedClue() {
     const clue = puzzle.clues.find((c) => c.id === pinnedClueId);
-    if (!H || !clue || hintHighlight) return;
+    if (!H || !aidsOn() || !clue || hintHighlight) return;
     light(H.resolveClueSpotCells(clue, puzzle, state.placements, state), "clue-pin", "spot-pick");
     markCorners(clue.characterId, "corner-pick");
   }
@@ -286,6 +287,7 @@ export function createGameScreen({
     renderBoardAndClues();
   }
   function togglePinnedClue(clue) {
+    if (!aidsOn()) return;
     pinnedClueId = pinnedClueId === clue.id ? null : clue.id;
     clearHover();
     renderBoardAndClues();
@@ -667,17 +669,34 @@ export function createGameScreen({
     }
   }
 
+  // The aids switch (util/aids.js): with it off the lit cells, the counts and the buttons that work things out for the player are
+  // gone; turning it on again puts back what the player had chosen.
+  let summaryChosen = true;
+  function applyAids({ redraw = true } = {}) {
+    const on = aidsOn();
+    state.aidsOff = !on;
+    state.showLineSummary = on && summaryChosen;
+    for (const node of cluesEl.parentElement?.querySelectorAll(".line-summary-button, .fill-notes-button") ?? []) node.hidden = !on;
+    if (!on) {
+      pinnedClueId = null;
+      clearHover();
+    }
+    if (redraw) renderBoardAndClues();
+  }
+
   // The switch of the summary beside rows and columns (who has notes there), on by default and remembered.
   function addSummaryButton() {
     const KEY = "murdoku:line-summary";
-    state.showLineSummary = readJson(KEY, true) !== false;
+    summaryChosen = readJson(KEY, true) !== false;
+    state.showLineSummary = aidsOn() && summaryChosen;
     if (cluesEl.parentElement?.querySelector(".line-summary-button")) return;
     const button = el("button", { type: "button", class: "btn line-summary-button" }, t("👥 Riepilogo di righe e colonne"));
-    button.setAttribute("aria-pressed", String(state.showLineSummary));
+    button.setAttribute("aria-pressed", String(summaryChosen));
     button.addEventListener("click", () => {
-      state.showLineSummary = !state.showLineSummary;
-      writeJson(KEY, state.showLineSummary);
-      button.setAttribute("aria-pressed", String(state.showLineSummary));
+      summaryChosen = !summaryChosen;
+      state.showLineSummary = summaryChosen;
+      writeJson(KEY, summaryChosen);
+      button.setAttribute("aria-pressed", String(summaryChosen));
       renderBoardAndClues();
     });
     cluesEl.before(button);
@@ -841,6 +860,9 @@ export function createGameScreen({
     addWalkthroughButton();
     addSummaryButton();
     addFillNotesButton();
+    wireAidsToggle();
+    document.addEventListener(AIDS_CHANGED, () => applyAids());
+    applyAids({ redraw: false });
     clear(resultEl);
     startTimer();
     wireControls();

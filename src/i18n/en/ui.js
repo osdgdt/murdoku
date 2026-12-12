@@ -789,4 +789,8 @@ export default {
   "Nessun delitto: chi resta nella stanza con la persona derubata, da sola con lei, ha preso quello che manca.":
     "No murder: whoever is alone in the room with the person who was robbed took what is missing.",
   "La vittima non ha la luce.": "The victim carries no light.",
+  "💡 Aiuti: sì": "💡 Aids: on",
+  "💡 Aiuti: no": "💡 Aids: off",
+  "Spegni gli aiuti: restano solo le funzioni base": "Turn the aids off: only the basics stay",
+  "Riaccendi gli aiuti": "Turn the aids back on",
 };

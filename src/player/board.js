@@ -16,6 +16,7 @@ export function createBoardState() {
     undoStack: [],
     stroke: null, // an object that identifies the press in progress, so that a dragged stroke is ONE undo step; not saved
     selectedTool: null, // {kind:'character', id} | {kind:'x'} | {kind:'erase'} | null (nothing: a finger scrolls the page)
+    aidsOff: false, // the aids switch (util/aids.js) is off: nothing lit, no counts; not saved
     showLineSummary: true, // beside each row and column, who has a note there (a switch of the page; not saved with the game)
     penMode: "note", // what a tap does with a character selected: "note" (a note on the cell), "place" (the character goes there) or "reserve"; not saved
     // Count of hint-button clicks that disclosed real information during

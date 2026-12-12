@@ -5,6 +5,10 @@
 import { lineKeyFns } from "../model/sectors.js";
 
 export function shadeTakenLines(board, state) {
+  if (state.aidsOff) {
+    for (const node of board.cells.values()) node.classList.remove("line-taken");
+    return;
+  }
   const { rowKey, colKey } = lineKeyFns(board.grid);
   const rows = new Set();
   const cols = new Set();
